@@ -243,29 +243,30 @@ export function DraftDialog({ account, situation, reason, ...d }: DialogProps & 
   );
 }
 
-/* ---------- Resolve an alert ---------- */
-export function ResolveDialog({ account, type, ...d }: DialogProps & { account: AccountView | null; type: AlertType | null }) {
+/* ---------- Resolve alerts ---------- */
+export function ResolveDialog({ account, types, ...d }: DialogProps & { account: AccountView | null; types: AlertType[] }) {
   const t = useT();
   const ws = useWorkspace();
   const [note, setNote] = useState("");
   useEffect(() => { if (d.open) setNote(""); }, [d.open]);
-  if (!account || !type) return null;
+  if (!account || types.length === 0) return null;
   const resolve = async () => {
     if (!ws.guard(account)) return;
+    const now = new Date().toISOString();
     const ok = await ws.save(
       supabase.from("alert_states").upsert(
-        { account_id: account.id, type, status: "resolved", snoozed_until: null, note: note.trim().slice(0, 1000), updated_by: ws.userId, updated_at: new Date().toISOString() },
+        types.map((type) => ({ account_id: account.id, type, status: "resolved", snoozed_until: null, note: note.trim().slice(0, 1000), updated_by: ws.userId, updated_at: now })),
         { onConflict: "account_id,type" },
       ),
-      t("Alert resolved.", "Alerte résolue."),
+      types.length > 1 ? t(`${types.length} alerts resolved.`, `${types.length} alertes résolues.`) : t("Alert resolved.", "Alerte résolue."),
     );
     if (ok) d.onOpenChange(false);
   };
   return (
     <Modal
       {...d}
-      title={t("Resolve alert", "Résoudre l'alerte")}
-      description={`${account.name} · ${alertTitle(t, type)}`}
+      title={types.length > 1 ? t(`Resolve ${types.length} alerts`, `Résoudre ${types.length} alertes`) : t("Resolve alert", "Résoudre l'alerte")}
+      description={`${account.name} · ${types.map((x) => alertTitle(t, x)).join(", ")}`}
       footer={
         <>
           <Button variant="outline" onClick={() => d.onOpenChange(false)}>{t("Cancel", "Annuler")}</Button>
@@ -280,11 +281,12 @@ export function ResolveDialog({ account, type, ...d }: DialogProps & { account: 
   );
 }
 
-export async function snoozeAlert(ws: ReturnType<typeof useWorkspace>, account: AccountView, type: AlertType, okMessage: string) {
-  if (!ws.guard(account)) return;
+export async function snoozeAlert(ws: ReturnType<typeof useWorkspace>, account: AccountView, types: AlertType[], days: number, okMessage: string) {
+  if (!ws.guard(account) || types.length === 0) return;
+  const now = new Date().toISOString();
   await ws.save(
     supabase.from("alert_states").upsert(
-      { account_id: account.id, type, status: "snoozed", snoozed_until: addDays(ws.p.today, 7), updated_by: ws.userId, updated_at: new Date().toISOString() },
+      types.map((type) => ({ account_id: account.id, type, status: "snoozed", snoozed_until: addDays(ws.p.today, days), updated_by: ws.userId, updated_at: now })),
       { onConflict: "account_id,type" },
     ),
     okMessage,

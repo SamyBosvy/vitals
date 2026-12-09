@@ -76,3 +76,31 @@ describe("value review prepared", () => {
     expect(reviewPrepared(null, "2027-01-15")).toBe(false);
   });
 });
+
+import { groupAlerts } from "@/lib/priority";
+import type { AlertType } from "@/lib/health";
+describe("alert priority", () => {
+  const acc = (id: string, rev: number, renewalInDays: number | null = null) => ({ id, annual_revenue: rev, renewalInDays });
+  it("groups alerts per account and ranks by revenue × severity × count", () => {
+    const g = groupAlerts(
+      [
+        { account: acc("small", 1000), alerts: [{ type: "score_drop" as AlertType, state: "open" }] },
+        { account: acc("big", 20000), alerts: [{ type: "no_contact" as AlertType, state: "open" }, { type: "tpv_drop" as AlertType, state: "open" }] },
+        { account: acc("quiet", 50000), alerts: [{ type: "no_contact" as AlertType, state: "snoozed" }] },
+      ],
+      "open",
+    );
+    expect(g.map((x) => x.account.id)).toEqual(["big", "small"]);
+    expect(g[0]?.alerts.map((x) => x.type)).toEqual(["tpv_drop", "no_contact"]);
+  });
+  it("a close renewal raises priority", () => {
+    const g = groupAlerts(
+      [
+        { account: acc("later", 10000, 85), alerts: [{ type: "renewal_risk" as const, state: "open" }] },
+        { account: acc("soon", 10000, 5), alerts: [{ type: "renewal_risk" as const, state: "open" }] },
+      ],
+      "open",
+    );
+    expect(g[0]?.account.id).toBe("soon");
+  });
+});
