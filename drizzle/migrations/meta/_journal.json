@@ -15,6 +15,13 @@
       "when": 1796809946540,
       "tag": "0001_tighten_workspaces_read",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796820268928,
+      "tag": "0002_value_review_goals_signal_history",
+      "breakpoints": true
     }
   ]
 }

@@ -158,13 +158,14 @@ function SettingsPage() {
 
   /* ----- privacy ----- */
   const exportAll = async () => {
-    const [contacts, activities] = await Promise.all([
+    const [contacts, activities, signalHistory] = await Promise.all([
       supabase.from("contacts").select("*").eq("workspace_id", ws.wsId).limit(10000),
       supabase.from("activities").select("*").eq("workspace_id", ws.wsId).limit(10000),
+      supabase.from("signal_history").select("*").eq("workspace_id", ws.wsId).limit(20000),
     ]);
-    if (contacts.error || activities.error) return void toast.error(t("The export could not be prepared. Try again.", "L'export n'a pas pu être préparé. Réessayez."));
+    if (contacts.error || activities.error || signalHistory.error) return void toast.error(t("The export could not be prepared. Try again.", "L'export n'a pas pu être préparé. Réessayez."));
     const bare = p.accounts.map(({ owner: _o, products: _p, tpv: _t, signals: _s, health, alerts: _a, expansions: _e, ...rest }) => ({ ...rest, health_score: health?.score ?? null, health_band: health?.band ?? null }));
-    download("vitals-export.json", JSON.stringify({ exported_on: p.today, accounts: bare, products: p.products, tpv_monthly: p.tpv, signals: p.signals, contacts: contacts.data, activities: activities.data, alert_states: p.alertStates, playbook_templates: p.templates, playbook_runs: p.runs, tasks: p.tasks, renewal_outcomes: p.outcomes, members: p.members }, null, 2), "application/json");
+    download("vitals-export.json", JSON.stringify({ exported_on: p.today, accounts: bare, products: p.products, tpv_monthly: p.tpv, signals: p.signals, signal_history: signalHistory.data, contacts: contacts.data, activities: activities.data, alert_states: p.alertStates, playbook_templates: p.templates, playbook_runs: p.runs, tasks: p.tasks, renewal_outcomes: p.outcomes, success_goals: p.goals, members: p.members }, null, 2), "application/json");
     download("vitals-export-accounts.csv", toCsv(bare.map((a) => ({ ...a }))));
     download("vitals-export-contacts.csv", toCsv((contacts.data ?? []).map((c) => ({ ...c }))));
     toast.success(t("Export downloaded: one JSON file and two CSV files.", "Export téléchargé : un fichier JSON et deux fichiers CSV."));

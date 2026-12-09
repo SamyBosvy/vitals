@@ -8,6 +8,7 @@ import { AccountDialog, DraftDialog, PlaybookDialog } from "@/components/dialogs
 import { ChurnedTag, Empty, HealthBadge, Sparkline, Stat, Trend } from "@/components/bits";
 import { Field, Select } from "@/components/fields";
 import { Modal } from "@/components/Modal";
+import { ValueTab } from "@/components/ValueTab";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -16,13 +17,19 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { ACTIVITY_TYPES, PRODUCTS } from "@/lib/constants";
 import { accountDetailQuery } from "@/lib/data";
-import type { AccountView } from "@/lib/derive";
+import type { AccountView, SignalPoint } from "@/lib/derive";
 import { daysBetween } from "@/lib/health";
 import { alertText, driverLine, labels, useFormat, useT } from "@/lib/i18n";
 import { refreshScores } from "@/lib/scores.functions";
+import { VALUE_TASK } from "@/lib/value";
 import { useWorkspace } from "@/lib/workspace";
 
+const TABS = ["signals", "products", "value", "activity", "contacts", "playbooks", "notes"] as const;
+type Tab = (typeof TABS)[number];
+
 export const Route = createFileRoute("/$mode/accounts/$id")({
+  validateSearch: (s: Record<string, unknown>): { tab?: Tab } =>
+    typeof s["tab"] === "string" && (TABS as readonly string[]).includes(s["tab"]) ? { tab: s["tab"] as Tab } : {},
   head: () => ({ meta: [{ title: "Account — Vitals" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: AccountPage,
 });
@@ -33,7 +40,10 @@ function AccountPage() {
   const ws = useWorkspace();
   const { mode, p } = ws;
   const { id } = Route.useParams();
+  const search = Route.useSearch();
   const navigate = useNavigate();
+  const tab: Tab = search.tab ?? "signals";
+  const setTab = (v: string) => void navigate({ to: "/$mode/accounts/$id", params: { mode, id }, search: v === "signals" ? {} : { tab: v as Tab }, replace: true });
   const a = p.accounts.find((x) => x.id === id);
   const detail = useQuery({ ...accountDetailQuery(mode, id, p.shift.days), enabled: !!a });
   const [dialog, setDialog] = useState<null | "edit" | "signals" | "activity" | "contact" | "product" | "playbook" | "draft" | "delete">(null);
@@ -144,10 +154,11 @@ function AccountPage() {
         </div>
       ) : null}
 
-      <Tabs defaultValue="signals">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="h-auto w-full flex-wrap justify-start">
           <TabsTrigger value="signals">{t("Signals", "Signaux")}</TabsTrigger>
           <TabsTrigger value="products">{t("Products", "Produits")}</TabsTrigger>
+          <TabsTrigger value="value">{t("Value", "Valeur")}</TabsTrigger>
           <TabsTrigger value="activity">{t("Activity", "Activité")}</TabsTrigger>
           <TabsTrigger value="contacts">{t("Contacts", "Contacts")}</TabsTrigger>
           <TabsTrigger value="playbooks">{t("Playbooks", "Playbooks")}</TabsTrigger>
@@ -177,6 +188,7 @@ function AccountPage() {
               </div>
             ))}
           </dl>
+          <SignalHistoryChart points={detail.data?.signalHistory ?? []} />
           <div className="overflow-x-auto rounded-lg border">
             <table className="w-full text-sm">
               <caption className="bg-muted px-3 py-2 text-left text-xs font-medium text-muted-foreground">{t("TPV by month (EUR)", "TPV par mois (EUR)")}</caption>
@@ -211,6 +223,10 @@ function AccountPage() {
             })}
           </ul>
           <p className="text-sm text-muted-foreground tabular-nums">{t(`${a.products.length} of ${PRODUCTS.length} products held, ${a.products.filter((x) => x.active_30d).length} in active use.`, `${a.products.length} produits sur ${PRODUCTS.length}, dont ${a.products.filter((x) => x.active_30d).length} utilisés activement.`)}</p>
+        </TabsContent>
+
+        <TabsContent value="value">
+          {detail.isLoading ? <Empty>{t("Loading…", "Chargement…")}</Empty> : <ValueTab account={a} signalHistory={detail.data?.signalHistory ?? []} scoreBefore={a.scoreBefore} />}
         </TabsContent>
 
         <TabsContent value="activity" className="space-y-3">
@@ -267,7 +283,11 @@ function AccountPage() {
                 {tasks.filter((k) => k.run_id === r.id).map((k) => (
                   <li key={k.id} className="flex items-start gap-3 text-sm">
                     <Checkbox className="mt-0.5 h-5 w-5" aria-label={t(k.title, k.title_fr || k.title)} checked={!!k.done_at} onCheckedChange={(c) => { if (ws.guard(a)) void ws.save(supabase.from("tasks").update({ done_at: c === true ? new Date().toISOString() : null }).eq("id", k.id)); }} />
-                    <span className={`flex-1 ${k.done_at ? "text-muted-foreground line-through" : ""}`}>{t(k.title, k.title_fr || k.title)}</span>
+                    {k.title === VALUE_TASK ? (
+                      <button type="button" onClick={() => setTab("value")} className={`flex-1 text-left underline underline-offset-4 ${k.done_at ? "text-muted-foreground line-through" : ""}`}>{t(k.title, k.title_fr || k.title)}</button>
+                    ) : (
+                      <span className={`flex-1 ${k.done_at ? "text-muted-foreground line-through" : ""}`}>{t(k.title, k.title_fr || k.title)}</span>
+                    )}
                     <span className={`shrink-0 text-xs tabular-nums ${!k.done_at && k.due_date < p.today ? "font-semibold text-band-red-fg" : "text-muted-foreground"}`}>{f.date(k.due_date)}</span>
                   </li>
                 ))}
@@ -296,7 +316,7 @@ function AccountPage() {
         open={dialog === "delete"}
         onOpenChange={close}
         title={t("Delete this account?", "Supprimer ce compte ?")}
-        description={t("This removes the account and everything linked to it: contacts, signals, activity, playbooks and renewals. It cannot be undone.", "Cela supprime le compte et tout ce qui y est lié : contacts, signaux, activité, playbooks et renouvellements. Cette action est définitive.")}
+        description={t("This removes the account and everything linked to it: contacts, signals and their history, activity, goals, playbooks and renewals. It cannot be undone.", "Cela supprime le compte et tout ce qui y est lié : contacts, signaux et leur historique, activité, objectifs, playbooks et renouvellements. Cette action est définitive.")}
         footer={<><Button variant="outline" onClick={() => setDialog(null)}>{t("Keep account", "Conserver le compte")}</Button><Button variant="destructive" onClick={remove}>{t("Delete account", "Supprimer le compte")}</Button></>}
       >
         <p className="text-sm font-medium">{a.name}</p>
@@ -447,5 +467,42 @@ function ProductDialog({ account: a, ...d }: DP) {
         <label className="flex items-center gap-3 text-sm"><Checkbox className="h-5 w-5" checked={v.active_30d} onCheckedChange={(c) => setV((p) => ({ ...p, active_30d: c === true }))} />{t("Used in the last 30 days", "Utilisé ces 30 derniers jours")}</label>
       </div>
     </Modal>
+  );
+}
+
+type HistoryKey = "csat" | "nps" | "tickets_opened" | "complaints" | "chargeback_rate" | "logins_per_week";
+function SignalHistoryChart({ points }: { points: SignalPoint[] }) {
+  const t = useT();
+  const f = useFormat();
+  const [k, setK] = useState<HistoryKey>("csat");
+  const names: Record<HistoryKey, string> = {
+    csat: "CSAT", nps: "NPS", tickets_opened: t("Tickets opened (30 days)", "Tickets ouverts (30 jours)"), complaints: t("Complaints (30 days)", "Réclamations (30 jours)"),
+    chargeback_rate: t("Chargeback rate (%)", "Taux de rétrofacturation (%)"), logins_per_week: t("Dashboard logins per week", "Connexions par semaine"),
+  };
+  const data = points.map((x) => ({ day: x.as_of, v: x[k] === null ? null : Number(x[k]) }));
+  return (
+    <div className="rounded-lg border bg-card p-4">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold">{t("Signal history", "Historique des signaux")}</h2>
+        <Select aria-label={t("Signal", "Signal")} value={k} onChange={(e) => setK(e.target.value as HistoryKey)} className="w-60">
+          {(Object.keys(names) as HistoryKey[]).map((x) => <option key={x} value={x}>{names[x]}</option>)}
+        </Select>
+      </div>
+      {data.length > 1 ? (
+        <div className="h-40">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={data} margin={{ top: 5, right: 8, bottom: 0, left: -20 }}>
+              <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+              <XAxis dataKey="day" tickFormatter={(d: string) => f.month(d)} minTickGap={30} tick={{ fontSize: 11 }} />
+              <YAxis tick={{ fontSize: 11 }} domain={k === "csat" ? [1, 5] : k === "nps" ? [-100, 100] : [0, "auto"]} />
+              <Tooltip labelFormatter={(d) => f.date(String(d))} formatter={(v) => [v === null ? "–" : f.num(Number(v)), names[k]]} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--popover-foreground)" }} />
+              <Line type="monotone" dataKey="v" stroke="var(--pulse)" strokeWidth={2} dot={{ r: 2 }} connectNulls isAnimationActive={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">{t("History builds up each time signals are updated or imported.", "L'historique se construit à chaque mise à jour ou import des signaux.")}</p>
+      )}
+    </div>
   );
 }

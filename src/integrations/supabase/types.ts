@@ -73,6 +73,7 @@ export type Database = {
           mcc: string | null
           name: string
           notes: string
+          value_review_on: string | null
           owner_id: string | null
           plan: string
           renewal_date: string | null
@@ -94,6 +95,7 @@ export type Database = {
           mcc?: string | null
           name: string
           notes?: string
+          value_review_on?: string | null
           owner_id?: string | null
           plan?: string
           renewal_date?: string | null
@@ -114,6 +116,7 @@ export type Database = {
           mcc?: string | null
           name?: string
           notes?: string
+          value_review_on?: string | null
           owner_id?: string | null
           plan?: string
           renewal_date?: string | null
@@ -579,6 +582,64 @@ export type Database = {
           },
         ]
       }
+      signal_history: {
+        Row: {
+          account_id: string
+          as_of: string
+          billing_status: string
+          chargeback_rate: number
+          complaints: number
+          csat: number | null
+          logins_per_week: number
+          nps: number | null
+          tickets_escalated: number
+          tickets_opened: number
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          as_of: string
+          billing_status?: string
+          chargeback_rate?: number
+          complaints?: number
+          csat?: number | null
+          logins_per_week?: number
+          nps?: number | null
+          tickets_escalated?: number
+          tickets_opened?: number
+          workspace_id?: string
+        }
+        Update: {
+          account_id?: string
+          as_of?: string
+          billing_status?: string
+          chargeback_rate?: number
+          complaints?: number
+          csat?: number | null
+          logins_per_week?: number
+          nps?: number | null
+          tickets_escalated?: number
+          tickets_opened?: number
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signal_history_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "signal_history_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       signals: {
         Row: {
           account_id: string
@@ -639,6 +700,67 @@ export type Database = {
           },
           {
             foreignKeyName: "signals_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      success_goals: {
+        Row: {
+          account_id: string
+          agreed_on: string | null
+          created_at: string
+          created_by: string | null
+          due_on: string | null
+          goal: string
+          id: string
+          metric: string
+          source: string
+          status: string
+          target: number | null
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          agreed_on?: string | null
+          created_at?: string
+          created_by?: string | null
+          due_on?: string | null
+          goal: string
+          id?: string
+          metric?: string
+          source?: string
+          status?: string
+          target?: number | null
+          workspace_id?: string
+        }
+        Update: {
+          account_id?: string
+          agreed_on?: string | null
+          created_at?: string
+          created_by?: string | null
+          due_on?: string | null
+          goal?: string
+          id?: string
+          metric?: string
+          source?: string
+          status?: string
+          target?: number | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "success_goals_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "success_goals_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"

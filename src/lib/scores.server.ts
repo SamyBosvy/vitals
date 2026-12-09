@@ -36,6 +36,7 @@ export async function snapshotScores(): Promise<number> {
     runs: [],
     tasks: [],
     outcomes: [],
+    goals: [],
     scoresBefore: [],
   };
   const rows = derive(raw, today)

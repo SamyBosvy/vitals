@@ -73,11 +73,21 @@ function Accounts() {
       }))),
     );
 
+  const exportGoals = () =>
+    download(
+      "vitals-success-goals.csv",
+      toCsv(p.goals.map((g) => {
+        const a = p.accounts.find((x) => x.id === g.account_id);
+        return { account: a?.name ?? "", goal: g.goal, metric: g.metric, target: g.target ?? "", due_on: g.due_on ?? "", agreed_on: g.agreed_on ?? "", source: g.source, status: g.status, owner: a?.owner?.full_name ?? "" };
+      })),
+    );
+
   return (
     <>
       <PageHeader title={t("Accounts", "Comptes")} subtitle={t(`${rows.length} of ${p.accounts.length} merchants`, `${rows.length} marchands sur ${p.accounts.length}`)}>
         <Button variant="outline" onClick={exportAccounts}><Download className="h-4 w-4" aria-hidden="true" />{t("Export accounts", "Exporter les comptes")}</Button>
         <Button variant="outline" onClick={exportScores}><Download className="h-4 w-4" aria-hidden="true" />{t("Export scores", "Exporter les scores")}</Button>
+        <Button variant="outline" onClick={exportGoals}><Download className="h-4 w-4" aria-hidden="true" />{t("Export goals", "Exporter les objectifs")}</Button>
         <Button onClick={() => { if (ws.guard()) setAdding(true); }}><Plus className="h-4 w-4" aria-hidden="true" />{t("Add account", "Ajouter un compte")}</Button>
       </PageHeader>
 

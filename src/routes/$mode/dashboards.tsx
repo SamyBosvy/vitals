@@ -8,6 +8,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { CHURN_REASONS, PRODUCTS } from "@/lib/constants";
 import { addDays } from "@/lib/data";
 import { retention, type Band } from "@/lib/health";
+import { reviewPrepared } from "@/lib/value";
 import { labels, useFormat, useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
 
@@ -58,6 +59,8 @@ function Dashboards() {
       byBand, due90, atRisk, ret: retention(period), periodCount: period.length, churn, adoption, workload,
       pipeline: p.active.reduce((s, a) => s + a.expansions.reduce((x, e) => x + e.estimate, 0), 0),
       candidates: p.active.filter((a) => a.expansions.length).length,
+      prepared: due90.filter((a) => reviewPrepared(a.value_review_on, a.renewal_date)).length,
+      goals: (["Met", "On track", "Missed"] as const).map((st) => ({ status: st, count: p.goals.filter((g) => g.status === st && p.active.some((a) => a.id === g.account_id)).length })),
     };
   }, [p, t, months]);
 
@@ -145,6 +148,28 @@ function Dashboards() {
               </li>
             ))}
           </ul>
+        </Card>
+
+        <Card title={t("Value reviews for upcoming renewals", "Revues de valeur avant renouvellement")} note={t("Renewals in the next 90 days with a value review prepared in the 120 days before the renewal date", "Renouvellements sous 90 jours avec une revue de valeur préparée dans les 120 jours avant la date")}>
+          <div className="flex items-baseline gap-3">
+            <span className="text-3xl font-semibold tabular-nums">{d.prepared} / {d.due90.length}</span>
+            <span className="text-sm tabular-nums text-muted-foreground">{d.due90.length ? `${f.num((d.prepared / d.due90.length) * 100)}%` : "–"}</span>
+          </div>
+          <div className="mt-3 h-3 overflow-hidden rounded-full bg-muted" role="img" aria-label={t(`${d.prepared} of ${d.due90.length} prepared`, `${d.prepared} sur ${d.due90.length} préparées`)}>
+            <div className="h-full rounded-full bg-pulse" style={{ width: `${d.due90.length ? (d.prepared / d.due90.length) * 100 : 0}%` }} />
+          </div>
+        </Card>
+
+        <Card title={t("Success goals across the portfolio", "Objectifs de réussite du portefeuille")} note={t("Active accounts; dropped goals are left out", "Comptes actifs ; objectifs abandonnés exclus")}>
+          <ul className="grid grid-cols-3 gap-2 text-sm">
+            {d.goals.map((g) => (
+              <li key={g.status} className="rounded-md border p-2">
+                <div className="text-xs text-muted-foreground">{labels.goalStatus(t, g.status)}</div>
+                <div className="text-xl font-semibold tabular-nums">{g.count}</div>
+              </li>
+            ))}
+          </ul>
+          {(() => { const met = d.goals[0]?.count ?? 0; const missed = d.goals[2]?.count ?? 0; return met + missed ? <p className="mt-2 text-xs tabular-nums text-muted-foreground">{t(`${f.num((met / (met + missed)) * 100)}% of closed goals were met.`, `${f.num((met / (met + missed)) * 100)} % des objectifs clos ont été atteints.`)}</p> : null; })()}
         </Card>
 
         <Card title={t("Churn reasons", "Raisons de perte")} note={t("All recorded churned renewals", "Toutes les pertes enregistrées")}>

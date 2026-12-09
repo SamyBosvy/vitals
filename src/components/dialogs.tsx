@@ -10,6 +10,7 @@ import { CHURN_REASONS, COUNTRIES, OUTCOMES, PLANS, SECTORS, SECTOR_MCC, SEGMENT
 import { addDays } from "@/lib/data";
 import type { AccountView, Step, Template } from "@/lib/derive";
 import { draftOutreach } from "@/lib/draft.functions";
+import { computeValue, periodOf } from "@/lib/value";
 import type { AlertType } from "@/lib/health";
 import { alertTitle, labels, useFormat, useLang, useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
@@ -107,11 +108,16 @@ export function PlaybookDialog({ account, suggested, ...d }: DialogProps & { acc
 }
 
 /* ---------- Outreach draft ---------- */
-function sampleDraft(a: AccountView, situation: Situation, lang: "FR" | "EN", f: ReturnType<typeof useFormat>): string {
+function sampleDraft(a: AccountView, situation: Situation, lang: "FR" | "EN", f: ReturnType<typeof useFormat>, today: string, goalsMet: string[]): string {
   const fr = lang === "FR";
   const trend = a.trend === null ? null : Math.round(a.trend);
   const tpv = f.eur(a.latestTpv);
   const next = a.expansions[0];
+  const review = computeValue({ period: periodOf("12m", today, a.contract_start), tpv: a.tpv, products: [], history: [], goals: [] });
+  const year = review.tpv === null ? null : f.eur(review.tpv);
+  const growth = review.growthPct === null ? null : Math.round(review.growthPct);
+  const valueEn = year ? ` Over the last 12 months you processed ${year} with us${growth !== null ? ` (${growth >= 0 ? "+" : ""}${growth}% on the year before)` : ""}${goalsMet.length ? `, and we met your goal "${goalsMet[0]}"` : ""}.` : "";
+  const valueFr = year ? ` Sur les 12 derniers mois, vous avez traité ${year} avec nous${growth !== null ? ` (${growth >= 0 ? "+" : ""}${growth} % par rapport à l'année précédente)` : ""}${goalsMet.length ? `, et nous avons atteint votre objectif « ${goalsMet[0]} »` : ""}.` : "";
   const nextName = next ? labels.product(fr ? (_e, x) => x : (e) => e, next.next) : fr ? "[produit]" : "[product]";
   const lines: Record<Situation, [string, string]> = {
     check_in: [
@@ -123,8 +129,8 @@ function sampleDraft(a: AccountView, situation: Situation, lang: "FR" | "EN", f:
       `Objet : Comment pouvons-nous vous aider, ${a.name} ?\n\nBonjour [Prénom],\n\nJ'ai remarqué que votre volume de paiements ${trend !== null && trend < 0 ? `a baissé de ${Math.abs(trend)} % sur les trois derniers mois` : "a évolué récemment"}${a.signals && a.signals.tickets_opened > 0 ? `, et que vous avez ouvert ${a.signals.tickets_opened} tickets de support ces 30 derniers jours` : ""}. J'aimerais comprendre la situation et vous aider.\n\nPourrions-nous échanger 20 minutes [créneau] ?\n\nBien cordialement,\n[Votre nom]`,
     ],
     renewal: [
-      `Subject: Your renewal on ${f.date(a.renewal_date)}\n\nHello [First name],\n\nYour contract with us renews on ${f.date(a.renewal_date)}. Before then, I'd like to review how things are going and make sure your plan (${a.plan}) still fits ${a.name}.\n\nWould [time] work for a short review?\n\nBest regards,\n[Your name]`,
-      `Objet : Votre renouvellement du ${f.date(a.renewal_date)}\n\nBonjour [Prénom],\n\nVotre contrat se renouvelle le ${f.date(a.renewal_date)}. D'ici là, j'aimerais faire le point avec vous et vérifier que votre offre (${a.plan}) convient toujours à ${a.name}.\n\nSeriez-vous disponible [créneau] pour un court échange ?\n\nBien cordialement,\n[Votre nom]`,
+      `Subject: Your renewal on ${f.date(a.renewal_date)}\n\nHello [First name],\n\nYour contract with us renews on ${f.date(a.renewal_date)}.${valueEn} Before then, I'd like to review how things are going and make sure your plan (${a.plan}) still fits ${a.name}.\n\nWould [time] work for a short review?\n\nBest regards,\n[Your name]`,
+      `Objet : Votre renouvellement du ${f.date(a.renewal_date)}\n\nBonjour [Prénom],\n\nVotre contrat se renouvelle le ${f.date(a.renewal_date)}.${valueFr} D'ici là, j'aimerais faire le point avec vous et vérifier que votre offre (${a.plan}) convient toujours à ${a.name}.\n\nSeriez-vous disponible [créneau] pour un court échange ?\n\nBien cordialement,\n[Votre nom]`,
     ],
     expansion: [
       `Subject: An idea for ${a.name}\n\nHello [First name],\n\nYour volume reached ${tpv} last month. Given how ${a.name} is growing, ${nextName} could be a useful next step.\n\nI can show you how it works in 15 minutes. Would [time] suit you?\n\nBest regards,\n[Your name]`,
@@ -153,7 +159,7 @@ export function DraftDialog({ account, situation, reason, ...d }: DialogProps & 
 
   const generate = async () => {
     if (ws.isDemo) {
-      setText(sampleDraft(account, sit, lang, f));
+      setText(sampleDraft(account, sit, lang, f, ws.p.today, ws.p.goals.filter((g) => g.account_id === account.id && g.status === "Met").map((g) => g.goal)));
       return;
     }
     setBusy(true);

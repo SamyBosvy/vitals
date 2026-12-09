@@ -43,22 +43,27 @@ export function LangProvider({ children }: { children: ReactNode }) {
 export const useLang = () => useContext(LangContext);
 export const useT = () => useContext(LangContext).t;
 
+export function makeFormat(lang: Lang) {
+  const loc = lang === "fr" ? "fr-FR" : "en-IE";
+  const eurF = new Intl.NumberFormat(loc, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+  const numF = new Intl.NumberFormat(loc, { maximumFractionDigits: 1 });
+  const dateF = new Intl.DateTimeFormat(loc, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const monthF = new Intl.DateTimeFormat(loc, { month: "short", year: "2-digit", timeZone: "UTC" });
+  return {
+    eur: (n: number) => eurF.format(n),
+    num: (n: number) => numF.format(n),
+    pct: (n: number | null) => (n === null ? "–" : `${n > 0 ? "+" : ""}${numF.format(n)}%`),
+    date: (d: string | null | undefined) => (d ? dateF.format(new Date(d)) : "–"),
+    month: (d: string) => monthF.format(new Date(d)),
+  };
+}
+export type Format = ReturnType<typeof makeFormat>;
+/** A translator for a fixed language, e.g. the merchant's, independent of the interface language. */
+export const makeT = (lang: Lang): T => (en, fr) => (lang === "fr" ? fr : en);
+
 export function useFormat() {
   const { lang } = useLang();
-  return useMemo(() => {
-    const loc = lang === "fr" ? "fr-FR" : "en-IE";
-    const eurF = new Intl.NumberFormat(loc, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
-    const numF = new Intl.NumberFormat(loc, { maximumFractionDigits: 1 });
-    const dateF = new Intl.DateTimeFormat(loc, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-    const monthF = new Intl.DateTimeFormat(loc, { month: "short", year: "2-digit", timeZone: "UTC" });
-    return {
-      eur: (n: number) => eurF.format(n),
-      num: (n: number) => numF.format(n),
-      pct: (n: number | null) => (n === null ? "–" : `${n > 0 ? "+" : ""}${numF.format(n)}%`),
-      date: (d: string | null | undefined) => (d ? dateF.format(new Date(d)) : "–"),
-      month: (d: string) => monthF.format(new Date(d)),
-    };
-  }, [lang]);
+  return useMemo(() => makeFormat(lang), [lang]);
 }
 
 const L = (en: string, fr: string) => ({ en, fr });
@@ -132,6 +137,20 @@ const ROLE = {
 };
 const SEGMENT = { SMB: L("SMB", "TPE/PME"), "Mid-market": L("Mid-market", "ETI") };
 const BILLING = { Paid: L("Paid", "Payé"), Overdue: L("Overdue", "En retard") };
+const METRIC = {
+  tpv: L("Payment volume (TPV)", "Volume de paiements (TPV)"),
+  online_share: L("Online checkout share of TPV", "Part du paiement en ligne dans le TPV"),
+  invoices_paid: L("Invoices paid", "Factures payées"),
+  chargeback_rate: L("Chargeback rate", "Taux de rétrofacturation"),
+  none: L("No metric", "Sans indicateur"),
+};
+const SOURCE = { Onboarding: L("Onboarding", "Onboarding"), QBR: L("Business review", "Revue d'activité"), Call: L("Call", "Appel") };
+const GOAL_STATUS = {
+  "On track": L("On track", "En bonne voie"),
+  Met: L("Met", "Atteint"),
+  Missed: L("Missed", "Manqué"),
+  Dropped: L("Dropped", "Abandonné"),
+};
 
 export const labels = {
   sector: (t: T, k: string) => pick(t, SECTOR, k),
@@ -146,6 +165,9 @@ export const labels = {
   role: (t: T, k: string) => pick(t, ROLE, k),
   segment: (t: T, k: string) => pick(t, SEGMENT, k),
   billing: (t: T, k: string) => pick(t, BILLING, k),
+  metric: (t: T, k: string) => pick(t, METRIC, k),
+  source: (t: T, k: string) => pick(t, SOURCE, k),
+  goalStatus: (t: T, k: string) => pick(t, GOAL_STATUS, k),
 };
 
 export function driverText(t: T, d: Driver): string {

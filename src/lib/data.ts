@@ -63,7 +63,7 @@ export async function loadPortfolio(mode: Mode): Promise<Portfolio & { shift: Sh
   const today = todayIso();
   const shift = await getShift(ws);
   const storedBefore = addDays(today, -14 - shift.days);
-  const [accounts, members, products, tpv, signals, settings, alertStates, templates, runs, tasks, outcomes, scoresBefore] =
+  const [accounts, members, products, tpv, signals, settings, alertStates, templates, runs, tasks, outcomes, goals, scoresBefore] =
     await Promise.all([
       all((f, t) => supabase.from("accounts").select("*").eq("workspace_id", ws).order("id").range(f, t)),
       all((f, t) => supabase.from("members").select("*").eq("workspace_id", ws).order("full_name").range(f, t)),
@@ -76,6 +76,7 @@ export async function loadPortfolio(mode: Mode): Promise<Portfolio & { shift: Sh
       all((f, t) => supabase.from("playbook_runs").select("*").eq("workspace_id", ws).order("id").range(f, t)),
       all((f, t) => supabase.from("tasks").select("*").eq("workspace_id", ws).order("due_date").order("id").range(f, t)),
       all((f, t) => supabase.from("renewal_outcomes").select("*").eq("workspace_id", ws).order("id").range(f, t)),
+      all((f, t) => supabase.from("success_goals").select("*").eq("workspace_id", ws).order("id").range(f, t)),
       all((f, t) =>
         supabase.from("score_history").select("account_id, score").eq("workspace_id", ws).eq("day", storedBefore).order("account_id").range(f, t),
       ),
@@ -83,7 +84,7 @@ export async function loadPortfolio(mode: Mode): Promise<Portfolio & { shift: Sh
   if (settings.error) throw new Error(settings.error.message);
   const d = shift.days;
   const raw: Raw = {
-    accounts: shiftRows(accounts, ["contract_start", "renewal_date", "churned_on"], d),
+    accounts: shiftRows(accounts, ["contract_start", "renewal_date", "churned_on", "value_review_on"], d),
     members,
     products: shiftRows(products, ["activated_on"], d),
     tpv: shift.months ? tpv.map((r) => ({ ...r, month: addMonths(r.month, shift.months) })) : tpv,
@@ -94,6 +95,7 @@ export async function loadPortfolio(mode: Mode): Promise<Portfolio & { shift: Sh
     runs: shiftRows(runs, ["started_on"], d),
     tasks: shiftRows(tasks, ["due_date"], d),
     outcomes: shiftRows(outcomes, ["renewal_date", "recorded_on"], d),
+    goals: shiftRows(goals, ["due_on", "agreed_on"], d),
     scoresBefore,
   };
   return { ...derive(raw, today), shift };
@@ -103,17 +105,19 @@ export const portfolioQuery = (mode: Mode) =>
   queryOptions({ queryKey: ["portfolio", mode], queryFn: () => loadPortfolio(mode), staleTime: 60_000 });
 
 export async function loadAccountDetail(accountId: string, shiftDays: number) {
-  const [contacts, activities, history] = await Promise.all([
+  const [contacts, activities, history, signalHistory] = await Promise.all([
     supabase.from("contacts").select("*").eq("account_id", accountId).order("name"),
     supabase.from("activities").select("*").eq("account_id", accountId).order("occurred_on", { ascending: false }),
     supabase.from("score_history").select("day, score").eq("account_id", accountId).order("day").limit(400),
+    supabase.from("signal_history").select("*").eq("account_id", accountId).order("as_of").limit(400),
   ]);
-  const err = contacts.error ?? activities.error ?? history.error;
+  const err = contacts.error ?? activities.error ?? history.error ?? signalHistory.error;
   if (err) throw new Error(err.message);
   return {
     contacts: contacts.data ?? [],
     activities: shiftRows(activities.data ?? [], ["occurred_on"], shiftDays),
     history: shiftRows(history.data ?? [], ["day"], shiftDays),
+    signalHistory: shiftRows(signalHistory.data ?? [], ["as_of"], shiftDays),
   };
 }
 export const accountDetailQuery = (mode: Mode, accountId: string, shiftDays: number) =>

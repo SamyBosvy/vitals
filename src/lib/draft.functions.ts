@@ -4,6 +4,7 @@ import { GatewayError, PaymentRequiredError, RateLimitError, streamResponse } fr
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { MAIN_WS, SITUATIONS } from "./constants";
 import { tpvTrend } from "./health";
+import { computeValue, periodOf } from "./value";
 
 const INSTRUCTIONS = `You draft one short outreach email from a customer success manager at a payments company to a merchant.
 Rules:
@@ -12,6 +13,7 @@ Rules:
 - Use only the facts in the JSON. Never invent numbers, discounts, prices, dates or promises.
 - If something you need is missing (for example a name or a meeting time), write a placeholder in [brackets].
 - Match the situation: check_in, at_risk (offer help, no blame), renewal, or expansion (suggest the named next step using the account's own figures).
+- For renewal and expansion you may cite "value_review_last_12_months" (payments processed, growth, goals met, products added). Cite only what is there.
 - Sign with the sender name if present, otherwise [Your name].`;
 
 export const draftOutreach = createServerFn({ method: "POST" })
@@ -31,18 +33,27 @@ export const draftOutreach = createServerFn({ method: "POST" })
     const { data: member, error: memberError } = await db.rpc("is_member", { _user_id: context.userId });
     if (memberError || member !== true) return { text: null, error: "forbidden" as const };
     // Facts come from the database, not from the browser, so a draft can only cite real account data.
-    const [acc, prods, sig, tpv, contacts, me] = await Promise.all([
+    const [acc, prods, sig, tpv, contacts, me, goals] = await Promise.all([
       db.from("accounts").select("*").eq("id", data.accountId).eq("workspace_id", MAIN_WS).maybeSingle(),
       db.from("account_products").select("product, activated_on, active_30d, monthly_tpv").eq("account_id", data.accountId),
       db.from("signals").select("*").eq("account_id", data.accountId).maybeSingle(),
       db.from("tpv_monthly").select("month, tpv").eq("account_id", data.accountId).order("month"),
       db.from("contacts").select("name, role, is_owner, is_decision_maker").eq("account_id", data.accountId),
       db.from("members").select("full_name").eq("id", context.userId).maybeSingle(),
+      db.from("success_goals").select("goal, status").eq("account_id", data.accountId),
     ]);
     if (acc.error || !acc.data) return { text: null, error: "not_found" as const };
     const a = acc.data;
     const series = (tpv.data ?? []).map((r) => Number(r.tpv));
     const trend = tpvTrend(series);
+    const today = new Date().toISOString().slice(0, 10);
+    const review = computeValue({
+      period: periodOf("12m", today, a.contract_start),
+      tpv: (tpv.data ?? []).map((r) => ({ month: r.month, tpv: Number(r.tpv) })),
+      products: (prods.data ?? []).map((p) => ({ product: p.product, activated_on: p.activated_on, monthly_tpv: Number(p.monthly_tpv) })),
+      history: [],
+      goals: goals.data ?? [],
+    });
     const contact = (contacts.data ?? []).find((c) => c.is_decision_maker) ?? (contacts.data ?? [])[0];
     const facts = {
       language: data.language,
@@ -67,6 +78,15 @@ export const draftOutreach = createServerFn({ method: "POST" })
       open_support_tickets_30d: sig.data?.tickets_opened ?? null,
       complaints_30d: sig.data?.complaints ?? null,
       billing_status: sig.data?.billing_status ?? null,
+      value_review_last_12_months:
+        data.situation === "renewal" || data.situation === "expansion"
+          ? {
+              payments_processed_eur: review.tpv,
+              growth_vs_previous_12_months_pct: review.growthPct === null ? null : Math.round(review.growthPct),
+              goals_met: (goals.data ?? []).filter((g) => g.status === "Met").map((g) => g.goal),
+              products_added: review.adopted.map((p) => p.product),
+            }
+          : null,
     };
     try {
       const stream = await streamResponse({

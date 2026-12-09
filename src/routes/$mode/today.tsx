@@ -12,6 +12,7 @@ import { addDays } from "@/lib/data";
 import type { AccountView, AlertView } from "@/lib/derive";
 import { ALERT_PLAYBOOK, type AlertType } from "@/lib/health";
 import { alertText, alertTitle, useFormat, useT } from "@/lib/i18n";
+import { VALUE_TASK } from "@/lib/value";
 import { useWorkspace } from "@/lib/workspace";
 
 export const Route = createFileRoute("/$mode/today")({
@@ -153,7 +154,11 @@ function Today() {
                   <li key={k.id} className="flex items-start gap-3 rounded-lg border bg-card p-3">
                     <Checkbox className="mt-0.5 h-5 w-5" aria-label={t("Mark done", "Marquer comme fait")} checked={false} onCheckedChange={() => void toggleTask(k.id, k.account_id, true)} />
                     <div className="min-w-0 flex-1 text-sm">
-                      <div className="font-medium">{t(k.title, k.title_fr || k.title)}</div>
+                      {k.title === VALUE_TASK && acc ? (
+                        <Link to="/$mode/accounts/$id" params={{ mode, id: acc.id }} search={{ tab: "value" }} className="font-medium underline underline-offset-4">{t(k.title, k.title_fr || k.title)}</Link>
+                      ) : (
+                        <div className="font-medium">{t(k.title, k.title_fr || k.title)}</div>
+                      )}
                       {acc ? <Link to="/$mode/accounts/$id" params={{ mode, id: acc.id }} className="block truncate text-muted-foreground underline-offset-4 hover:underline">{acc.name}</Link> : null}
                     </div>
                     <span className={`shrink-0 text-xs tabular-nums ${late ? "font-semibold text-band-red-fg" : "text-muted-foreground"}`}>

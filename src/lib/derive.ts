@@ -25,6 +25,8 @@ export type Run = Tables<"playbook_runs">;
 export type Template = Tables<"playbook_templates">;
 export type Outcome = Tables<"renewal_outcomes">;
 export type AlertState = Tables<"alert_states">;
+export type Goal = Tables<"success_goals">;
+export type SignalPoint = Tables<"signal_history">;
 export type Step = { title: string; title_fr?: string; offset: number; anchor: "start" | "renewal" };
 
 export type Raw = {
@@ -39,6 +41,7 @@ export type Raw = {
   runs: Run[];
   tasks: Task[];
   outcomes: Outcome[];
+  goals: Goal[];
   scoresBefore: { account_id: string; score: number }[];
 };
 
