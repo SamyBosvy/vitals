@@ -8,6 +8,13 @@
       "when": 1796807483885,
       "tag": "0000_vitals_schema_and_demo",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796809946540,
+      "tag": "0001_tighten_workspaces_read",
+      "breakpoints": true
     }
   ]
 }
