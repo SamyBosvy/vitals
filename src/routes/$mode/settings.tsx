@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { deleteMyAccount } from "@/lib/access.functions";
 import { download, parseCsv, toCsv } from "@/lib/csv";
+import { IMPORT_COLUMNS, IMPORT_EXAMPLES, accountFromCsv, contactFromCsv, productFromCsv } from "@/lib/imports";
 import type { Step, Template } from "@/lib/derive";
 import type { ExpansionRules, Weights } from "@/lib/health";
 import { labels, useLang, useT } from "@/lib/i18n";
@@ -108,8 +109,11 @@ function SettingsPage() {
   };
 
   /* ----- import ----- */
-  const [kind, setKind] = useState("tpv");
-  const IMPORTS: Record<string, { label: string; columns: string }> = {
+  const [kind, setKind] = useState("accounts");
+  const IMPORTS: Record<string, { label: string; columns: string; example?: string }> = {
+    accounts: { label: t("Accounts (create or update)", "Comptes (créer ou mettre à jour)"), columns: IMPORT_COLUMNS.accounts, example: IMPORT_EXAMPLES.accounts },
+    products: { label: t("Products held", "Produits souscrits"), columns: IMPORT_COLUMNS.products, example: IMPORT_EXAMPLES.products },
+    contacts: { label: t("Contacts", "Contacts"), columns: IMPORT_COLUMNS.contacts, example: IMPORT_EXAMPLES.contacts },
     tpv: { label: t("Monthly TPV", "TPV mensuel"), columns: "account,month,tpv" },
     engagement: { label: t("Logins and contact", "Connexions et contact"), columns: "account,logins_per_week,last_login,last_contact" },
     support: { label: t("Support tickets and complaints", "Tickets et réclamations"), columns: "account,tickets_opened,tickets_escalated,complaints" },
@@ -121,6 +125,7 @@ function SettingsPage() {
     if (file.size > 2_000_000) return void toast.error(t("That file is too large (2 MB at most).", "Ce fichier est trop volumineux (2 Mo au plus)."));
     const rows = parseCsv(await file.text());
     const byName = new Map(p.accounts.map((a) => [a.name.trim().toLowerCase(), a]));
+    if (kind === "accounts" || kind === "products" || kind === "contacts") return void importRecords(kind, rows, byName);
     let skipped = 0;
     const n = (x: string | undefined) => (x !== undefined && x !== "" && Number.isFinite(Number(x.replace(",", "."))) ? Number(x.replace(",", ".")) : undefined);
     const date = (x: string | undefined) => (x && /^\d{4}-\d{2}(-\d{2})?$/.test(x) ? (x.length === 7 ? `${x}-01` : x) : undefined);
@@ -154,6 +159,70 @@ function SettingsPage() {
       toast.success(t(`${count} rows imported${skipped ? `, ${skipped} skipped` : ""}.`, `${count} lignes importées${skipped ? `, ${skipped} ignorées` : ""}.`));
       void refresh().catch(() => {});
     }
+  };
+
+  const importRecords = async (k: "accounts" | "products" | "contacts", rows: Record<string, string>[], byName: Map<string, (typeof p.accounts)[number]>) => {
+    let skipped = 0;
+    const done = (count: number) => {
+      if (count === 0) return void toast.error(t(`Nothing to import. Expected columns: ${IMPORTS[k]?.columns ?? ""}.`, `Rien à importer. Colonnes attendues : ${IMPORTS[k]?.columns ?? ""}.`));
+      toast.success(t(`${count} rows imported${skipped ? `, ${skipped} skipped` : ""}.`, `${count} lignes importées${skipped ? `, ${skipped} ignorées` : ""}.`));
+      void refresh().catch(() => {});
+    };
+    if (k === "accounts") {
+      const memberByEmail = new Map(p.members.map((m) => [(m.email ?? "").toLowerCase(), m.id]));
+      const inserts: Record<string, unknown>[] = [];
+      const updates: PromiseLike<{ error: { message: string } | null }>[] = [];
+      const seen = new Set<string>();
+      for (const r of rows) {
+        const a = accountFromCsv(r);
+        if (!a || seen.has(a.name.toLowerCase())) { skipped++; continue; }
+        seen.add(a.name.toLowerCase());
+        const { owner_email, ...fields } = a;
+        const owner = ws.isLead ? (memberByEmail.get(owner_email) ?? null) : ws.userId;
+        const existing = byName.get(a.name.toLowerCase());
+        if (existing) {
+          if (!ws.canEdit(existing) || existing.stage === "Churned") { skipped++; continue; }
+          updates.push(supabase.from("accounts").update(ws.isLead && owner_email ? { ...fields, owner_id: owner } : fields).eq("id", existing.id));
+        } else inserts.push({ ...fields, owner_id: owner });
+      }
+      if (!inserts.length && !updates.length) return done(0);
+      const ops = [...updates];
+      if (inserts.length) ops.push(supabase.from("accounts").insert(inserts as never));
+      if (await ws.save(ops)) done(inserts.length + updates.length);
+      return;
+    }
+    if (k === "products") {
+      const out: Record<string, unknown>[] = [];
+      for (const r of rows) {
+        const x = productFromCsv(r);
+        const acc = x ? byName.get(x.account.toLowerCase()) : undefined;
+        if (!x || !acc || !ws.canEdit(acc)) { skipped++; continue; }
+        const { account: _a, ...fields } = x;
+        out.push({ ...fields, account_id: acc.id });
+      }
+      if (!out.length) return done(0);
+      if (await ws.save(supabase.from("account_products").upsert(out as never, { onConflict: "account_id,product" }))) done(out.length);
+      return;
+    }
+    const existing = await supabase.from("contacts").select("account_id, name").eq("workspace_id", ws.wsId).limit(20000);
+    if (existing.error) return void toast.error(t("The import could not be prepared. Try again.", "L'import n'a pas pu être préparé. Réessayez."));
+    const known = new Set((existing.data ?? []).map((c) => `${c.account_id}|${c.name.toLowerCase()}`));
+    const out: Record<string, unknown>[] = [];
+    for (const r of rows) {
+      const x = contactFromCsv(r);
+      const acc = x ? byName.get(x.account.toLowerCase()) : undefined;
+      // Contacts are matched by account and name, so importing the same file twice adds nothing.
+      if (!x || !acc || !ws.canEdit(acc) || known.has(`${acc.id}|${x.name.toLowerCase()}`)) { skipped++; continue; }
+      known.add(`${acc.id}|${x.name.toLowerCase()}`);
+      const { account: _a, ...fields } = x;
+      out.push({ ...fields, account_id: acc.id });
+    }
+    if (!out.length) return done(0);
+    if (await ws.save(supabase.from("contacts").insert(out as never))) done(out.length);
+  };
+  const downloadTemplate = () => {
+    const spec = IMPORTS[kind];
+    if (spec) download(`vitals-import-${kind}.csv`, spec.columns + "\n" + (spec.example ?? ""));
   };
 
   /* ----- privacy ----- */
@@ -259,17 +328,22 @@ function SettingsPage() {
           <Button variant="outline" className="mt-3" onClick={() => openTemplate(null)}><Plus className="h-4 w-4" aria-hidden="true" />{t("Add template", "Ajouter un modèle")}</Button>
         </Section>
 
-        <Section title={t("Import signals (CSV)", "Importer des signaux (CSV)")} note={t("One file per signal type. The first row holds the column names; accounts are matched by name.", "Un fichier par type de signal. La première ligne contient les noms de colonnes ; les comptes sont reconnus par leur nom.")}>
+        <Section title={t("Import data (CSV)", "Importer des données (CSV)")} note={t("Start with accounts, then products, contacts and signals. One file per type; the first row holds the column names and accounts are matched by name.", "Commencez par les comptes, puis les produits, les contacts et les signaux. Un fichier par type ; la première ligne contient les noms de colonnes et les comptes sont reconnus par leur nom.")}>
           <div className="space-y-3">
-            <Field label={t("Signal type", "Type de signal")}>
+            <Field label={t("What to import", "Données à importer")}>
               <Select value={kind} onChange={(e) => setKind(e.target.value)}>{Object.entries(IMPORTS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select>
             </Field>
-            <p className="rounded-md bg-muted px-3 py-2 font-mono text-xs">{IMPORTS[kind]?.columns}</p>
+            <p className="break-all rounded-md bg-muted px-3 py-2 font-mono text-xs">{IMPORTS[kind]?.columns}</p>
+            {kind === "accounts" ? <p className="text-xs text-muted-foreground">{t("Accounts with the same name are updated, others are created. owner_email assigns the CSM (CS Lead only). Churn is recorded on the Renewals page, not by import.", "Les comptes de même nom sont mis à jour, les autres créés. owner_email attribue le CSM (responsable CS uniquement). Une perte s'enregistre dans Renouvellements, pas par import.")}</p> : null}
+            {kind === "contacts" ? <p className="text-xs text-muted-foreground">{t("A contact already on the account with the same name is skipped.", "Un contact déjà présent sur le compte avec le même nom est ignoré.")}</p> : null}
             <p className="text-xs text-muted-foreground">{t("Dates as YYYY-MM-DD, months as YYYY-MM, billing_status as Paid or Overdue.", "Dates au format AAAA-MM-JJ, mois au format AAAA-MM, billing_status : Paid ou Overdue.")}</p>
+            <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={downloadTemplate}><Download className="h-4 w-4" aria-hidden="true" />{t("Download template", "Télécharger le modèle")}</Button>
             <label className="tap inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-md border px-4 text-sm font-medium hover:bg-accent sm:min-h-9">
               <Upload className="h-4 w-4" aria-hidden="true" />{t("Choose CSV file", "Choisir un fichier CSV")}
               <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
             </label>
+            </div>
           </div>
         </Section>
 

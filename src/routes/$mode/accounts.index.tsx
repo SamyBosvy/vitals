@@ -123,7 +123,7 @@ function Accounts() {
       {rows.length === 0 ? (
         <Empty>
           {p.accounts.length === 0
-            ? t("No accounts yet. Add your first merchant to start tracking its health.", "Aucun compte pour l'instant. Ajoutez votre premier marchand pour suivre sa santé.")
+            ? <>{t("No accounts yet. Add your first merchant, or import your book from a CSV in ", "Aucun compte pour l'instant. Ajoutez votre premier marchand, ou importez votre portefeuille depuis un CSV dans ")}<Link to="/$mode/settings" params={{ mode }} className="font-medium underline">{t("Settings", "Réglages")}</Link>.</>
             : t("No accounts match these filters.", "Aucun compte ne correspond à ces filtres.")}
         </Empty>
       ) : (

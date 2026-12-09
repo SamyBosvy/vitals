@@ -59,7 +59,7 @@ function merchantLines(a: AccountView, v: ValueReview, goals: Goal[], mt: T, mf:
     title: mt(`Value review — ${a.name}`, `Revue de valeur — ${a.name}`),
     period: mt(`${mf.month(v.period.from)} to ${mf.month(v.period.to)} (${v.period.months} months)`, `${mf.month(v.period.from)} à ${mf.month(v.period.to)} (${v.period.months} mois)`),
     tpv: v.tpv === null ? nd : mf.eur(v.tpv),
-    growth: v.growthPct === null ? nd : mt(`${mf.pct(Math.round(v.growthPct))} vs the previous ${v.period.months} months`, `${mf.pct(Math.round(v.growthPct))} par rapport aux ${v.period.months} mois précédents`),
+    growth: v.growthPct === null ? mt("Growth: not enough history yet", "Croissance : historique insuffisant") : mt(`${mf.pct(Math.round(v.growthPct))} vs the previous ${v.period.months} months`, `${mf.pct(Math.round(v.growthPct))} par rapport aux ${v.period.months} mois précédents`),
     channels: v.channels.length ? v.channels.map((c) => `${labels.product(mt, c.product)} ${mf.num(Math.round(c.share))}%`).join(" · ") : nd,
     adopted: v.adopted.length ? v.adopted.map((p) => `${labels.product(mt, p.product)} (${mf.date(p.activated_on)})`).join(", ") : mt("No new product in this period", "Aucun nouveau produit sur la période"),
     support: v.ticketsOpened === null ? nd : mt(`${v.ticketsOpened} tickets opened, ${v.ticketsEscalated ?? 0} escalated, ${v.complaints ?? 0} complaints`, `${v.ticketsOpened} tickets ouverts, ${v.ticketsEscalated ?? 0} escaladés, ${v.complaints ?? 0} réclamations`),
@@ -220,7 +220,7 @@ export function ValueTab({ account: a, signalHistory, scoreBefore }: { account: 
 
         <section aria-labelledby="goals-h" className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <h2 id="goals-h" className="text-base font-semibold">{mt("Success goals", "Objectifs de réussite")} <span className="text-sm font-normal text-muted-foreground tabular-nums">· {mt(`${v.goals.met} met, ${v.goals.onTrack} on track, ${v.goals.missed} missed`, `${v.goals.met} atteints, ${v.goals.onTrack} en bonne voie, ${v.goals.missed} manqués`)}</span></h2>
+            <h2 id="goals-h" className="text-base font-semibold">{mt("Success goals", "Objectifs de réussite")} <span className="text-sm font-normal text-muted-foreground tabular-nums">· {mt(`met ${v.goals.met} · on track ${v.goals.onTrack} · missed ${v.goals.missed}`, `atteints ${v.goals.met} · en bonne voie ${v.goals.onTrack} · manqués ${v.goals.missed}`)}</span></h2>
             {!merchantView ? <Button size="sm" variant="outline" onClick={() => { if (ws.guard(a)) setEditing("new"); }}><Plus className="h-4 w-4" aria-hidden="true" />{t("Add goal", "Ajouter un objectif")}</Button> : null}
           </div>
           {goals.length === 0 ? (
