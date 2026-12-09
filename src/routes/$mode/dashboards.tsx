@@ -1,0 +1,182 @@
+import { useMemo, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { Info } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from "recharts";
+import { PageHeader, Stat } from "@/components/bits";
+import { Select } from "@/components/fields";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { CHURN_REASONS, PRODUCTS } from "@/lib/constants";
+import { addDays } from "@/lib/data";
+import { retention, type Band } from "@/lib/health";
+import { labels, useFormat, useT } from "@/lib/i18n";
+import { useWorkspace } from "@/lib/workspace";
+
+export const Route = createFileRoute("/$mode/dashboards")({
+  head: () => ({ meta: [{ title: "Dashboards — Vitals" }, { name: "robots", content: "noindex, nofollow" }] }),
+  component: Dashboards,
+});
+
+const BANDS: Band[] = ["green", "amber", "red"];
+const FILL: Record<Band, string> = { green: "var(--band-green)", amber: "var(--band-amber)", red: "var(--band-red)" };
+const tip = { background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--popover-foreground)", fontSize: 12 };
+
+function Card({ title, children, note }: { title: string; children: React.ReactNode; note?: string }) {
+  return (
+    <section className="rounded-lg border bg-card p-4">
+      <h2 className="text-sm font-semibold">{title}</h2>
+      {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}
+
+function Dashboards() {
+  const t = useT();
+  const f = useFormat();
+  const { p } = useWorkspace();
+  const [months, setMonths] = useState(12);
+
+  const d = useMemo(() => {
+    const byBand = BANDS.map((b) => {
+      const list = p.active.filter((a) => a.health?.band === b);
+      return { band: b, name: labels.band(t, b), accounts: list.length, revenue: list.reduce((s, a) => s + a.annual_revenue, 0) };
+    });
+    const due90 = p.active.filter((a) => a.renewalInDays !== null && a.renewalInDays >= 0 && a.renewalInDays <= 90);
+    const atRisk = due90.filter((a) => a.health && a.health.band !== "green");
+    const from = addDays(p.today, -Math.round(months * 30.44));
+    const period = p.outcomes.filter((o) => o.recorded_on >= from && o.recorded_on <= p.today).map((o) => ({ previous_revenue: Number(o.previous_revenue), new_revenue: Number(o.new_revenue) }));
+    const churn = CHURN_REASONS.map((r) => ({ name: labels.reason(t, r), count: p.outcomes.filter((o) => o.outcome === "Churned" && o.churn_reason === r).length })).filter((x) => x.count > 0);
+    const adoption = PRODUCTS.map((k) => {
+      const held = p.active.filter((a) => a.products.some((x) => x.product === k));
+      return { name: labels.product(t, k), held: held.length, active: held.filter((a) => a.products.some((x) => x.product === k && x.active_30d)).length };
+    });
+    const workload = p.members.map((m) => {
+      const list = p.active.filter((a) => a.owner_id === m.id);
+      return { name: m.full_name, accounts: list.length, revenue: list.reduce((s, a) => s + a.annual_revenue, 0), red: list.filter((a) => a.health?.band === "red").length, alerts: list.reduce((s, a) => s + a.alerts.filter((x) => x.state === "open").length, 0) };
+    }).filter((w) => w.accounts > 0 || p.members.length <= 8);
+    return {
+      byBand, due90, atRisk, ret: retention(period), periodCount: period.length, churn, adoption, workload,
+      pipeline: p.active.reduce((s, a) => s + a.expansions.reduce((x, e) => x + e.estimate, 0), 0),
+      candidates: p.active.filter((a) => a.expansions.length).length,
+    };
+  }, [p, t, months]);
+
+  const pct = (n: number | null) => (n === null ? "–" : `${f.num(n)}%`);
+  const total = p.active.length || 1;
+
+  return (
+    <TooltipProvider>
+      <PageHeader title={t("Dashboards", "Tableaux de bord")} subtitle={t(`${p.active.length} active merchants`, `${p.active.length} marchands actifs`)} />
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label={t("Revenue at risk (90 days)", "Revenu à risque (90 jours)")} value={f.eur(d.atRisk.reduce((s, a) => s + a.annual_revenue, 0))} hint={t(`${d.atRisk.length} amber or red accounts renewing`, `${d.atRisk.length} comptes orange ou rouges à renouveler`)} />
+        <Stat label={t("Renewals due in 90 days", "Renouvellements sous 90 jours")} value={d.due90.length} hint={f.eur(d.due90.reduce((s, a) => s + a.annual_revenue, 0))} />
+        <Stat label={t("Expansion pipeline", "Pipeline d'expansion")} value={f.eur(d.pipeline)} hint={t(`${d.candidates} candidates, estimated per year`, `${d.candidates} opportunités, estimation annuelle`)} />
+        <Stat label={t("Portfolio revenue", "Revenu du portefeuille")} value={f.eur(p.active.reduce((s, a) => s + a.annual_revenue, 0))} hint={t("Annual, active accounts", "Annuel, comptes actifs")} />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title={t("Portfolio health distribution", "Répartition de la santé du portefeuille")}>
+          <div className="flex h-4 overflow-hidden rounded-full" role="img" aria-label={d.byBand.map((b) => `${b.name}: ${b.accounts}`).join(", ")}>
+            {d.byBand.map((b) => <div key={b.band} style={{ width: `${(b.accounts / total) * 100}%`, background: FILL[b.band] }} />)}
+          </div>
+          <ul className="mt-3 grid grid-cols-3 gap-2 text-sm">
+            {d.byBand.map((b) => (
+              <li key={b.band} className="rounded-md border p-2">
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><span className="h-2 w-2 rounded-full" style={{ background: FILL[b.band] }} aria-hidden="true" />{b.name}</div>
+                <div className="text-xl font-semibold tabular-nums">{b.accounts}</div>
+                <div className="text-xs tabular-nums text-muted-foreground">{f.num((b.accounts / total) * 100)}%</div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+
+        <Card title={t("Revenue by health band", "Revenu par niveau de santé")} note={t("Annual revenue, EUR", "Revenu annuel, EUR")}>
+          <div className="h-48">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={d.byBand} margin={{ top: 5, right: 8, bottom: 0, left: 8 }}>
+                <CartesianGrid strokeDasharray="3 3" className="stroke-border" vertical={false} />
+                <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                <YAxis tick={{ fontSize: 11 }} tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} />
+                <ChartTooltip formatter={(v) => [f.eur(Number(v)), t("Revenue", "Revenu")]} contentStyle={tip} cursor={{ fill: "var(--muted)" }} />
+                <Bar dataKey="revenue" isAnimationActive={false} radius={[4, 4, 0, 0]}>{d.byBand.map((b) => <Cell key={b.band} fill={FILL[b.band]} />)}</Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+
+        <Card title={t("Revenue retention", "Rétention du revenu")}>
+          <div className="mb-3 flex items-center gap-2">
+            <Select aria-label={t("Period", "Période")} value={months} onChange={(e) => setMonths(Number(e.target.value))} className="w-48">
+              <option value={3}>{t("Last 3 months", "3 derniers mois")}</option>
+              <option value={6}>{t("Last 6 months", "6 derniers mois")}</option>
+              <option value={12}>{t("Last 12 months", "12 derniers mois")}</option>
+            </Select>
+            <span className="text-xs text-muted-foreground tabular-nums">{t(`${d.periodCount} renewals recorded`, `${d.periodCount} renouvellements enregistrés`)}</span>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { k: "GRR", name: t("Gross revenue retention", "Rétention brute du revenu"), v: d.ret.grr, formula: t("GRR = revenue kept from renewing accounts, without counting upsell ÷ their revenue before renewal. Sum of min(new, previous) ÷ sum of previous.", "GRR = revenu conservé sur les comptes à renouveler, hors ventes additionnelles ÷ leur revenu avant renouvellement. Somme de min(nouveau, précédent) ÷ somme du précédent.") },
+              { k: "NRR", name: t("Net revenue retention", "Rétention nette du revenu"), v: d.ret.nrr, formula: t("NRR = revenue after renewal, including upsell and downgrades ÷ revenue before renewal. Sum of new ÷ sum of previous.", "NRR = revenu après renouvellement, ventes additionnelles et réductions comprises ÷ revenu avant renouvellement. Somme du nouveau ÷ somme du précédent.") },
+            ].map((x) => (
+              <div key={x.k} className="rounded-md border p-3">
+                <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground">
+                  <span>{x.name}</span>
+                  <Tooltip>
+                    <TooltipTrigger asChild><button type="button" aria-label={t(`${x.k} formula`, `Formule ${x.k}`)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full hover:bg-accent"><Info className="h-4 w-4" aria-hidden="true" /></button></TooltipTrigger>
+                    <TooltipContent className="max-w-xs">{x.formula}</TooltipContent>
+                  </Tooltip>
+                </div>
+                <div className="text-2xl font-semibold tabular-nums">{pct(x.v)}</div>
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground tabular-nums">{t("Revenue up for renewal in the period:", "Revenu à renouveler sur la période :")} {f.eur(d.ret.starting)}</p>
+        </Card>
+
+        <Card title={t("Product adoption", "Adoption des produits")} note={t("Active merchants holding each product, and using it in the last 30 days", "Marchands actifs ayant chaque produit, et l'utilisant depuis 30 jours")}>
+          <ul className="space-y-3">
+            {d.adoption.map((a) => (
+              <li key={a.name}>
+                <div className="flex justify-between text-sm"><span className="font-medium">{a.name}</span><span className="tabular-nums text-muted-foreground">{a.held} {t("held", "souscrits")} ({f.num((a.held / total) * 100)}%) · {a.active} {t("active", "actifs")}</span></div>
+                <div className="relative mt-1 h-3 overflow-hidden rounded-full bg-muted">
+                  <div className="absolute inset-y-0 left-0 rounded-full bg-pulse/40" style={{ width: `${(a.held / total) * 100}%` }} />
+                  <div className="absolute inset-y-0 left-0 rounded-full bg-pulse" style={{ width: `${(a.active / total) * 100}%` }} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+
+        <Card title={t("Churn reasons", "Raisons de perte")} note={t("All recorded churned renewals", "Toutes les pertes enregistrées")}>
+          {d.churn.length === 0 ? <p className="text-sm text-muted-foreground">{t("No churn recorded.", "Aucune perte enregistrée.")}</p> : (
+            <div style={{ height: Math.max(120, d.churn.length * 36) }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={d.churn} layout="vertical" margin={{ top: 0, right: 16, bottom: 0, left: 8 }}>
+                  <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
+                  <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 12 }} />
+                  <ChartTooltip formatter={(v) => [String(v), t("Merchants", "Marchands")]} contentStyle={tip} cursor={{ fill: "var(--muted)" }} />
+                  <Bar dataKey="count" fill="var(--chart-3)" isAnimationActive={false} radius={[0, 4, 4, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </Card>
+
+        <Card title={t("CSM workload", "Charge par CSM")}>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs text-muted-foreground">
+                <tr><th className="py-1 pr-3">CSM</th><th className="py-1 pr-3 text-right">{t("Accounts", "Comptes")}</th><th className="py-1 pr-3 text-right">{t("Revenue", "Revenu")}</th><th className="py-1 pr-3 text-right">{t("Red", "Rouges")}</th><th className="py-1 text-right">{t("Open alerts", "Alertes")}</th></tr>
+              </thead>
+              <tbody>
+                {d.workload.map((w) => (
+                  <tr key={w.name} className="border-t"><td className="py-2 pr-3 font-medium">{w.name}</td><td className="py-2 pr-3 text-right tabular-nums">{w.accounts}</td><td className="py-2 pr-3 text-right tabular-nums">{f.eur(w.revenue)}</td><td className="py-2 pr-3 text-right tabular-nums">{w.red}</td><td className="py-2 text-right tabular-nums">{w.alerts}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      </div>
+    </TooltipProvider>
+  );
+}

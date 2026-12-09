@@ -28,3 +28,16 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules (Vitals)
+
+- Two workspaces, fixed ids in `src/lib/constants.ts`: the real one and the demo. Every data table carries `workspace_id`; RLS lets anonymous visitors read demo rows only and lets nobody write them. Why: the public demo must be enforced by the database, not the UI.
+- Routes live under `src/routes/$mode/` where mode is `demo` or `app`; the layout is `ssr: false` and gates `app` on the session. Why: one set of screens serves both workspaces.
+- Scores, alerts, expansion candidates and retention are pure functions in `src/lib/health.ts`, assembled by `src/lib/derive.ts`; the app and the daily score job both call them. Never duplicate these rules in SQL or components. Why: one source of truth, covered by `src/test/rules.test.ts`.
+- Reads use the browser client under RLS (`src/lib/data.ts`). Server functions exist only for work that needs secrets or admin rights: access management, AI drafts, score snapshots.
+- The owner role comes only from the `OWNER_EMAIL` secret, checked in `prepareSetup` (`src/lib/access.functions.ts`); invites grant `csm` or `viewer` only. `allowed_emails` is written by server code only, and the `auth.users` trigger refuses emails that are not listed.
+- Writes go through `useWorkspace().guard()` and `.save()`, which show the demo/view-only toast and a failure toast on any error. Never report success without checking `{ error }`.
+- UI copy is written inline as `t("English", "Français")`; every new string needs both. Stored demo dates are relative to `workspaces.demo_anchor` and shifted on load.
+- Dialogs use `src/components/Modal.tsx` (scrolling body, pinned footer). Why: the main button must stay visible on every phone.
+- The offline worker is registered only by `src/lib/pwa.ts`, never in previews or dev. Fonts are self-hosted; add no third-party scripts or trackers.
+- AI is limited to `draftOutreach` (`src/lib/draft.functions.ts`), which loads its facts from the database and never writes.

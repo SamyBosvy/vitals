@@ -1,0 +1,95 @@
+import type { ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import { Activity, BarChart3, Building2, CalendarClock, ListChecks, Settings, TrendingUp } from "lucide-react";
+import { useT } from "@/lib/i18n";
+import { useWorkspace } from "@/lib/workspace";
+import { Logo } from "./bits";
+
+const NAV = [
+  { to: "/$mode/today", icon: Activity, en: "Today", fr: "Aujourd'hui" },
+  { to: "/$mode/accounts", icon: Building2, en: "Accounts", fr: "Comptes" },
+  { to: "/$mode/expansion", icon: TrendingUp, en: "Expansion", fr: "Expansion" },
+  { to: "/$mode/renewals", icon: CalendarClock, en: "Renewals", fr: "Renouv." },
+  { to: "/$mode/playbooks", icon: ListChecks, en: "Playbooks", fr: "Playbooks" },
+  { to: "/$mode/dashboards", icon: BarChart3, en: "Dashboards", fr: "Tableaux" },
+] as const;
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const t = useT();
+  const { mode, isDemo, p } = useWorkspace();
+  const openAlerts = p.active.reduce((n, a) => n + a.alerts.filter((x) => x.state === "open").length, 0);
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-background">
+      {isDemo ? (
+        <div role="status" className="sticky top-0 z-40 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-foreground px-3 py-1.5 text-center text-xs font-medium text-background">
+          <span>{t("Demo · fictional data · read-only", "Démo · données fictives · lecture seule")}</span>
+          <Link to="/" className="underline underline-offset-2">
+            {t("Exit demo", "Quitter la démo")}
+          </Link>
+        </div>
+      ) : null}
+      <div className="flex min-h-0 flex-1">
+        <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r bg-sidebar p-3 md:flex">
+          <Link to="/$mode/today" params={{ mode }} className="px-2 py-3 text-lg">
+            <Logo />
+          </Link>
+          <nav className="mt-2 flex flex-1 flex-col gap-1" aria-label={t("Main", "Principal")}>
+            {NAV.map((n) => (
+              <Link
+                key={n.to}
+                to={n.to}
+                params={{ mode }}
+                className="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent"
+                activeProps={{ className: "bg-sidebar-accent text-sidebar-accent-foreground" }}
+              >
+                <n.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="flex-1">{t(n.en, n.fr === "Renouv." ? "Renouvellements" : n.fr === "Tableaux" ? "Tableaux de bord" : n.fr)}</span>
+                {n.en === "Today" && openAlerts > 0 ? (
+                  <span className="rounded-full bg-primary px-1.5 text-xs tabular-nums text-primary-foreground">{openAlerts}</span>
+                ) : null}
+              </Link>
+            ))}
+          </nav>
+          <Link
+            to="/$mode/settings"
+            params={{ mode }}
+            className="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium hover:bg-sidebar-accent"
+            activeProps={{ className: "bg-sidebar-accent text-sidebar-accent-foreground" }}
+          >
+            <Settings className="h-4 w-4" aria-hidden="true" />
+            {t("Settings", "Réglages")}
+          </Link>
+        </aside>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="flex items-center justify-between border-b px-4 py-2 md:hidden">
+            <Link to="/$mode/today" params={{ mode }}>
+              <Logo />
+            </Link>
+            <Link to="/$mode/settings" params={{ mode }} aria-label={t("Settings", "Réglages")} className="tap flex h-12 w-12 items-center justify-center rounded-md hover:bg-accent">
+              <Settings className="h-5 w-5" aria-hidden="true" />
+            </Link>
+          </header>
+          <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-28 pt-5 md:px-8 md:pb-10">{children}</main>
+        </div>
+      </div>
+      <nav
+        aria-label={t("Main", "Principal")}
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
+      >
+        {NAV.map((n) => (
+          <Link
+            key={n.to}
+            to={n.to}
+            params={{ mode }}
+            className="tap flex min-h-14 flex-col items-center justify-center gap-0.5 px-0.5 text-[10px] font-medium text-muted-foreground"
+            activeProps={{ className: "text-primary" }}
+          >
+            <n.icon className="h-5 w-5" aria-hidden="true" />
+            <span className="max-w-full truncate">{t(n.en, n.fr)}</span>
+          </Link>
+        ))}
+      </nav>
+    </div>
+  );
+}

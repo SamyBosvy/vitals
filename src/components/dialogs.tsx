@@ -1,0 +1,438 @@
+import { useEffect, useMemo, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { Copy, Sparkles } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { supabase } from "@/integrations/supabase/client";
+import { CHURN_REASONS, COUNTRIES, OUTCOMES, PLANS, SECTORS, SECTOR_MCC, SEGMENTS, SITUATIONS, STAGES, type Situation } from "@/lib/constants";
+import { addDays } from "@/lib/data";
+import type { AccountView, Step, Template } from "@/lib/derive";
+import { draftOutreach } from "@/lib/draft.functions";
+import type { AlertType } from "@/lib/health";
+import { alertTitle, labels, useFormat, useLang, useT } from "@/lib/i18n";
+import { useWorkspace } from "@/lib/workspace";
+import { Field, Select } from "./fields";
+import { Modal } from "./Modal";
+
+type DialogProps = { open: boolean; onOpenChange: (o: boolean) => void };
+
+export function templateName(t: (en: string, fr: string) => string, tpl: { name: string; name_fr: string | null }) {
+  return t(tpl.name, tpl.name_fr || tpl.name);
+}
+export function stepsOf(tpl: Template): Step[] {
+  return Array.isArray(tpl.steps) ? (tpl.steps as unknown as Step[]) : [];
+}
+
+/* ---------- Start a playbook ---------- */
+export function PlaybookDialog({ account, suggested, ...d }: DialogProps & { account: AccountView | null; suggested?: string }) {
+  const t = useT();
+  const f = useFormat();
+  const ws = useWorkspace();
+  const [tplId, setTplId] = useState("");
+  const [accountId, setAccountId] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!d.open) return;
+    setTplId(ws.p.templates.find((x) => x.key === suggested)?.id ?? ws.p.templates[0]?.id ?? "");
+    setAccountId(account?.id ?? "");
+  }, [d.open, suggested, account, ws.p.templates]);
+  const tpl = ws.p.templates.find((x) => x.id === tplId);
+  const acc = account ?? ws.p.active.find((a) => a.id === accountId) ?? null;
+  const steps = useMemo(() => {
+    if (!tpl) return [];
+    return stepsOf(tpl).map((s) => {
+      const base = s.anchor === "renewal" && acc?.renewal_date ? acc.renewal_date : ws.p.today;
+      const due = addDays(base, s.offset);
+      return { ...s, due: due < ws.p.today ? ws.p.today : due };
+    });
+  }, [tpl, acc, ws.p.today]);
+
+  const start = async () => {
+    if (!tpl || !acc) return;
+    if (!ws.guard(acc)) return;
+    setBusy(true);
+    const runId = crypto.randomUUID();
+    const ok = await ws.save(
+      supabase.from("playbook_runs").insert({ id: runId, account_id: acc.id, template_id: tpl.id, name: tpl.name, name_fr: tpl.name_fr, started_on: ws.p.today, started_by: ws.userId }),
+    );
+    if (ok) {
+      const done = await ws.save(
+        supabase.from("tasks").insert(steps.map((s) => ({ account_id: acc.id, run_id: runId, title: s.title, title_fr: s.title_fr ?? null, due_date: s.due, owner_id: acc.owner_id ?? ws.userId }))),
+        t("Playbook started. Tasks are in Today.", "Playbook lancé. Les tâches sont dans Aujourd'hui."),
+      );
+      if (done) d.onOpenChange(false);
+    }
+    setBusy(false);
+  };
+
+  return (
+    <Modal
+      {...d}
+      title={t("Start a playbook", "Lancer un playbook")}
+      description={acc ? acc.name : t("Choose an account and a playbook.", "Choisissez un compte et un playbook.")}
+      footer={
+        <>
+          <Button variant="outline" onClick={() => d.onOpenChange(false)}>{t("Cancel", "Annuler")}</Button>
+          <Button onClick={start} disabled={busy || !tpl || !acc}>{t("Start playbook", "Lancer le playbook")}</Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {!account ? (
+          <Field label={t("Account", "Compte")}>
+            <Select value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+              <option value="">{t("Choose an account", "Choisir un compte")}</option>
+              {ws.p.active.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </Select>
+          </Field>
+        ) : null}
+        <Field label={t("Playbook", "Playbook")}>
+          <Select value={tplId} onChange={(e) => setTplId(e.target.value)}>
+            {ws.p.templates.map((x) => <option key={x.id} value={x.id}>{templateName(t, x)}</option>)}
+          </Select>
+        </Field>
+        <ol className="space-y-2">
+          {steps.map((s, i) => (
+            <li key={i} className="flex items-start justify-between gap-3 rounded-md border px-3 py-2 text-sm">
+              <span>{t(s.title, s.title_fr || s.title)}</span>
+              <span className="shrink-0 tabular-nums text-muted-foreground">{f.date(s.due)}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </Modal>
+  );
+}
+
+/* ---------- Outreach draft ---------- */
+function sampleDraft(a: AccountView, situation: Situation, lang: "FR" | "EN", f: ReturnType<typeof useFormat>): string {
+  const fr = lang === "FR";
+  const trend = a.trend === null ? null : Math.round(a.trend);
+  const tpv = f.eur(a.latestTpv);
+  const next = a.expansions[0];
+  const nextName = next ? labels.product(fr ? (_e, x) => x : (e) => e, next.next) : fr ? "[produit]" : "[product]";
+  const lines: Record<Situation, [string, string]> = {
+    check_in: [
+      `Subject: Quick check-in on ${a.name}\n\nHello [First name],\n\nI wanted to check in on how payments are going at ${a.name}. Your volume last month was ${tpv}${trend !== null ? `, ${trend >= 0 ? "up" : "down"} ${Math.abs(trend)}% over three months` : ""}.\n\nIs there anything we can make easier for you? I'm happy to set up a short call at [time].\n\nBest regards,\n[Your name]`,
+      `Objet : Un point rapide sur ${a.name}\n\nBonjour [Prénom],\n\nJe souhaitais prendre de vos nouvelles concernant les paiements chez ${a.name}. Votre volume du mois dernier était de ${tpv}${trend !== null ? `, en ${trend >= 0 ? "hausse" : "baisse"} de ${Math.abs(trend)} % sur trois mois` : ""}.\n\nPouvons-nous vous simplifier quelque chose ? Je suis disponible pour un court appel [créneau].\n\nBien cordialement,\n[Votre nom]`,
+    ],
+    at_risk: [
+      `Subject: How can we help, ${a.name}?\n\nHello [First name],\n\nI noticed your payment volume ${trend !== null && trend < 0 ? `is down ${Math.abs(trend)}% over the last three months` : "has changed recently"}${a.signals && a.signals.tickets_opened > 0 ? `, and you opened ${a.signals.tickets_opened} support tickets in the last 30 days` : ""}. I'd like to understand what is happening and help.\n\nCould we speak for 20 minutes at [time]?\n\nBest regards,\n[Your name]`,
+      `Objet : Comment pouvons-nous vous aider, ${a.name} ?\n\nBonjour [Prénom],\n\nJ'ai remarqué que votre volume de paiements ${trend !== null && trend < 0 ? `a baissé de ${Math.abs(trend)} % sur les trois derniers mois` : "a évolué récemment"}${a.signals && a.signals.tickets_opened > 0 ? `, et que vous avez ouvert ${a.signals.tickets_opened} tickets de support ces 30 derniers jours` : ""}. J'aimerais comprendre la situation et vous aider.\n\nPourrions-nous échanger 20 minutes [créneau] ?\n\nBien cordialement,\n[Votre nom]`,
+    ],
+    renewal: [
+      `Subject: Your renewal on ${f.date(a.renewal_date)}\n\nHello [First name],\n\nYour contract with us renews on ${f.date(a.renewal_date)}. Before then, I'd like to review how things are going and make sure your plan (${a.plan}) still fits ${a.name}.\n\nWould [time] work for a short review?\n\nBest regards,\n[Your name]`,
+      `Objet : Votre renouvellement du ${f.date(a.renewal_date)}\n\nBonjour [Prénom],\n\nVotre contrat se renouvelle le ${f.date(a.renewal_date)}. D'ici là, j'aimerais faire le point avec vous et vérifier que votre offre (${a.plan}) convient toujours à ${a.name}.\n\nSeriez-vous disponible [créneau] pour un court échange ?\n\nBien cordialement,\n[Votre nom]`,
+    ],
+    expansion: [
+      `Subject: An idea for ${a.name}\n\nHello [First name],\n\nYour volume reached ${tpv} last month. Given how ${a.name} is growing, ${nextName} could be a useful next step.\n\nI can show you how it works in 15 minutes. Would [time] suit you?\n\nBest regards,\n[Your name]`,
+      `Objet : Une idée pour ${a.name}\n\nBonjour [Prénom],\n\nVotre volume a atteint ${tpv} le mois dernier. Au vu de la croissance de ${a.name}, ${nextName} pourrait être une prochaine étape utile.\n\nJe peux vous montrer son fonctionnement en 15 minutes. Seriez-vous disponible [créneau] ?\n\nBien cordialement,\n[Votre nom]`,
+    ],
+  };
+  return lines[situation][fr ? 1 : 0];
+}
+
+export function DraftDialog({ account, situation, reason, ...d }: DialogProps & { account: AccountView | null; situation?: Situation; reason?: string }) {
+  const t = useT();
+  const f = useFormat();
+  const ws = useWorkspace();
+  const draft = useServerFn(draftOutreach);
+  const [sit, setSit] = useState<Situation>("check_in");
+  const [lang, setLang] = useState<"FR" | "EN">("EN");
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!d.open || !account) return;
+    setSit(situation ?? "check_in");
+    setLang(account.language === "FR" ? "FR" : "EN");
+    setText("");
+  }, [d.open, account, situation]);
+  if (!account) return null;
+
+  const generate = async () => {
+    if (ws.isDemo) {
+      setText(sampleDraft(account, sit, lang, f));
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await draft({ data: { accountId: account.id, situation: sit, language: lang, ...(reason ? { reason } : {}) } });
+      if (res.text) setText(res.text);
+      else
+        toast.error(
+          res.error === "credits"
+            ? t("Drafting is paused: the workspace is out of AI credits.", "La rédaction est en pause : l'espace n'a plus de crédits IA.")
+            : res.error === "busy"
+              ? t("The drafting service is busy. Try again in a minute.", "Le service de rédaction est occupé. Réessayez dans une minute.")
+              : t("The draft could not be written. Try again.", "Le brouillon n'a pas pu être rédigé. Réessayez."),
+        );
+    } catch {
+      toast.error(t("The draft could not be written. Try again.", "Le brouillon n'a pas pu être rédigé. Réessayez."));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(t("Draft copied.", "Brouillon copié."));
+    } catch {
+      toast.error(t("Copy failed. Select the text and copy it manually.", "La copie a échoué. Sélectionnez le texte et copiez-le."));
+    }
+  };
+
+  return (
+    <Modal
+      {...d}
+      wide
+      title={t("Draft email", "Rédiger un e-mail")}
+      description={`${account.name} · ${t("Vitals never sends emails. Copy the draft into your own mail.", "Vitals n'envoie jamais d'e-mails. Copiez le brouillon dans votre messagerie.")}`}
+      footer={
+        <>
+          <Button variant="outline" onClick={generate} disabled={busy}>
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            {busy ? t("Writing…", "Rédaction…") : text ? t("Write again", "Réécrire") : t("Write draft", "Rédiger le brouillon")}
+          </Button>
+          <Button onClick={copy} disabled={!text}>
+            <Copy className="h-4 w-4" aria-hidden="true" />
+            {t("Copy draft", "Copier le brouillon")}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={t("Situation", "Situation")}>
+            <Select value={sit} onChange={(e) => setSit(e.target.value as Situation)}>
+              {SITUATIONS.map((s) => <option key={s} value={s}>{labels.situation(t, s)}</option>)}
+            </Select>
+          </Field>
+          <Field label={t("Email language", "Langue de l'e-mail")} hint={t("Defaults to the merchant's preferred language.", "Par défaut, la langue préférée du marchand.")}>
+            <Select value={lang} onChange={(e) => setLang(e.target.value === "FR" ? "FR" : "EN")}>
+              <option value="EN">English</option>
+              <option value="FR">Français</option>
+            </Select>
+          </Field>
+        </div>
+        {reason ? <p className="rounded-md bg-muted px-3 py-2 text-sm">{reason}</p> : null}
+        {text ? (
+          <div className="space-y-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-band-amber/40 bg-band-amber-bg px-2.5 py-1 text-xs font-medium text-band-amber-fg">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              {ws.isDemo
+                ? t("Sample draft, review before sending. AI drafting is for signed-in members.", "Exemple de brouillon, à relire avant envoi. La rédaction par IA est réservée aux membres connectés.")
+                : t("AI draft, review before sending", "Brouillon IA, à relire avant envoi")}
+            </span>
+            <Textarea aria-label={t("Draft", "Brouillon")} value={text} onChange={(e) => setText(e.target.value)} rows={12} className="text-sm leading-relaxed" />
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {t("The draft uses only facts already in this account. Anything missing appears in [brackets].", "Le brouillon n'utilise que les données de ce compte. Tout élément manquant apparaît entre [crochets].")}
+          </p>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+/* ---------- Resolve an alert ---------- */
+export function ResolveDialog({ account, type, ...d }: DialogProps & { account: AccountView | null; type: AlertType | null }) {
+  const t = useT();
+  const ws = useWorkspace();
+  const [note, setNote] = useState("");
+  useEffect(() => { if (d.open) setNote(""); }, [d.open]);
+  if (!account || !type) return null;
+  const resolve = async () => {
+    if (!ws.guard(account)) return;
+    const ok = await ws.save(
+      supabase.from("alert_states").upsert(
+        { account_id: account.id, type, status: "resolved", snoozed_until: null, note: note.trim().slice(0, 1000), updated_by: ws.userId, updated_at: new Date().toISOString() },
+        { onConflict: "account_id,type" },
+      ),
+      t("Alert resolved.", "Alerte résolue."),
+    );
+    if (ok) d.onOpenChange(false);
+  };
+  return (
+    <Modal
+      {...d}
+      title={t("Resolve alert", "Résoudre l'alerte")}
+      description={`${account.name} · ${alertTitle(t, type)}`}
+      footer={
+        <>
+          <Button variant="outline" onClick={() => d.onOpenChange(false)}>{t("Cancel", "Annuler")}</Button>
+          <Button onClick={resolve}>{t("Resolve", "Résoudre")}</Button>
+        </>
+      }
+    >
+      <Field label={t("Note: what was done?", "Note : qu'avez-vous fait ?")}>
+        <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={4} maxLength={1000} />
+      </Field>
+    </Modal>
+  );
+}
+
+export async function snoozeAlert(ws: ReturnType<typeof useWorkspace>, account: AccountView, type: AlertType, okMessage: string) {
+  if (!ws.guard(account)) return;
+  await ws.save(
+    supabase.from("alert_states").upsert(
+      { account_id: account.id, type, status: "snoozed", snoozed_until: addDays(ws.p.today, 7), updated_by: ws.userId, updated_at: new Date().toISOString() },
+      { onConflict: "account_id,type" },
+    ),
+    okMessage,
+  );
+}
+
+/* ---------- Record a renewal outcome ---------- */
+export function OutcomeDialog({ account, ...d }: DialogProps & { account: AccountView | null }) {
+  const t = useT();
+  const f = useFormat();
+  const ws = useWorkspace();
+  const [outcome, setOutcome] = useState<(typeof OUTCOMES)[number]>("Renewed");
+  const [revenue, setRevenue] = useState("");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!d.open || !account) return;
+    setOutcome("Renewed");
+    setRevenue(String(account.annual_revenue));
+    setReason("");
+  }, [d.open, account]);
+  if (!account) return null;
+  const churn = outcome === "Churned";
+  const newRevenue = churn ? 0 : Number(revenue);
+  const valid = churn ? reason !== "" : Number.isFinite(newRevenue) && newRevenue >= 0 && revenue.trim() !== "";
+
+  const submit = async () => {
+    if (!ws.guard(account) || !valid) return;
+    setBusy(true);
+    const next = account.renewal_date ? addDays(account.renewal_date, 365) : addDays(ws.p.today, 365);
+    const ok = await ws.save(
+      [
+        supabase.from("renewal_outcomes").insert({ account_id: account.id, renewal_date: account.renewal_date, outcome, previous_revenue: account.annual_revenue, new_revenue: newRevenue, churn_reason: churn ? reason : null, recorded_on: ws.p.today, recorded_by: ws.userId }),
+        churn
+          ? supabase.from("accounts").update({ stage: "Churned", churn_reason: reason, churned_on: ws.p.today }).eq("id", account.id)
+          : supabase.from("accounts").update({ annual_revenue: newRevenue, renewal_date: next }).eq("id", account.id),
+      ],
+      t("Renewal recorded.", "Renouvellement enregistré."),
+    );
+    setBusy(false);
+    if (ok) d.onOpenChange(false);
+  };
+
+  return (
+    <Modal
+      {...d}
+      title={t("Record renewal outcome", "Enregistrer le résultat du renouvellement")}
+      description={`${account.name} · ${t("renews", "renouvellement le")} ${f.date(account.renewal_date)} · ${f.eur(account.annual_revenue)}`}
+      footer={
+        <>
+          <Button variant="outline" onClick={() => d.onOpenChange(false)}>{t("Cancel", "Annuler")}</Button>
+          <Button onClick={submit} disabled={busy || !valid}>{t("Save outcome", "Enregistrer")}</Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <Field label={t("Outcome", "Résultat")}>
+          <Select value={outcome} onChange={(e) => setOutcome(e.target.value as (typeof OUTCOMES)[number])}>
+            {OUTCOMES.map((o) => <option key={o} value={o}>{labels.outcome(t, o)}</option>)}
+          </Select>
+        </Field>
+        {churn ? (
+          <Field label={t("Churn reason (required)", "Raison de la perte (obligatoire)")}>
+            <Select value={reason} onChange={(e) => setReason(e.target.value)}>
+              <option value="">{t("Choose a reason", "Choisir une raison")}</option>
+              {CHURN_REASONS.map((r) => <option key={r} value={r}>{labels.reason(t, r)}</option>)}
+            </Select>
+          </Field>
+        ) : (
+          <Field label={t("New annual revenue (EUR)", "Nouveau revenu annuel (EUR)")}>
+            <Input type="number" inputMode="decimal" min={0} value={revenue} onChange={(e) => setRevenue(e.target.value)} className="tabular-nums" />
+          </Field>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+/* ---------- Add or edit an account ---------- */
+export function AccountDialog({ account, ...d }: DialogProps & { account: AccountView | null }) {
+  const t = useT();
+  const ws = useWorkspace();
+  const blank = { name: "", sector: "retail", segment: "SMB", country: "FR", language: "EN", plan: "Starter", annual_revenue: "0", contract_start: ws.p.today, renewal_date: addDays(ws.p.today, 365), owner_id: ws.userId ?? "", stage: "Onboarding" };
+  const [v, setV] = useState(blank);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!d.open) return;
+    setV(
+      account
+        ? { name: account.name, sector: account.sector, segment: account.segment, country: account.country, language: account.language, plan: account.plan, annual_revenue: String(account.annual_revenue), contract_start: account.contract_start ?? "", renewal_date: account.renewal_date ?? "", owner_id: account.owner_id ?? "", stage: account.stage }
+        : blank,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [d.open, account]);
+  const set = (k: keyof typeof blank) => (e: { target: { value: string } }) => setV((p) => ({ ...p, [k]: e.target.value }));
+  const valid = v.name.trim().length > 0 && v.name.length <= 120 && Number(v.annual_revenue) >= 0;
+
+  const submit = async () => {
+    if (!valid || !ws.guard(account ?? undefined)) return;
+    setBusy(true);
+    const row = {
+      name: v.name.trim(), sector: v.sector, mcc: SECTOR_MCC[v.sector] ?? null, segment: v.segment, country: v.country, language: v.language, plan: v.plan,
+      annual_revenue: Number(v.annual_revenue) || 0, contract_start: v.contract_start || null, renewal_date: v.renewal_date || null,
+      owner_id: ws.isLead ? v.owner_id || null : ws.userId, stage: v.stage,
+    };
+    const ok = account
+      ? await ws.save(supabase.from("accounts").update(row).eq("id", account.id), t("Account saved.", "Compte enregistré."))
+      : await ws.save(supabase.from("accounts").insert(row), t("Account added.", "Compte ajouté."));
+    setBusy(false);
+    if (ok) d.onOpenChange(false);
+  };
+
+  return (
+    <Modal
+      {...d}
+      wide
+      title={account ? t("Edit account", "Modifier le compte") : t("Add account", "Ajouter un compte")}
+      footer={
+        <>
+          <Button variant="outline" onClick={() => d.onOpenChange(false)}>{t("Cancel", "Annuler")}</Button>
+          <Button onClick={submit} disabled={busy || !valid}>{t("Save account", "Enregistrer")}</Button>
+        </>
+      }
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={t("Merchant name", "Nom du marchand")} className="sm:col-span-2"><Input value={v.name} onChange={set("name")} maxLength={120} /></Field>
+        <Field label={t("Sector", "Secteur")}>
+          <Select value={v.sector} onChange={set("sector")}>{SECTORS.map((s) => <option key={s} value={s}>{labels.sector(t, s)} (MCC {SECTOR_MCC[s]})</option>)}</Select>
+        </Field>
+        <Field label={t("Segment", "Segment")}>
+          <Select value={v.segment} onChange={set("segment")}>{SEGMENTS.map((s) => <option key={s} value={s}>{labels.segment(t, s)}</option>)}</Select>
+        </Field>
+        <Field label={t("Country", "Pays")}>
+          <Select value={v.country} onChange={set("country")}>{COUNTRIES.map((c) => <option key={c} value={c}>{labels.country(t, c)}</option>)}</Select>
+        </Field>
+        <Field label={t("Preferred language", "Langue préférée")}>
+          <Select value={v.language} onChange={set("language")}><option value="EN">English</option><option value="FR">Français</option></Select>
+        </Field>
+        <Field label={t("Pricing plan", "Offre tarifaire")}>
+          <Select value={v.plan} onChange={set("plan")}>{PLANS.map((p) => <option key={p} value={p}>{p}</option>)}</Select>
+        </Field>
+        <Field label={t("Annual revenue (EUR)", "Revenu annuel (EUR)")}><Input type="number" inputMode="decimal" min={0} value={v.annual_revenue} onChange={set("annual_revenue")} className="tabular-nums" /></Field>
+        <Field label={t("Contract start", "Début du contrat")}><Input type="date" value={v.contract_start} onChange={set("contract_start")} /></Field>
+        <Field label={t("Renewal date", "Date de renouvellement")}><Input type="date" value={v.renewal_date} onChange={set("renewal_date")} /></Field>
+        <Field label={t("Lifecycle stage", "Étape du cycle de vie")}>
+          <Select value={v.stage} onChange={set("stage")}>{STAGES.filter((s) => s !== "Churned" || account?.stage === "Churned").map((s) => <option key={s} value={s}>{labels.stage(t, s)}</option>)}</Select>
+        </Field>
+        <Field label={t("Owner CSM", "CSM responsable")} {...(ws.isLead ? {} : { hint: t("Only the CS Lead can reassign accounts.", "Seul le responsable CS peut réattribuer un compte.") })}>
+          <Select value={ws.isLead ? v.owner_id : (ws.userId ?? "")} onChange={set("owner_id")} disabled={!ws.isLead}>
+            <option value="">{t("No owner", "Sans responsable")}</option>
+            {ws.p.members.map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
+          </Select>
+        </Field>
+      </div>
+    </Modal>
+  );
+}

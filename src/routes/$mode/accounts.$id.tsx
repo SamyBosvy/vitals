@@ -1,0 +1,451 @@
+import { useEffect, useState } from "react";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { ArrowLeft, ListChecks, Mail, Pencil, Plus, Trash2 } from "lucide-react";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { AccountDialog, DraftDialog, PlaybookDialog } from "@/components/dialogs";
+import { ChurnedTag, Empty, HealthBadge, Sparkline, Stat, Trend } from "@/components/bits";
+import { Field, Select } from "@/components/fields";
+import { Modal } from "@/components/Modal";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { supabase } from "@/integrations/supabase/client";
+import { ACTIVITY_TYPES, PRODUCTS } from "@/lib/constants";
+import { accountDetailQuery } from "@/lib/data";
+import type { AccountView } from "@/lib/derive";
+import { daysBetween } from "@/lib/health";
+import { alertText, driverLine, labels, useFormat, useT } from "@/lib/i18n";
+import { refreshScores } from "@/lib/scores.functions";
+import { useWorkspace } from "@/lib/workspace";
+
+export const Route = createFileRoute("/$mode/accounts/$id")({
+  head: () => ({ meta: [{ title: "Account — Vitals" }, { name: "robots", content: "noindex, nofollow" }] }),
+  component: AccountPage,
+});
+
+function AccountPage() {
+  const t = useT();
+  const f = useFormat();
+  const ws = useWorkspace();
+  const { mode, p } = ws;
+  const { id } = Route.useParams();
+  const navigate = useNavigate();
+  const a = p.accounts.find((x) => x.id === id);
+  const detail = useQuery({ ...accountDetailQuery(mode, id, p.shift.days), enabled: !!a });
+  const [dialog, setDialog] = useState<null | "edit" | "signals" | "activity" | "contact" | "product" | "playbook" | "draft" | "delete">(null);
+  const [notes, setNotes] = useState("");
+  useEffect(() => setNotes(a?.notes ?? ""), [a?.notes]);
+
+  if (!a) {
+    return (
+      <Empty>
+        {t("This account does not exist or was removed.", "Ce compte n'existe pas ou a été supprimé.")}{" "}
+        <Link to="/$mode/accounts" params={{ mode }} className="font-medium underline">{t("Back to accounts", "Retour aux comptes")}</Link>
+      </Empty>
+    );
+  }
+  const open = (d: NonNullable<typeof dialog>) => { if (d === "draft" || ws.guard(a)) setDialog(d); };
+  const close = (o: boolean) => { if (!o) setDialog(null); };
+  const history = [...(detail.data?.history ?? []).filter((h) => h.day < p.today), ...(a.health ? [{ day: p.today, score: a.health.score }] : [])];
+  const runs = p.runs.filter((r) => r.account_id === a.id);
+  const tasks = p.tasks.filter((k) => k.account_id === a.id);
+  const s = a.signals;
+  const openAlerts = a.alerts.filter((x) => x.state === "open");
+
+  const remove = async () => {
+    if (!ws.isLead) return;
+    const ok = await ws.save(supabase.from("accounts").delete().eq("id", a.id), t("Account and linked data deleted.", "Compte et données liées supprimés."));
+    if (ok) await navigate({ to: "/$mode/accounts", params: { mode } });
+  };
+
+  return (
+    <>
+      <Link to="/$mode/accounts" params={{ mode }} className="tap mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />{t("Accounts", "Comptes")}
+      </Link>
+
+      <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl font-semibold tracking-tight">{a.name}</h1>
+            {a.health ? <HealthBadge score={a.health.score} band={a.health.band} size="lg" /> : <ChurnedTag />}
+            {a.health && a.scoreBefore !== null ? (
+              <span className="text-sm text-muted-foreground tabular-nums">
+                {a.health.score - a.scoreBefore >= 0 ? "+" : "−"}{Math.abs(a.health.score - a.scoreBefore)} {t("in 14 days", "en 14 jours")}
+              </span>
+            ) : null}
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {labels.sector(t, a.sector)} · MCC {a.mcc ?? "–"} · {labels.segment(t, a.segment)} · {labels.country(t, a.country)} · {a.language} · {a.plan} · {labels.stage(t, a.stage)}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => open("playbook")}><ListChecks className="h-4 w-4" aria-hidden="true" />{t("Start playbook", "Lancer un playbook")}</Button>
+          <Button variant="outline" onClick={() => open("draft")}><Mail className="h-4 w-4" aria-hidden="true" />{t("Draft email", "Rédiger un e-mail")}</Button>
+          <Button variant="outline" onClick={() => open("edit")}><Pencil className="h-4 w-4" aria-hidden="true" />{t("Edit", "Modifier")}</Button>
+        </div>
+      </div>
+
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat
+          label={t("TPV last month", "TPV du mois dernier")}
+          value={f.eur(a.latestTpv)}
+          hint={<span className="flex items-center gap-2"><Sparkline values={a.tpv.map((x) => x.tpv)} label={t("TPV, last 12 months", "TPV, 12 derniers mois")} /><Trend pct={a.trend} text={f.pct(a.trend === null ? null : Math.round(a.trend))} /></span>}
+        />
+        <Stat
+          label={t("Renewal", "Renouvellement")}
+          value={a.stage === "Churned" ? "–" : a.renewalInDays === null ? "–" : a.renewalInDays >= 0 ? t(`${a.renewalInDays} days`, `${a.renewalInDays} jours`) : t(`${-a.renewalInDays} days late`, `${-a.renewalInDays} jours de retard`)}
+          hint={a.stage === "Churned" ? `${t("Churned", "Perdu")} ${f.date(a.churned_on)} · ${labels.reason(t, a.churn_reason ?? "Other")}` : f.date(a.renewal_date)}
+        />
+        <Stat label={t("Annual revenue", "Revenu annuel")} value={f.eur(a.annual_revenue)} hint={`${t("Contract since", "Contrat depuis le")} ${f.date(a.contract_start)}`} />
+        <Stat label={t("Owner", "Responsable")} value={<span className="text-lg">{a.owner?.full_name ?? t("No owner", "Sans responsable")}</span>} hint={a.owner?.title ?? "CSM"} />
+      </div>
+
+      {a.health ? (
+        <div className="mb-5 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+          <div className="rounded-lg border bg-card p-4">
+            <h2 className="mb-2 text-sm font-semibold">{t("Health score over time", "Évolution du score de santé")}</h2>
+            {history.length > 1 ? (
+              <div className="h-48">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={history} margin={{ top: 5, right: 8, bottom: 0, left: -20 }}>
+                    <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                    <XAxis dataKey="day" tickFormatter={(d: string) => f.date(d).replace(/ \d{4}$/, "")} minTickGap={40} tick={{ fontSize: 11 }} />
+                    <YAxis domain={[0, 100]} ticks={[0, 40, 70, 100]} tick={{ fontSize: 11 }} />
+                    <Tooltip labelFormatter={(d) => f.date(String(d))} formatter={(v) => [String(v), t("Score", "Score")]} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--popover-foreground)" }} />
+                    <Line type="monotone" dataKey="score" stroke="var(--pulse)" strokeWidth={2} dot={false} isAnimationActive={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t("The chart fills in as a score is stored each day.", "Le graphique se remplit au fil des scores enregistrés chaque jour.")}</p>
+            )}
+          </div>
+          <div className="rounded-lg border bg-card p-4">
+            <h2 className="mb-2 text-sm font-semibold">{t("Why this score", "Pourquoi ce score")}</h2>
+            {a.health.drivers.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t("No negative signals. Everything looks steady.", "Aucun signal négatif. Tout est stable.")}</p>
+            ) : (
+              <ul className="space-y-1.5 text-sm tabular-nums">
+                {a.health.drivers.map((d) => <li key={d.key}>{driverLine(t, d)}</li>)}
+              </ul>
+            )}
+            {openAlerts.length ? (
+              <div className="mt-3 border-t pt-3">
+                <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("Open alerts", "Alertes ouvertes")}</h3>
+                <ul className="space-y-1 text-sm">{openAlerts.map((al) => <li key={al.type}>{alertText(t, al, a.health?.band ?? "amber")}</li>)}</ul>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      <Tabs defaultValue="signals">
+        <TabsList className="h-auto w-full flex-wrap justify-start">
+          <TabsTrigger value="signals">{t("Signals", "Signaux")}</TabsTrigger>
+          <TabsTrigger value="products">{t("Products", "Produits")}</TabsTrigger>
+          <TabsTrigger value="activity">{t("Activity", "Activité")}</TabsTrigger>
+          <TabsTrigger value="contacts">{t("Contacts", "Contacts")}</TabsTrigger>
+          <TabsTrigger value="playbooks">{t("Playbooks", "Playbooks")}</TabsTrigger>
+          <TabsTrigger value="notes">{t("Notes", "Notes")}</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="signals" className="space-y-4">
+          <div className="flex justify-end"><Button variant="outline" onClick={() => open("signals")}><Pencil className="h-4 w-4" aria-hidden="true" />{t("Update signals", "Mettre à jour les signaux")}</Button></div>
+          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              [t("Dashboard logins per week", "Connexions au tableau de bord par semaine"), s ? f.num(Number(s.logins_per_week)) : "–"],
+              [t("Last login", "Dernière connexion"), s?.last_login ? `${f.date(s.last_login)} (${t(`${daysBetween(s.last_login, p.today)} days ago`, `il y a ${daysBetween(s.last_login, p.today)} jours`)})` : "–"],
+              [t("Tickets opened (30 days)", "Tickets ouverts (30 jours)"), s ? String(s.tickets_opened) : "–"],
+              [t("Tickets escalated (30 days)", "Tickets escaladés (30 jours)"), s ? String(s.tickets_escalated) : "–"],
+              [t("Complaints (30 days)", "Réclamations (30 jours)"), s ? String(s.complaints) : "–"],
+              ["CSAT", s?.csat != null ? `${f.num(Number(s.csat))} / 5` : "–"],
+              ["NPS", s?.nps != null ? String(s.nps) : "–"],
+              [t("Billing status", "Facturation"), s ? labels.billing(t, s.billing_status) : "–"],
+              [t("Chargeback rate", "Taux de rétrofacturation"), s ? `${f.num(Number(s.chargeback_rate))}%` : "–"],
+              [t("Last meaningful contact", "Dernier contact utile"), s?.last_contact ? f.date(s.last_contact) : "–"],
+              [t("Main contact left", "Contact principal parti"), s ? (s.main_contact_left ? t("Yes", "Oui") : t("No", "Non")) : "–"],
+              [t("Signals as of", "Signaux au"), s ? f.date(s.as_of) : "–"],
+            ].map(([k, v]) => (
+              <div key={k} className="rounded-lg border bg-card p-3">
+                <dt className="text-xs text-muted-foreground">{k}</dt>
+                <dd className="mt-0.5 font-medium tabular-nums">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="overflow-x-auto rounded-lg border">
+            <table className="w-full text-sm">
+              <caption className="bg-muted px-3 py-2 text-left text-xs font-medium text-muted-foreground">{t("TPV by month (EUR)", "TPV par mois (EUR)")}</caption>
+              <tbody>
+                <tr>{a.tpv.map((m) => <th key={m.month} className="whitespace-nowrap border-t px-3 py-1.5 text-right text-xs font-medium text-muted-foreground">{f.month(m.month)}</th>)}</tr>
+                <tr>{a.tpv.map((m) => <td key={m.month} className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">{f.eur(m.tpv)}</td>)}</tr>
+              </tbody>
+            </table>
+            {a.tpv.length === 0 ? <p className="p-3 text-sm text-muted-foreground">{t("No TPV yet. Add a month under Update signals or import a CSV in Settings.", "Pas encore de TPV. Ajoutez un mois via « Mettre à jour les signaux » ou importez un CSV dans Réglages.")}</p> : null}
+          </div>
+        </TabsContent>
+
+        <TabsContent value="products" className="space-y-3">
+          <div className="flex justify-end"><Button variant="outline" onClick={() => open("product")}><Plus className="h-4 w-4" aria-hidden="true" />{t("Add or update a product", "Ajouter ou modifier un produit")}</Button></div>
+          <ul className="grid gap-3 sm:grid-cols-3">
+            {PRODUCTS.map((key) => {
+              const pr = a.products.find((x) => x.product === key);
+              return (
+                <li key={key} className={`rounded-lg border p-4 ${pr ? "bg-card" : "border-dashed"}`}>
+                  <div className="font-medium">{labels.product(t, key)}</div>
+                  {pr ? (
+                    <div className="mt-1 space-y-0.5 text-sm text-muted-foreground">
+                      <div>{t("Active since", "Actif depuis le")} {f.date(pr.activated_on)}</div>
+                      <div className="tabular-nums">{f.eur(Number(pr.monthly_tpv))} {t("/ month", "/ mois")}</div>
+                      <div className={pr.active_30d ? "text-band-green-fg" : "text-band-red-fg"}>{pr.active_30d ? t("Used in the last 30 days", "Utilisé ces 30 derniers jours") : t("Not used in the last 30 days", "Non utilisé depuis 30 jours")}</div>
+                    </div>
+                  ) : (
+                    <div className="mt-1 text-sm text-muted-foreground">{t("Not held", "Non souscrit")}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <p className="text-sm text-muted-foreground tabular-nums">{t(`${a.products.length} of ${PRODUCTS.length} products held, ${a.products.filter((x) => x.active_30d).length} in active use.`, `${a.products.length} produits sur ${PRODUCTS.length}, dont ${a.products.filter((x) => x.active_30d).length} utilisés activement.`)}</p>
+        </TabsContent>
+
+        <TabsContent value="activity" className="space-y-3">
+          <div className="flex justify-end"><Button variant="outline" onClick={() => open("activity")}><Plus className="h-4 w-4" aria-hidden="true" />{t("Log activity", "Consigner une activité")}</Button></div>
+          {(detail.data?.activities ?? []).length === 0 ? <Empty>{detail.isLoading ? t("Loading…", "Chargement…") : t("No activity logged yet.", "Aucune activité consignée.")}</Empty> : (
+            <ol className="space-y-2">
+              {(detail.data?.activities ?? []).map((ac) => (
+                <li key={ac.id} className="rounded-lg border bg-card p-3 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-medium">{labels.activity(t, ac.type)} · {ac.summary}</span>
+                    <span className="text-xs tabular-nums text-muted-foreground">{f.date(ac.occurred_on)}</span>
+                  </div>
+                  {ac.outcome ? <p className="mt-1 text-muted-foreground">{t("Outcome:", "Résultat :")} {ac.outcome}</p> : null}
+                </li>
+              ))}
+            </ol>
+          )}
+        </TabsContent>
+
+        <TabsContent value="contacts" className="space-y-3">
+          <div className="flex justify-end"><Button variant="outline" onClick={() => open("contact")}><Plus className="h-4 w-4" aria-hidden="true" />{t("Add contact", "Ajouter un contact")}</Button></div>
+          {(detail.data?.contacts ?? []).length === 0 ? <Empty>{detail.isLoading ? t("Loading…", "Chargement…") : t("No contacts yet.", "Aucun contact.")}</Empty> : (
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {(detail.data?.contacts ?? []).map((c) => (
+                <li key={c.id} className="rounded-lg border bg-card p-3 text-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-medium">{c.name}</div>
+                      <div className="text-muted-foreground">{c.role}</div>
+                      <div className="truncate text-muted-foreground">{c.email}</div>
+                    </div>
+                    <Button variant="ghost" size="icon" aria-label={t("Remove contact", "Supprimer le contact")} onClick={() => { if (ws.guard(a)) void ws.save(supabase.from("contacts").delete().eq("id", c.id), t("Contact removed.", "Contact supprimé.")); }}>
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {c.is_owner ? <span className="rounded-full bg-accent px-2 py-0.5 text-xs text-accent-foreground">{t("Business owner", "Gérant")}</span> : null}
+                    {c.is_decision_maker ? <span className="rounded-full bg-accent px-2 py-0.5 text-xs text-accent-foreground">{t("Decision-maker", "Décideur")}</span> : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </TabsContent>
+
+        <TabsContent value="playbooks" className="space-y-3">
+          {runs.length === 0 ? <Empty>{t("No playbook running on this account.", "Aucun playbook en cours sur ce compte.")}</Empty> : runs.map((r) => (
+            <div key={r.id} className="rounded-lg border bg-card p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-medium">{t(r.name, r.name_fr || r.name)}</h3>
+                <span className="text-xs text-muted-foreground">{t("Started", "Lancé le")} {f.date(r.started_on)}</span>
+              </div>
+              <ul className="mt-3 space-y-2">
+                {tasks.filter((k) => k.run_id === r.id).map((k) => (
+                  <li key={k.id} className="flex items-start gap-3 text-sm">
+                    <Checkbox className="mt-0.5 h-5 w-5" aria-label={t(k.title, k.title_fr || k.title)} checked={!!k.done_at} onCheckedChange={(c) => { if (ws.guard(a)) void ws.save(supabase.from("tasks").update({ done_at: c === true ? new Date().toISOString() : null }).eq("id", k.id)); }} />
+                    <span className={`flex-1 ${k.done_at ? "text-muted-foreground line-through" : ""}`}>{t(k.title, k.title_fr || k.title)}</span>
+                    <span className={`shrink-0 text-xs tabular-nums ${!k.done_at && k.due_date < p.today ? "font-semibold text-band-red-fg" : "text-muted-foreground"}`}>{f.date(k.due_date)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </TabsContent>
+
+        <TabsContent value="notes" className="space-y-3">
+          <Textarea aria-label={t("Notes", "Notes")} rows={8} value={notes} maxLength={5000} onChange={(e) => setNotes(e.target.value)} placeholder={t("Context worth remembering before the next call.", "Le contexte à garder en tête avant le prochain appel.")} />
+          <div className="flex flex-wrap justify-between gap-2">
+            <Button onClick={() => { if (ws.guard(a)) void ws.save(supabase.from("accounts").update({ notes }).eq("id", a.id), t("Notes saved.", "Notes enregistrées.")); }} disabled={notes === a.notes}>{t("Save notes", "Enregistrer les notes")}</Button>
+            {ws.isLead ? <Button variant="destructive" onClick={() => setDialog("delete")}><Trash2 className="h-4 w-4" aria-hidden="true" />{t("Delete account", "Supprimer le compte")}</Button> : null}
+          </div>
+        </TabsContent>
+      </Tabs>
+
+      <AccountDialog open={dialog === "edit"} onOpenChange={close} account={a} />
+      <PlaybookDialog open={dialog === "playbook"} onOpenChange={close} account={a} />
+      <DraftDialog open={dialog === "draft"} onOpenChange={close} account={a} {...(a.health?.band === "red" ? { situation: "at_risk" as const } : {})} />
+      <SignalsDialog open={dialog === "signals"} onOpenChange={close} account={a} />
+      <ActivityDialog open={dialog === "activity"} onOpenChange={close} account={a} />
+      <ContactDialog open={dialog === "contact"} onOpenChange={close} account={a} />
+      <ProductDialog open={dialog === "product"} onOpenChange={close} account={a} />
+      <Modal
+        open={dialog === "delete"}
+        onOpenChange={close}
+        title={t("Delete this account?", "Supprimer ce compte ?")}
+        description={t("This removes the account and everything linked to it: contacts, signals, activity, playbooks and renewals. It cannot be undone.", "Cela supprime le compte et tout ce qui y est lié : contacts, signaux, activité, playbooks et renouvellements. Cette action est définitive.")}
+        footer={<><Button variant="outline" onClick={() => setDialog(null)}>{t("Keep account", "Conserver le compte")}</Button><Button variant="destructive" onClick={remove}>{t("Delete account", "Supprimer le compte")}</Button></>}
+      >
+        <p className="text-sm font-medium">{a.name}</p>
+      </Modal>
+    </>
+  );
+}
+
+type DP = { open: boolean; onOpenChange: (o: boolean) => void; account: AccountView };
+
+function SignalsDialog({ account: a, ...d }: DP) {
+  const t = useT();
+  const ws = useWorkspace();
+  const refresh = useServerFn(refreshScores);
+  const s = a.signals;
+  const init = () => ({
+    logins_per_week: String(s?.logins_per_week ?? 0), last_login: s?.last_login ?? "", tickets_opened: String(s?.tickets_opened ?? 0), tickets_escalated: String(s?.tickets_escalated ?? 0),
+    complaints: String(s?.complaints ?? 0), csat: s?.csat != null ? String(s.csat) : "", nps: s?.nps != null ? String(s.nps) : "", billing_status: s?.billing_status ?? "Paid",
+    chargeback_rate: String(s?.chargeback_rate ?? 0), last_contact: s?.last_contact ?? "", main_contact_left: s?.main_contact_left ?? false, month: ws.p.today.slice(0, 7), tpv: "",
+  });
+  const [v, setV] = useState(init);
+  useEffect(() => { if (d.open) setV(init()); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [d.open]);
+  const set = (k: keyof ReturnType<typeof init>) => (e: { target: { value: string } }) => setV((p) => ({ ...p, [k]: e.target.value }));
+  const num = (x: string) => (Number.isFinite(Number(x)) ? Math.max(0, Number(x)) : 0);
+  const submit = async () => {
+    if (!ws.guard(a)) return;
+    const ops: PromiseLike<{ error: { message: string } | null }>[] = [
+      supabase.from("signals").upsert({
+        account_id: a.id, as_of: ws.p.today, logins_per_week: num(v.logins_per_week), last_login: v.last_login || null, tickets_opened: Math.round(num(v.tickets_opened)),
+        tickets_escalated: Math.round(num(v.tickets_escalated)), complaints: Math.round(num(v.complaints)), csat: v.csat === "" ? null : Math.min(5, num(v.csat)),
+        nps: v.nps === "" || !Number.isFinite(Number(v.nps)) ? null : Math.max(-100, Math.min(100, Math.round(Number(v.nps)))), billing_status: v.billing_status,
+        chargeback_rate: num(v.chargeback_rate), last_contact: v.last_contact || null, main_contact_left: v.main_contact_left,
+      }, { onConflict: "account_id" }),
+    ];
+    if (v.tpv !== "" && /^\d{4}-\d{2}$/.test(v.month)) ops.push(supabase.from("tpv_monthly").upsert({ account_id: a.id, month: `${v.month}-01`, tpv: num(v.tpv) }, { onConflict: "account_id,month" }));
+    const ok = await ws.save(ops, t("Signals updated. The score has been recalculated.", "Signaux mis à jour. Le score a été recalculé."));
+    if (ok) { d.onOpenChange(false); void refresh().catch(() => {}); }
+  };
+  return (
+    <Modal {...d} wide title={t("Update signals", "Mettre à jour les signaux")} description={a.name}
+      footer={<><Button variant="outline" onClick={() => d.onOpenChange(false)}>{t("Cancel", "Annuler")}</Button><Button onClick={submit}>{t("Save signals", "Enregistrer les signaux")}</Button></>}>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={t("Dashboard logins per week", "Connexions par semaine")}><Input type="number" min={0} inputMode="decimal" value={v.logins_per_week} onChange={set("logins_per_week")} /></Field>
+        <Field label={t("Last login", "Dernière connexion")}><Input type="date" value={v.last_login} onChange={set("last_login")} /></Field>
+        <Field label={t("Tickets opened (30 days)", "Tickets ouverts (30 jours)")}><Input type="number" min={0} inputMode="numeric" value={v.tickets_opened} onChange={set("tickets_opened")} /></Field>
+        <Field label={t("Tickets escalated (30 days)", "Tickets escaladés (30 jours)")}><Input type="number" min={0} inputMode="numeric" value={v.tickets_escalated} onChange={set("tickets_escalated")} /></Field>
+        <Field label={t("Complaints (30 days)", "Réclamations (30 jours)")}><Input type="number" min={0} inputMode="numeric" value={v.complaints} onChange={set("complaints")} /></Field>
+        <Field label={t("CSAT (1 to 5)", "CSAT (1 à 5)")}><Input type="number" min={1} max={5} step="0.1" inputMode="decimal" value={v.csat} onChange={set("csat")} /></Field>
+        <Field label={t("NPS (−100 to 100)", "NPS (−100 à 100)")}><Input type="number" min={-100} max={100} inputMode="numeric" value={v.nps} onChange={set("nps")} /></Field>
+        <Field label={t("Billing status", "Facturation")}><Select value={v.billing_status} onChange={set("billing_status")}><option value="Paid">{labels.billing(t, "Paid")}</option><option value="Overdue">{labels.billing(t, "Overdue")}</option></Select></Field>
+        <Field label={t("Chargeback rate (%)", "Taux de rétrofacturation (%)")}><Input type="number" min={0} step="0.01" inputMode="decimal" value={v.chargeback_rate} onChange={set("chargeback_rate")} /></Field>
+        <Field label={t("Last meaningful contact", "Dernier contact utile")}><Input type="date" value={v.last_contact} onChange={set("last_contact")} /></Field>
+        <label className="flex items-center gap-3 text-sm font-medium sm:col-span-2"><Checkbox className="h-5 w-5" checked={v.main_contact_left} onCheckedChange={(c) => setV((p) => ({ ...p, main_contact_left: c === true }))} />{t("Main contact has left", "Le contact principal est parti")}</label>
+        <div className="grid gap-4 border-t pt-4 sm:col-span-2 sm:grid-cols-2">
+          <Field label={t("TPV month", "Mois du TPV")}><Input type="month" value={v.month} onChange={set("month")} /></Field>
+          <Field label={t("TPV for that month (EUR)", "TPV de ce mois (EUR)")} hint={t("Leave empty to keep TPV unchanged.", "Laissez vide pour ne pas modifier le TPV.")}><Input type="number" min={0} inputMode="decimal" value={v.tpv} onChange={set("tpv")} /></Field>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+function ActivityDialog({ account: a, ...d }: DP) {
+  const t = useT();
+  const ws = useWorkspace();
+  const [v, setV] = useState({ type: "call", occurred_on: ws.p.today, summary: "", outcome: "", contact: true });
+  useEffect(() => { if (d.open) setV({ type: "call", occurred_on: ws.p.today, summary: "", outcome: "", contact: true }); }, [d.open, ws.p.today]);
+  const submit = async () => {
+    if (!ws.guard(a) || !v.summary.trim()) return;
+    const ops: PromiseLike<{ error: { message: string } | null }>[] = [
+      supabase.from("activities").insert({ account_id: a.id, type: v.type, occurred_on: v.occurred_on, summary: v.summary.trim().slice(0, 300), outcome: v.outcome.trim().slice(0, 1000), author_id: ws.userId }),
+    ];
+    // A call, meeting or review counts as meaningful contact and resets the "no contact" clock.
+    if (v.contact && v.type !== "note" && (!a.signals?.last_contact || a.signals.last_contact < v.occurred_on))
+      ops.push(supabase.from("signals").upsert({ account_id: a.id, last_contact: v.occurred_on, as_of: ws.p.today }, { onConflict: "account_id" }));
+    const ok = await ws.save(ops, t("Activity logged.", "Activité consignée."));
+    if (ok) d.onOpenChange(false);
+  };
+  return (
+    <Modal {...d} title={t("Log activity", "Consigner une activité")} description={a.name}
+      footer={<><Button variant="outline" onClick={() => d.onOpenChange(false)}>{t("Cancel", "Annuler")}</Button><Button onClick={submit} disabled={!v.summary.trim()}>{t("Save activity", "Enregistrer l'activité")}</Button></>}>
+      <div className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t("Type", "Type")}><Select value={v.type} onChange={(e) => setV((p) => ({ ...p, type: e.target.value }))}>{ACTIVITY_TYPES.map((x) => <option key={x} value={x}>{labels.activity(t, x)}</option>)}</Select></Field>
+          <Field label={t("Date", "Date")}><Input type="date" value={v.occurred_on} max={ws.p.today} onChange={(e) => setV((p) => ({ ...p, occurred_on: e.target.value }))} /></Field>
+        </div>
+        <Field label={t("Summary", "Résumé")}><Input value={v.summary} maxLength={300} onChange={(e) => setV((p) => ({ ...p, summary: e.target.value }))} /></Field>
+        <Field label={t("Outcome", "Résultat")}><Textarea rows={3} value={v.outcome} maxLength={1000} onChange={(e) => setV((p) => ({ ...p, outcome: e.target.value }))} /></Field>
+        {v.type !== "note" ? <label className="flex items-center gap-3 text-sm"><Checkbox className="h-5 w-5" checked={v.contact} onCheckedChange={(c) => setV((p) => ({ ...p, contact: c === true }))} />{t("Counts as meaningful contact", "Compte comme un contact utile")}</label> : null}
+      </div>
+    </Modal>
+  );
+}
+
+function ContactDialog({ account: a, ...d }: DP) {
+  const t = useT();
+  const ws = useWorkspace();
+  const blank = { name: "", role: "", email: "", is_owner: false, is_decision_maker: false };
+  const [v, setV] = useState(blank);
+  useEffect(() => { if (d.open) setV(blank); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [d.open]);
+  const emailOk = v.email === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email);
+  const submit = async () => {
+    if (!ws.guard(a) || !v.name.trim() || !emailOk) return;
+    const ok = await ws.save(supabase.from("contacts").insert({ account_id: a.id, name: v.name.trim().slice(0, 120), role: v.role.trim().slice(0, 120), email: v.email.trim().slice(0, 255), is_owner: v.is_owner, is_decision_maker: v.is_decision_maker }), t("Contact added.", "Contact ajouté."));
+    if (ok) d.onOpenChange(false);
+  };
+  return (
+    <Modal {...d} title={t("Add contact", "Ajouter un contact")} description={a.name}
+      footer={<><Button variant="outline" onClick={() => d.onOpenChange(false)}>{t("Cancel", "Annuler")}</Button><Button onClick={submit} disabled={!v.name.trim() || !emailOk}>{t("Save contact", "Enregistrer le contact")}</Button></>}>
+      <div className="space-y-4">
+        <Field label={t("Name", "Nom")}><Input value={v.name} maxLength={120} onChange={(e) => setV((p) => ({ ...p, name: e.target.value }))} /></Field>
+        <Field label={t("Role", "Fonction")}><Input value={v.role} maxLength={120} onChange={(e) => setV((p) => ({ ...p, role: e.target.value }))} /></Field>
+        <Field label={t("Email", "E-mail")}><Input type="email" value={v.email} maxLength={255} onChange={(e) => setV((p) => ({ ...p, email: e.target.value }))} /></Field>
+        <label className="flex items-center gap-3 text-sm"><Checkbox className="h-5 w-5" checked={v.is_owner} onCheckedChange={(c) => setV((p) => ({ ...p, is_owner: c === true }))} />{t("Business owner", "Gérant")}</label>
+        <label className="flex items-center gap-3 text-sm"><Checkbox className="h-5 w-5" checked={v.is_decision_maker} onCheckedChange={(c) => setV((p) => ({ ...p, is_decision_maker: c === true }))} />{t("Decision-maker", "Décideur")}</label>
+      </div>
+    </Modal>
+  );
+}
+
+function ProductDialog({ account: a, ...d }: DP) {
+  const t = useT();
+  const ws = useWorkspace();
+  const [v, setV] = useState({ product: "card_reader", activated_on: ws.p.today, active_30d: true, monthly_tpv: "0" });
+  useEffect(() => {
+    const cur = a.products.find((x) => x.product === v.product);
+    setV((p) => ({ ...p, activated_on: cur?.activated_on ?? ws.p.today, active_30d: cur?.active_30d ?? true, monthly_tpv: String(cur?.monthly_tpv ?? 0) }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [v.product, d.open]);
+  const held = a.products.some((x) => x.product === v.product);
+  const submit = async () => {
+    if (!ws.guard(a)) return;
+    const ok = await ws.save(supabase.from("account_products").upsert({ account_id: a.id, product: v.product, activated_on: v.activated_on || null, active_30d: v.active_30d, monthly_tpv: Math.max(0, Number(v.monthly_tpv) || 0) }, { onConflict: "account_id,product" }), t("Product saved.", "Produit enregistré."));
+    if (ok) d.onOpenChange(false);
+  };
+  const remove = async () => {
+    if (!ws.guard(a)) return;
+    const ok = await ws.save(supabase.from("account_products").delete().eq("account_id", a.id).eq("product", v.product), t("Product removed.", "Produit retiré."));
+    if (ok) d.onOpenChange(false);
+  };
+  return (
+    <Modal {...d} title={t("Add or update a product", "Ajouter ou modifier un produit")} description={a.name}
+      footer={<>{held ? <Button variant="outline" onClick={remove}>{t("Remove product", "Retirer le produit")}</Button> : null}<Button onClick={submit}>{t("Save product", "Enregistrer le produit")}</Button></>}>
+      <div className="space-y-4">
+        <Field label={t("Product", "Produit")}><Select value={v.product} onChange={(e) => setV((p) => ({ ...p, product: e.target.value }))}>{PRODUCTS.map((x) => <option key={x} value={x}>{labels.product(t, x)}</option>)}</Select></Field>
+        <Field label={t("Activation date", "Date d'activation")}><Input type="date" value={v.activated_on} onChange={(e) => setV((p) => ({ ...p, activated_on: e.target.value }))} /></Field>
+        <Field label={t("Monthly TPV on this product (EUR)", "TPV mensuel sur ce produit (EUR)")}><Input type="number" min={0} inputMode="decimal" value={v.monthly_tpv} onChange={(e) => setV((p) => ({ ...p, monthly_tpv: e.target.value }))} /></Field>
+        <label className="flex items-center gap-3 text-sm"><Checkbox className="h-5 w-5" checked={v.active_30d} onCheckedChange={(c) => setV((p) => ({ ...p, active_30d: c === true }))} />{t("Used in the last 30 days", "Utilisé ces 30 derniers jours")}</label>
+      </div>
+    </Modal>
+  );
+}

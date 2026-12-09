@@ -10,33 +10,195 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ModeRouteRouteImport } from './routes/$mode/route'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as ModeIndexRouteImport } from './routes/$mode/index'
+import { Route as ModeAccessRouteImport } from './routes/$mode/access'
+import { Route as ModeDashboardsRouteImport } from './routes/$mode/dashboards'
+import { Route as ModeExpansionRouteImport } from './routes/$mode/expansion'
+import { Route as ModePlaybooksRouteImport } from './routes/$mode/playbooks'
+import { Route as ModeRenewalsRouteImport } from './routes/$mode/renewals'
+import { Route as ModeSettingsRouteImport } from './routes/$mode/settings'
+import { Route as ModeTodayRouteImport } from './routes/$mode/today'
+import { Route as ModeAccountsIndexRouteImport } from './routes/$mode/accounts.index'
+import { Route as ModeAccountsIdRouteImport } from './routes/$mode/accounts.$id'
+import { Route as ApiPublicJobsDailyScoresRouteImport } from './routes/api/public/jobs/daily-scores'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ModeRouteRoute = ModeRouteRouteImport.update({
+  id: '/$mode',
+  path: '/$mode',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ModeIndexRoute = ModeIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ModeRouteRoute,
+} as any)
+const ModeAccessRoute = ModeAccessRouteImport.update({
+  id: '/access',
+  path: '/access',
+  getParentRoute: () => ModeRouteRoute,
+} as any)
+const ModeDashboardsRoute = ModeDashboardsRouteImport.update({
+  id: '/dashboards',
+  path: '/dashboards',
+  getParentRoute: () => ModeRouteRoute,
+} as any)
+const ModeExpansionRoute = ModeExpansionRouteImport.update({
+  id: '/expansion',
+  path: '/expansion',
+  getParentRoute: () => ModeRouteRoute,
+} as any)
+const ModePlaybooksRoute = ModePlaybooksRouteImport.update({
+  id: '/playbooks',
+  path: '/playbooks',
+  getParentRoute: () => ModeRouteRoute,
+} as any)
+const ModeRenewalsRoute = ModeRenewalsRouteImport.update({
+  id: '/renewals',
+  path: '/renewals',
+  getParentRoute: () => ModeRouteRoute,
+} as any)
+const ModeSettingsRoute = ModeSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => ModeRouteRoute,
+} as any)
+const ModeTodayRoute = ModeTodayRouteImport.update({
+  id: '/today',
+  path: '/today',
+  getParentRoute: () => ModeRouteRoute,
+} as any)
+const ModeAccountsIndexRoute = ModeAccountsIndexRouteImport.update({
+  id: '/accounts/',
+  path: '/accounts/',
+  getParentRoute: () => ModeRouteRoute,
+} as any)
+const ModeAccountsIdRoute = ModeAccountsIdRouteImport.update({
+  id: '/accounts/$id',
+  path: '/accounts/$id',
+  getParentRoute: () => ModeRouteRoute,
+} as any)
+const ApiPublicJobsDailyScoresRoute =
+  ApiPublicJobsDailyScoresRouteImport.update({
+    id: '/api/public/jobs/daily-scores',
+    path: '/api/public/jobs/daily-scores',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/$mode': typeof ModeRouteRouteWithChildren
+  '/reset-password': typeof ResetPasswordRoute
+  '/$mode/access': typeof ModeAccessRoute
+  '/$mode/dashboards': typeof ModeDashboardsRoute
+  '/$mode/expansion': typeof ModeExpansionRoute
+  '/$mode/playbooks': typeof ModePlaybooksRoute
+  '/$mode/renewals': typeof ModeRenewalsRoute
+  '/$mode/settings': typeof ModeSettingsRoute
+  '/$mode/today': typeof ModeTodayRoute
+  '/$mode/': typeof ModeIndexRoute
+  '/$mode/accounts/$id': typeof ModeAccountsIdRoute
+  '/$mode/accounts/': typeof ModeAccountsIndexRoute
+  '/api/public/jobs/daily-scores': typeof ApiPublicJobsDailyScoresRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/$mode/access': typeof ModeAccessRoute
+  '/$mode/dashboards': typeof ModeDashboardsRoute
+  '/$mode/expansion': typeof ModeExpansionRoute
+  '/$mode/playbooks': typeof ModePlaybooksRoute
+  '/$mode/renewals': typeof ModeRenewalsRoute
+  '/$mode/settings': typeof ModeSettingsRoute
+  '/$mode/today': typeof ModeTodayRoute
+  '/$mode': typeof ModeIndexRoute
+  '/$mode/accounts/$id': typeof ModeAccountsIdRoute
+  '/$mode/accounts': typeof ModeAccountsIndexRoute
+  '/api/public/jobs/daily-scores': typeof ApiPublicJobsDailyScoresRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/$mode': typeof ModeRouteRouteWithChildren
+  '/reset-password': typeof ResetPasswordRoute
+  '/$mode/access': typeof ModeAccessRoute
+  '/$mode/dashboards': typeof ModeDashboardsRoute
+  '/$mode/expansion': typeof ModeExpansionRoute
+  '/$mode/playbooks': typeof ModePlaybooksRoute
+  '/$mode/renewals': typeof ModeRenewalsRoute
+  '/$mode/settings': typeof ModeSettingsRoute
+  '/$mode/today': typeof ModeTodayRoute
+  '/$mode/': typeof ModeIndexRoute
+  '/$mode/accounts/$id': typeof ModeAccountsIdRoute
+  '/$mode/accounts/': typeof ModeAccountsIndexRoute
+  '/api/public/jobs/daily-scores': typeof ApiPublicJobsDailyScoresRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/$mode'
+    | '/reset-password'
+    | '/$mode/access'
+    | '/$mode/dashboards'
+    | '/$mode/expansion'
+    | '/$mode/playbooks'
+    | '/$mode/renewals'
+    | '/$mode/settings'
+    | '/$mode/today'
+    | '/$mode/'
+    | '/$mode/accounts/$id'
+    | '/$mode/accounts/'
+    | '/api/public/jobs/daily-scores'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/reset-password'
+    | '/$mode/access'
+    | '/$mode/dashboards'
+    | '/$mode/expansion'
+    | '/$mode/playbooks'
+    | '/$mode/renewals'
+    | '/$mode/settings'
+    | '/$mode/today'
+    | '/$mode'
+    | '/$mode/accounts/$id'
+    | '/$mode/accounts'
+    | '/api/public/jobs/daily-scores'
+  id:
+    | '__root__'
+    | '/'
+    | '/$mode'
+    | '/reset-password'
+    | '/$mode/access'
+    | '/$mode/dashboards'
+    | '/$mode/expansion'
+    | '/$mode/playbooks'
+    | '/$mode/renewals'
+    | '/$mode/settings'
+    | '/$mode/today'
+    | '/$mode/'
+    | '/$mode/accounts/$id'
+    | '/$mode/accounts/'
+    | '/api/public/jobs/daily-scores'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ModeRouteRoute: typeof ModeRouteRouteWithChildren
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiPublicJobsDailyScoresRoute: typeof ApiPublicJobsDailyScoresRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +210,135 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$mode': {
+      id: '/$mode'
+      path: '/$mode'
+      fullPath: '/$mode'
+      preLoaderRoute: typeof ModeRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$mode/': {
+      id: '/$mode/'
+      path: '/'
+      fullPath: '/$mode/'
+      preLoaderRoute: typeof ModeIndexRouteImport
+      parentRoute: typeof ModeRouteRoute
+    }
+    '/$mode/access': {
+      id: '/$mode/access'
+      path: '/access'
+      fullPath: '/$mode/access'
+      preLoaderRoute: typeof ModeAccessRouteImport
+      parentRoute: typeof ModeRouteRoute
+    }
+    '/$mode/dashboards': {
+      id: '/$mode/dashboards'
+      path: '/dashboards'
+      fullPath: '/$mode/dashboards'
+      preLoaderRoute: typeof ModeDashboardsRouteImport
+      parentRoute: typeof ModeRouteRoute
+    }
+    '/$mode/expansion': {
+      id: '/$mode/expansion'
+      path: '/expansion'
+      fullPath: '/$mode/expansion'
+      preLoaderRoute: typeof ModeExpansionRouteImport
+      parentRoute: typeof ModeRouteRoute
+    }
+    '/$mode/playbooks': {
+      id: '/$mode/playbooks'
+      path: '/playbooks'
+      fullPath: '/$mode/playbooks'
+      preLoaderRoute: typeof ModePlaybooksRouteImport
+      parentRoute: typeof ModeRouteRoute
+    }
+    '/$mode/renewals': {
+      id: '/$mode/renewals'
+      path: '/renewals'
+      fullPath: '/$mode/renewals'
+      preLoaderRoute: typeof ModeRenewalsRouteImport
+      parentRoute: typeof ModeRouteRoute
+    }
+    '/$mode/settings': {
+      id: '/$mode/settings'
+      path: '/settings'
+      fullPath: '/$mode/settings'
+      preLoaderRoute: typeof ModeSettingsRouteImport
+      parentRoute: typeof ModeRouteRoute
+    }
+    '/$mode/today': {
+      id: '/$mode/today'
+      path: '/today'
+      fullPath: '/$mode/today'
+      preLoaderRoute: typeof ModeTodayRouteImport
+      parentRoute: typeof ModeRouteRoute
+    }
+    '/$mode/accounts/': {
+      id: '/$mode/accounts/'
+      path: '/accounts'
+      fullPath: '/$mode/accounts/'
+      preLoaderRoute: typeof ModeAccountsIndexRouteImport
+      parentRoute: typeof ModeRouteRoute
+    }
+    '/$mode/accounts/$id': {
+      id: '/$mode/accounts/$id'
+      path: '/accounts/$id'
+      fullPath: '/$mode/accounts/$id'
+      preLoaderRoute: typeof ModeAccountsIdRouteImport
+      parentRoute: typeof ModeRouteRoute
+    }
+    '/api/public/jobs/daily-scores': {
+      id: '/api/public/jobs/daily-scores'
+      path: '/api/public/jobs/daily-scores'
+      fullPath: '/api/public/jobs/daily-scores'
+      preLoaderRoute: typeof ApiPublicJobsDailyScoresRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
+interface ModeRouteRouteChildren {
+  ModeAccessRoute: typeof ModeAccessRoute
+  ModeDashboardsRoute: typeof ModeDashboardsRoute
+  ModeExpansionRoute: typeof ModeExpansionRoute
+  ModePlaybooksRoute: typeof ModePlaybooksRoute
+  ModeRenewalsRoute: typeof ModeRenewalsRoute
+  ModeSettingsRoute: typeof ModeSettingsRoute
+  ModeTodayRoute: typeof ModeTodayRoute
+  ModeIndexRoute: typeof ModeIndexRoute
+  ModeAccountsIdRoute: typeof ModeAccountsIdRoute
+  ModeAccountsIndexRoute: typeof ModeAccountsIndexRoute
+}
+
+const ModeRouteRouteChildren: ModeRouteRouteChildren = {
+  ModeAccessRoute: ModeAccessRoute,
+  ModeDashboardsRoute: ModeDashboardsRoute,
+  ModeExpansionRoute: ModeExpansionRoute,
+  ModePlaybooksRoute: ModePlaybooksRoute,
+  ModeRenewalsRoute: ModeRenewalsRoute,
+  ModeSettingsRoute: ModeSettingsRoute,
+  ModeTodayRoute: ModeTodayRoute,
+  ModeIndexRoute: ModeIndexRoute,
+  ModeAccountsIdRoute: ModeAccountsIdRoute,
+  ModeAccountsIndexRoute: ModeAccountsIndexRoute,
+}
+
+const ModeRouteRouteWithChildren = ModeRouteRoute._addFileChildren(
+  ModeRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ModeRouteRoute: ModeRouteRouteWithChildren,
+  ResetPasswordRoute: ResetPasswordRoute,
+  ApiPublicJobsDailyScoresRoute: ApiPublicJobsDailyScoresRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

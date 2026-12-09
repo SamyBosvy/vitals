@@ -1,0 +1,91 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { GatewayError, PaymentRequiredError, RateLimitError, streamResponse } from "@lovable.dev/ai-gateway";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { MAIN_WS, SITUATIONS } from "./constants";
+import { tpvTrend } from "./health";
+
+const INSTRUCTIONS = `You draft one short outreach email from a customer success manager at a payments company to a merchant.
+Rules:
+- Write in the language given in "language" (FR = French, EN = English).
+- Under 150 words. Warm, professional, calm. Plain text only. First line is "Subject: ...", then a blank line, then the email body.
+- Use only the facts in the JSON. Never invent numbers, discounts, prices, dates or promises.
+- If something you need is missing (for example a name or a meeting time), write a placeholder in [brackets].
+- Match the situation: check_in, at_risk (offer help, no blame), renewal, or expansion (suggest the named next step using the account's own figures).
+- Sign with the sender name if present, otherwise [Your name].`;
+
+export const draftOutreach = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z
+      .object({
+        accountId: z.string().uuid(),
+        situation: z.enum(SITUATIONS),
+        language: z.enum(["FR", "EN"]),
+        reason: z.string().max(300).optional(),
+      })
+      .parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const db = context.supabase;
+    const { data: member, error: memberError } = await db.rpc("is_member", { _user_id: context.userId });
+    if (memberError || member !== true) return { text: null, error: "forbidden" as const };
+    // Facts come from the database, not from the browser, so a draft can only cite real account data.
+    const [acc, prods, sig, tpv, contacts, me] = await Promise.all([
+      db.from("accounts").select("*").eq("id", data.accountId).eq("workspace_id", MAIN_WS).maybeSingle(),
+      db.from("account_products").select("product, activated_on, active_30d, monthly_tpv").eq("account_id", data.accountId),
+      db.from("signals").select("*").eq("account_id", data.accountId).maybeSingle(),
+      db.from("tpv_monthly").select("month, tpv").eq("account_id", data.accountId).order("month"),
+      db.from("contacts").select("name, role, is_owner, is_decision_maker").eq("account_id", data.accountId),
+      db.from("members").select("full_name").eq("id", context.userId).maybeSingle(),
+    ]);
+    if (acc.error || !acc.data) return { text: null, error: "not_found" as const };
+    const a = acc.data;
+    const series = (tpv.data ?? []).map((r) => Number(r.tpv));
+    const trend = tpvTrend(series);
+    const contact = (contacts.data ?? []).find((c) => c.is_decision_maker) ?? (contacts.data ?? [])[0];
+    const facts = {
+      language: data.language,
+      situation: data.situation,
+      reason_for_outreach: data.reason ?? null,
+      sender_name: me.data?.full_name ?? null,
+      merchant: { name: a.name, sector: a.sector, country: a.country, plan: a.plan },
+      contact: contact ? { name: contact.name, role: contact.role } : null,
+      products_held: (prods.data ?? []).map((p) => ({
+        product: p.product,
+        active_since: p.activated_on,
+        used_in_last_30_days: p.active_30d,
+        monthly_tpv_eur: Number(p.monthly_tpv),
+      })),
+      products_not_held: ["card_reader", "online_checkout", "invoicing"].filter(
+        (p) => !(prods.data ?? []).some((x) => x.product === p),
+      ),
+      latest_monthly_tpv_eur: series[series.length - 1] ?? null,
+      tpv_trend_3_months_pct: trend === null ? null : Math.round(trend),
+      renewal_date: a.renewal_date,
+      last_contact_date: sig.data?.last_contact ?? null,
+      open_support_tickets_30d: sig.data?.tickets_opened ?? null,
+      complaints_30d: sig.data?.complaints ?? null,
+      billing_status: sig.data?.billing_status ?? null,
+    };
+    try {
+      const stream = await streamResponse({
+        model: "openai/gpt-6-astra",
+        instructions: INSTRUCTIONS,
+        input: JSON.stringify(facts),
+      });
+      let text = "";
+      for await (const event of stream) {
+        if (event.type === "response.output_text.delta") text += event.delta;
+      }
+      text = text.trim();
+      if (!text) return { text: null, error: "failed" as const };
+      return { text, error: null };
+    } catch (e) {
+      if (e instanceof PaymentRequiredError) return { text: null, error: "credits" as const };
+      if (e instanceof RateLimitError) return { text: null, error: "busy" as const };
+      if (e instanceof GatewayError) console.error("draft failed", e.code, e.httpStatus);
+      else console.error("draft failed", e);
+      return { text: null, error: "failed" as const };
+    }
+  });
