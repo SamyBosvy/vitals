@@ -90,7 +90,7 @@ export async function loadPortfolio(mode: Mode): Promise<Portfolio & { shift: Sh
     tpv: shift.months ? tpv.map((r) => ({ ...r, month: addMonths(r.month, shift.months) })) : tpv,
     signals: shiftRows(signals, ["as_of", "last_login", "last_contact"], d),
     settings: settings.data,
-    alertStates: shiftRows(alertStates, ["snoozed_until"], d),
+    alertStates: shiftRows(alertStates, ["snoozed_until", "updated_at"], d),
     templates,
     runs: shiftRows(runs, ["started_on"], d),
     tasks: shiftRows(tasks, ["due_date"], d),
