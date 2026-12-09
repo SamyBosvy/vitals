@@ -1,0 +1,104 @@
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Activity, BellRing, FileText, Gauge, ListChecks, ShieldCheck, TrendingUp, Users } from "lucide-react";
+import { Logo } from "@/components/bits";
+import { startTour } from "@/components/Tour";
+import { Button } from "@/components/ui/button";
+import { useLang, useT } from "@/lib/i18n";
+
+export const Route = createFileRoute("/about")({
+  head: () => ({
+    meta: [
+      { title: "About Vitals — customer success for payments" },
+      { name: "description", content: "Vitals helps customer success teams at payments companies know which merchants need them today, and why." },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
+  component: About,
+});
+
+function About() {
+  const t = useT();
+  const { lang, setLang } = useLang();
+  const navigate = useNavigate();
+  const tour = () => {
+    startTour();
+    void navigate({ to: "/$mode/today", params: { mode: "demo" } });
+  };
+  const features = [
+    { icon: Gauge, title: t("Health score that explains itself", "Un score de santé qui s'explique"), text: t("0–100 from payment volume trend, product adoption, support and complaints, engagement, billing and chargebacks. Every point lost is written in plain words.", "De 0 à 100 selon la tendance du volume, l'adoption des produits, le support et les réclamations, l'engagement, la facturation et les rétrofacturations. Chaque point perdu est expliqué en clair.") },
+    { icon: BellRing, title: t("Alerts ranked by what matters", "Des alertes classées par importance"), text: t("Grouped per merchant and ranked by revenue, severity and renewal date, with a Top 5 for the day.", "Regroupées par marchand et classées par revenu, gravité et date de renouvellement, avec un Top 5 du jour.") },
+    { icon: FileText, title: t("Value reviews merchants can read", "Des revues de valeur lisibles par le marchand"), text: t("What the merchant gained, computed from its own data, exported as a one-page PDF in French or English.", "Ce que le marchand a gagné, calculé à partir de ses données, exporté en PDF d'une page en français ou en anglais.") },
+    { icon: ListChecks, title: t("Playbooks", "Playbooks"), text: t("Onboarding, at-risk rescue, renewal prep at 90/60/30 days, main contact change and expansion, with dated tasks.", "Onboarding, sauvetage, préparation du renouvellement à 90/60/30 jours, changement de contact et expansion, avec des tâches datées.") },
+    { icon: TrendingUp, title: t("Expansion and renewals", "Expansion et renouvellements"), text: t("Rule-based expansion candidates with the estimate explained; a renewal board by quarter; GRR and NRR with formulas.", "Opportunités d'expansion fondées sur des règles, estimation expliquée ; tableau des renouvellements par trimestre ; GRR et NRR avec formules.") },
+    { icon: ShieldCheck, title: t("Built for regulated teams", "Conçu pour les équipes régulées"), text: t("Invite-only, row-level security on every table, read-only demo enforced by the database, GDPR export and deletion, no trackers.", "Sur invitation, sécurité au niveau des lignes sur chaque table, démo en lecture seule imposée par la base, export et suppression RGPD, sans traceurs.") },
+  ];
+
+  return (
+    <div className="min-h-dvh bg-background">
+      <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-5">
+        <Logo className="text-xl" />
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => setLang(lang === "en" ? "fr" : "en")} className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground underline-offset-4 hover:underline">{lang === "en" ? "Français" : "English"}</button>
+          <Button asChild variant="outline"><Link to="/">{t("Sign in", "Se connecter")}</Link></Button>
+        </div>
+      </header>
+
+      <section className="bg-foreground text-background">
+        <div className="mx-auto max-w-5xl px-4 py-14">
+          <svg viewBox="0 0 600 120" className="mb-6 w-full max-w-md" aria-hidden="true">
+            <path d="M0 60h150l22-34 30 78 34-98 26 70 16-16h322" fill="none" className="pulse-line stroke-pulse" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <h1 className="max-w-2xl text-4xl font-semibold leading-tight tracking-tight">{t("Know which merchants need you today, and why.", "Sachez quels marchands ont besoin de vous aujourd'hui, et pourquoi.")}</h1>
+          <p className="mt-4 max-w-xl text-base opacity-80">{t("Vitals is a customer success platform for a payments company's merchant portfolio: health scores with reasons, ranked alerts, playbooks, value reviews, expansion and renewals. English and French.", "Vitals est une plateforme de customer success pour le portefeuille marchands d'une société de paiement : scores de santé expliqués, alertes classées, playbooks, revues de valeur, expansion et renouvellements. En français et en anglais.")}</p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Button size="lg" className="min-h-12" onClick={tour}><Activity className="h-4 w-4" aria-hidden="true" />{t("Take the 5-step tour", "Faire la visite en 5 étapes")}</Button>
+            <Button size="lg" variant="secondary" className="min-h-12" asChild><Link to="/$mode/today" params={{ mode: "demo" }}>{t("Explore the demo", "Explorer la démo")}</Link></Button>
+          </div>
+          <p className="mt-3 text-sm opacity-70">{t("Read-only demo with 150 fictional merchants. No account needed.", "Démo en lecture seule avec 150 marchands fictifs. Aucun compte nécessaire.")}</p>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-5xl px-4 py-12">
+        <h2 className="text-2xl font-semibold tracking-tight">{t("What a CSM gets", "Ce que le CSM y trouve")}</h2>
+        <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {features.map((x) => (
+            <li key={x.title} className="rounded-lg border bg-card p-5">
+              <x.icon className="h-5 w-5 text-pulse" aria-hidden="true" />
+              <h3 className="mt-3 font-semibold">{x.title}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{x.text}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="border-t bg-muted/40">
+        <div className="mx-auto grid max-w-5xl gap-8 px-4 py-12 md:grid-cols-2">
+          <div>
+            <h2 className="text-2xl font-semibold tracking-tight">{t("How the health score works", "Comment fonctionne le score de santé")}</h2>
+            <p className="mt-3 text-sm text-muted-foreground">{t("Each part of the score has a weight the CS Lead can change. A part can never cost more than its weight, and the drivers add up to the points lost.", "Chaque partie du score a un poids modifiable par le responsable CS. Une partie ne peut jamais coûter plus que son poids, et les facteurs correspondent aux points perdus.")}</p>
+            <p className="mt-3 text-sm"><span className="font-medium">{t("Green", "Vert")}</span> 70–100 · <span className="font-medium">{t("Amber", "Orange")}</span> 40–69 · <span className="font-medium">{t("Red", "Rouge")}</span> 0–39</p>
+          </div>
+          <ul className="space-y-2 text-sm">
+            {[
+              [t("Payment volume trend", "Tendance du volume de paiements"), 30],
+              [t("Product adoption", "Adoption des produits"), 20],
+              [t("Support and complaints", "Support et réclamations"), 20],
+              [t("Engagement: logins and contact", "Engagement : connexions et contact"), 15],
+              [t("Billing and chargebacks", "Facturation et rétrofacturations"), 15],
+            ].map(([k, w]) => (
+              <li key={String(k)}>
+                <div className="flex justify-between"><span>{k}</span><span className="tabular-nums text-muted-foreground">{w}%</span></div>
+                <div className="mt-1 h-2 rounded-full bg-muted"><div className="h-2 rounded-full bg-pulse" style={{ width: `${Number(w) * 3}%` }} /></div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <footer className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-sm text-muted-foreground">
+        <span className="flex items-center gap-2"><Users className="h-4 w-4" aria-hidden="true" />{t("Designed and built by Samy Bosvy.", "Conçu et développé par Samy Bosvy.")}</span>
+        <a href="https://github.com/SamyBosvy" className="underline underline-offset-4" target="_blank" rel="noreferrer">GitHub</a>
+      </footer>
+    </div>
+  );
+}

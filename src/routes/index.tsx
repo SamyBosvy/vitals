@@ -209,7 +209,8 @@ function SignInPage() {
             </Button>
             <InstallButton className="min-h-12 w-full" />
             <p className="text-center text-xs text-muted-foreground">
-              {t("The demo uses fictional merchants and needs no account.", "La démo utilise des marchands fictifs et ne demande aucun compte.")}
+              {t("The demo uses fictional merchants and needs no account.", "La démo utilise des marchands fictifs et ne demande aucun compte.")}{" "}
+              <Link to="/about" className="font-medium underline underline-offset-4">{t("What is Vitals?", "Qu'est-ce que Vitals ?")}</Link>
             </p>
           </div>
         </div>

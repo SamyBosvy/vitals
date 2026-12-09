@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ModeRouteRouteImport } from './routes/$mode/route'
+import { Route as AboutRouteImport } from './routes/about'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ModeIndexRouteImport } from './routes/$mode/index'
 import { Route as ModeAccessRouteImport } from './routes/$mode/access'
@@ -32,6 +33,11 @@ const IndexRoute = IndexRouteImport.update({
 const ModeRouteRoute = ModeRouteRouteImport.update({
   id: '/$mode',
   path: '/$mode',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -99,6 +105,7 @@ const ApiPublicJobsDailyScoresRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$mode': typeof ModeRouteRouteWithChildren
+  '/about': typeof AboutRoute
   '/reset-password': typeof ResetPasswordRoute
   '/$mode/access': typeof ModeAccessRoute
   '/$mode/dashboards': typeof ModeDashboardsRoute
@@ -114,6 +121,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/reset-password': typeof ResetPasswordRoute
   '/$mode/access': typeof ModeAccessRoute
   '/$mode/dashboards': typeof ModeDashboardsRoute
@@ -131,6 +139,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$mode': typeof ModeRouteRouteWithChildren
+  '/about': typeof AboutRoute
   '/reset-password': typeof ResetPasswordRoute
   '/$mode/access': typeof ModeAccessRoute
   '/$mode/dashboards': typeof ModeDashboardsRoute
@@ -149,6 +158,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/$mode'
+    | '/about'
     | '/reset-password'
     | '/$mode/access'
     | '/$mode/dashboards'
@@ -164,6 +174,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/about'
     | '/reset-password'
     | '/$mode/access'
     | '/$mode/dashboards'
@@ -180,6 +191,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/$mode'
+    | '/about'
     | '/reset-password'
     | '/$mode/access'
     | '/$mode/dashboards'
@@ -197,6 +209,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ModeRouteRoute: typeof ModeRouteRouteWithChildren
+  AboutRoute: typeof AboutRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiPublicJobsDailyScoresRoute: typeof ApiPublicJobsDailyScoresRoute
 }
@@ -215,6 +228,13 @@ declare module '@tanstack/react-router' {
       path: '/$mode'
       fullPath: '/$mode'
       preLoaderRoute: typeof ModeRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -337,6 +357,7 @@ const ModeRouteRouteWithChildren = ModeRouteRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ModeRouteRoute: ModeRouteRouteWithChildren,
+  AboutRoute: AboutRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ApiPublicJobsDailyScoresRoute: ApiPublicJobsDailyScoresRoute,
 }

@@ -44,3 +44,4 @@ use the editor.
 - Value review (`src/lib/value.ts`, `src/components/ValueTab.tsx`) is computed only from account data; missing data shows "Not enough data". The merchant view and PDF use the merchant's language (`makeT`/`makeFormat`) and never show revenue, health or alerts.
 - `signal_history` is written only by the `signals_history` trigger: update `signals` and the history follows. Never write to it from the app.
 - The task titled "Prepare value review" links to the account's Value tab; marking the review prepared sets `accounts.value_review_on` and ticks that task.
+- `/about` is the public product page; its "Take the tour" button and the demo banner start a 5-step tour (`src/components/Tour.tsx`) whose step lives in sessionStorage, so it survives page changes in the demo only.

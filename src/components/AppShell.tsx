@@ -5,6 +5,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
 import { Logo } from "./bits";
+import { TourCard, startTour } from "./Tour";
 
 const NAV = [
   { to: "/$mode/today", icon: Activity, en: "Today", fr: "Aujourd'hui" },
@@ -33,6 +34,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       {isDemo ? (
         <div role="status" className="sticky top-0 z-40 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-foreground px-3 py-1.5 text-center text-xs font-medium text-background">
           <span>{t("Demo · fictional data · read-only", "Démo · données fictives · lecture seule")}</span>
+          <button type="button" onClick={startTour} className="underline underline-offset-2">
+            {t("Take the tour", "Faire la visite")}
+          </button>
+          <Link to="/about" className="underline underline-offset-2">
+            {t("About", "À propos")}
+          </Link>
           <Link to="/" className="underline underline-offset-2">
             {t("Exit demo", "Quitter la démo")}
           </Link>
@@ -79,6 +86,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Settings className="h-5 w-5" aria-hidden="true" />
             </Link>
           </header>
+          <TourCard />
           <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-28 pt-5 md:px-8 md:pb-10">{children}</main>
         </div>
       </div>
