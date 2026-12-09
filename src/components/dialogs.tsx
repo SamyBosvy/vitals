@@ -311,7 +311,12 @@ export function OutcomeDialog({ account, ...d }: DialogProps & { account: Accoun
   if (!account) return null;
   const churn = outcome === "Churned";
   const newRevenue = churn ? 0 : Number(revenue);
-  const valid = churn ? reason !== "" : Number.isFinite(newRevenue) && newRevenue >= 0 && revenue.trim() !== "";
+  const amountOk = Number.isFinite(newRevenue) && newRevenue >= 0 && revenue.trim() !== "";
+  const prev = account.annual_revenue;
+  // The outcome must match the direction of the revenue change.
+  const suggested = !amountOk ? null : newRevenue > prev ? "Expanded" : newRevenue < prev ? (newRevenue === 0 ? "Churned" : "Downgraded") : "Renewed";
+  const mismatch = !churn && amountOk && suggested !== outcome;
+  const valid = churn ? reason !== "" : amountOk && !mismatch;
 
   const submit = async () => {
     if (!ws.guard(account) || !valid) return;
@@ -356,9 +361,17 @@ export function OutcomeDialog({ account, ...d }: DialogProps & { account: Accoun
             </Select>
           </Field>
         ) : (
-          <Field label={t("New annual revenue (EUR)", "Nouveau revenu annuel (EUR)")}>
-            <Input type="number" inputMode="decimal" min={0} value={revenue} onChange={(e) => setRevenue(e.target.value)} className="tabular-nums" />
-          </Field>
+          <>
+            <Field label={t("New annual revenue (EUR)", "Nouveau revenu annuel (EUR)")} hint={t(`Before: ${f.eur(prev)}`, `Avant : ${f.eur(prev)}`)}>
+              <Input type="number" inputMode="decimal" min={0} value={revenue} onChange={(e) => setRevenue(e.target.value)} className="tabular-nums" />
+            </Field>
+            {mismatch && suggested ? (
+              <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-band-amber-bg px-3 py-2 text-sm text-band-amber-fg">
+                <span>{t(`${f.eur(newRevenue)} vs ${f.eur(prev)} before: this is "${labels.outcome(t, suggested)}", not "${labels.outcome(t, outcome)}".`, `${f.eur(newRevenue)} contre ${f.eur(prev)} avant : c'est « ${labels.outcome(t, suggested)} », pas « ${labels.outcome(t, outcome)} ».`)}</span>
+                <Button size="sm" variant="outline" onClick={() => setOutcome(suggested as (typeof OUTCOMES)[number])}>{t(`Use ${labels.outcome(t, suggested)}`, `Choisir ${labels.outcome(t, suggested)}`)}</Button>
+              </div>
+            ) : null}
+          </>
         )}
       </div>
     </Modal>

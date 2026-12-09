@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Activity, BarChart3, Building2, CalendarClock, ListChecks, Settings, TrendingUp } from "lucide-react";
+import { Activity, BarChart3, Building2, CalendarClock, ListChecks, Menu, Settings, TrendingUp } from "lucide-react";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
 import { Logo } from "./bits";
@@ -13,10 +14,18 @@ const NAV = [
   { to: "/$mode/playbooks", icon: ListChecks, en: "Playbooks", fr: "Playbooks" },
   { to: "/$mode/dashboards", icon: BarChart3, en: "Dashboards", fr: "Tableaux" },
 ] as const;
+const PHONE_NAV = NAV.filter((n) => ["Today", "Accounts", "Renewals", "Expansion"].includes(n.en)).sort(
+  (a, b) => ["Today", "Accounts", "Renewals", "Expansion"].indexOf(a.en) - ["Today", "Accounts", "Renewals", "Expansion"].indexOf(b.en),
+);
+const MORE_NAV = [
+  ...NAV.filter((n) => n.en === "Playbooks" || n.en === "Dashboards").map((n) => ({ ...n, fr: n.fr === "Tableaux" ? "Tableaux de bord" : n.fr })),
+  { to: "/$mode/settings", icon: Settings, en: "Settings", fr: "Réglages" },
+] as const;
 
 export function AppShell({ children }: { children: ReactNode }) {
   const t = useT();
   const { mode, isDemo, p } = useWorkspace();
+  const [more, setMore] = useState(false);
   const openAlerts = p.active.reduce((n, a) => n + a.alerts.filter((x) => x.state === "open").length, 0);
 
   return (
@@ -75,20 +84,39 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       <nav
         aria-label={t("Main", "Principal")}
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
       >
-        {NAV.map((n) => (
+        {PHONE_NAV.map((n) => (
           <Link
             key={n.to}
             to={n.to}
             params={{ mode }}
-            className="tap flex min-h-14 flex-col items-center justify-center gap-0.5 px-0.5 text-[10px] font-medium text-muted-foreground"
+            className="tap relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-0.5 text-[11px] font-medium text-muted-foreground"
             activeProps={{ className: "text-primary" }}
           >
             <n.icon className="h-5 w-5" aria-hidden="true" />
             <span className="max-w-full truncate">{t(n.en, n.fr)}</span>
+            {n.en === "Today" && openAlerts > 0 ? <span className="absolute right-[22%] top-1.5 h-2 w-2 rounded-full bg-primary" aria-hidden="true" /> : null}
           </Link>
         ))}
+        <Sheet open={more} onOpenChange={setMore}>
+          <SheetTrigger className="tap flex min-h-14 flex-col items-center justify-center gap-0.5 px-0.5 text-[11px] font-medium text-muted-foreground">
+            <Menu className="h-5 w-5" aria-hidden="true" />
+            <span>{t("More", "Plus")}</span>
+          </SheetTrigger>
+          <SheetContent side="bottom" className="rounded-t-xl pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <SheetHeader className="text-left"><SheetTitle>{t("More", "Plus")}</SheetTitle></SheetHeader>
+            <ul className="mt-3 grid gap-1">
+              {MORE_NAV.map((n) => (
+                <li key={n.to}>
+                  <Link to={n.to} params={{ mode }} onClick={() => setMore(false)} className="flex min-h-12 items-center gap-3 rounded-md px-3 text-base font-medium hover:bg-accent" activeProps={{ className: "bg-accent" }}>
+                    <n.icon className="h-5 w-5" aria-hidden="true" />{t(n.en, n.fr)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </SheetContent>
+        </Sheet>
       </nav>
     </div>
   );

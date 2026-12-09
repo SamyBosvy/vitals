@@ -52,7 +52,12 @@ function SignInPage() {
   const [signedIn, setSignedIn] = useState(false);
 
   useEffect(() => {
-    void supabase.auth.getSession().then(({ data }) => setSignedIn(!!data.session));
+    void supabase.auth.getSession().then(({ data }) => {
+      // Signed-in members go straight to Today, unless they followed an invite or reset link.
+      if (data.session && !search.setup) void navigate({ to: "/$mode/today", params: { mode: "app" }, replace: true });
+      else setSignedIn(!!data.session);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const friendly = (message: string): string => {

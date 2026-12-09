@@ -104,3 +104,12 @@ describe("alert priority", () => {
     expect(g[0]?.account.id).toBe("soon");
   });
 });
+
+import { suggestStage } from "@/lib/stage";
+describe("stage suggestion", () => {
+  const today = "2026-12-09";
+  it("red accounts should be At risk", () => expect(suggestStage({ stage: "Mature", band: "red", contractStart: "2023-01-01", today })).toBe("At risk"));
+  it("recovered accounts leave At risk", () => expect(suggestStage({ stage: "At risk", band: "green", contractStart: "2023-01-01", today })).toBe("Mature"));
+  it("onboarding ends after 90 days", () => expect(suggestStage({ stage: "Onboarding", band: "amber", contractStart: "2026-06-01", today })).toBe("Adoption"));
+  it("no suggestion when stage fits", () => expect(suggestStage({ stage: "Mature", band: "amber", contractStart: "2023-01-01", today })).toBeNull());
+});

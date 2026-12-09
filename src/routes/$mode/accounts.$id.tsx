@@ -15,12 +15,14 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
 import { ACTIVITY_TYPES, PRODUCTS } from "@/lib/constants";
 import { accountDetailQuery } from "@/lib/data";
 import type { AccountView, SignalPoint } from "@/lib/derive";
 import { daysBetween } from "@/lib/health";
 import { alertText, driverLine, labels, useFormat, useT } from "@/lib/i18n";
 import { refreshScores } from "@/lib/scores.functions";
+import { suggestStage } from "@/lib/stage";
 import { VALUE_TASK } from "@/lib/value";
 import { useWorkspace } from "@/lib/workspace";
 
@@ -48,6 +50,8 @@ function AccountPage() {
   const detail = useQuery({ ...accountDetailQuery(mode, id, p.shift.days), enabled: !!a });
   const [dialog, setDialog] = useState<null | "edit" | "signals" | "activity" | "contact" | "product" | "playbook" | "draft" | "delete">(null);
   const [notes, setNotes] = useState("");
+  const [editContact, setEditContact] = useState<Tables<"contacts"> | null>(null);
+  const [editActivity, setEditActivity] = useState<Tables<"activities"> | null>(null);
   useEffect(() => setNotes(a?.notes ?? ""), [a?.notes]);
 
   if (!a) {
@@ -65,6 +69,7 @@ function AccountPage() {
   const tasks = p.tasks.filter((k) => k.account_id === a.id);
   const s = a.signals;
   const openAlerts = a.alerts.filter((x) => x.state === "open");
+  const stageHint = suggestStage({ stage: a.stage, band: a.health?.band ?? null, contractStart: a.contract_start, today: p.today });
 
   const remove = async () => {
     if (!ws.isLead) return;
@@ -99,6 +104,13 @@ function AccountPage() {
           <Button variant="outline" onClick={() => open("edit")}><Pencil className="h-4 w-4" aria-hidden="true" />{t("Edit", "Modifier")}</Button>
         </div>
       </div>
+
+      {stageHint ? (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-band-amber/40 bg-band-amber-bg px-3 py-2 text-sm text-band-amber-fg">
+          <span>{t(`Stage is "${labels.stage(t, a.stage)}" but the account looks "${labels.stage(t, stageHint)}".`, `Étape « ${labels.stage(t, a.stage)} », mais le compte semble « ${labels.stage(t, stageHint)} ».`)}</span>
+          <Button size="sm" variant="outline" onClick={() => { if (ws.guard(a)) void ws.save(supabase.from("accounts").update({ stage: stageHint }).eq("id", a.id), t("Stage updated.", "Étape mise à jour.")); }}>{t(`Set to ${labels.stage(t, stageHint)}`, `Passer à ${labels.stage(t, stageHint)}`)}</Button>
+        </div>
+      ) : null}
 
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
@@ -230,14 +242,16 @@ function AccountPage() {
         </TabsContent>
 
         <TabsContent value="activity" className="space-y-3">
-          <div className="flex justify-end"><Button variant="outline" onClick={() => open("activity")}><Plus className="h-4 w-4" aria-hidden="true" />{t("Log activity", "Consigner une activité")}</Button></div>
+          <div className="flex justify-end"><Button variant="outline" onClick={() => { setEditActivity(null); open("activity"); }}><Plus className="h-4 w-4" aria-hidden="true" />{t("Log activity", "Consigner une activité")}</Button></div>
           {(detail.data?.activities ?? []).length === 0 ? <Empty>{detail.isLoading ? t("Loading…", "Chargement…") : t("No activity logged yet.", "Aucune activité consignée.")}</Empty> : (
             <ol className="space-y-2">
               {(detail.data?.activities ?? []).map((ac) => (
                 <li key={ac.id} className="rounded-lg border bg-card p-3 text-sm">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-medium">{labels.activity(t, ac.type)} · {ac.summary}</span>
-                    <span className="text-xs tabular-nums text-muted-foreground">{f.date(ac.occurred_on)}</span>
+                    <span className="flex items-center gap-1 text-xs tabular-nums text-muted-foreground">{f.date(ac.occurred_on)}
+                      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={t("Edit activity", "Modifier l'activité")} onClick={() => { setEditActivity(ac); open("activity"); }}><Pencil className="h-4 w-4" aria-hidden="true" /></Button>
+                    </span>
                   </div>
                   {ac.outcome ? <p className="mt-1 text-muted-foreground">{t("Outcome:", "Résultat :")} {ac.outcome}</p> : null}
                 </li>
@@ -247,7 +261,7 @@ function AccountPage() {
         </TabsContent>
 
         <TabsContent value="contacts" className="space-y-3">
-          <div className="flex justify-end"><Button variant="outline" onClick={() => open("contact")}><Plus className="h-4 w-4" aria-hidden="true" />{t("Add contact", "Ajouter un contact")}</Button></div>
+          <div className="flex justify-end"><Button variant="outline" onClick={() => { setEditContact(null); open("contact"); }}><Plus className="h-4 w-4" aria-hidden="true" />{t("Add contact", "Ajouter un contact")}</Button></div>
           {(detail.data?.contacts ?? []).length === 0 ? <Empty>{detail.isLoading ? t("Loading…", "Chargement…") : t("No contacts yet.", "Aucun contact.")}</Empty> : (
             <ul className="grid gap-3 sm:grid-cols-2">
               {(detail.data?.contacts ?? []).map((c) => (
@@ -258,9 +272,12 @@ function AccountPage() {
                       <div className="text-muted-foreground">{c.role}</div>
                       <div className="truncate text-muted-foreground">{c.email}</div>
                     </div>
+                    <div className="flex">
+                    <Button variant="ghost" size="icon" aria-label={t("Edit contact", "Modifier le contact")} onClick={() => { setEditContact(c); open("contact"); }}><Pencil className="h-4 w-4" aria-hidden="true" /></Button>
                     <Button variant="ghost" size="icon" aria-label={t("Remove contact", "Supprimer le contact")} onClick={() => { if (ws.guard(a)) void ws.save(supabase.from("contacts").delete().eq("id", c.id), t("Contact removed.", "Contact supprimé.")); }}>
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
                     </Button>
+                    </div>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {c.is_owner ? <span className="rounded-full bg-accent px-2 py-0.5 text-xs text-accent-foreground">{t("Business owner", "Gérant")}</span> : null}
@@ -309,8 +326,8 @@ function AccountPage() {
       <PlaybookDialog open={dialog === "playbook"} onOpenChange={close} account={a} />
       <DraftDialog open={dialog === "draft"} onOpenChange={close} account={a} {...(a.health?.band === "red" ? { situation: "at_risk" as const } : {})} />
       <SignalsDialog open={dialog === "signals"} onOpenChange={close} account={a} />
-      <ActivityDialog open={dialog === "activity"} onOpenChange={close} account={a} />
-      <ContactDialog open={dialog === "contact"} onOpenChange={close} account={a} />
+      <ActivityDialog open={dialog === "activity"} onOpenChange={close} account={a} item={editActivity} />
+      <ContactDialog open={dialog === "contact"} onOpenChange={close} account={a} item={editContact} />
       <ProductDialog open={dialog === "product"} onOpenChange={close} account={a} />
       <Modal
         open={dialog === "delete"}
@@ -379,25 +396,32 @@ function SignalsDialog({ account: a, ...d }: DP) {
   );
 }
 
-function ActivityDialog({ account: a, ...d }: DP) {
+function ActivityDialog({ account: a, item, ...d }: DP & { item?: Tables<"activities"> | null }) {
   const t = useT();
   const ws = useWorkspace();
   const [v, setV] = useState({ type: "call", occurred_on: ws.p.today, summary: "", outcome: "", contact: true });
-  useEffect(() => { if (d.open) setV({ type: "call", occurred_on: ws.p.today, summary: "", outcome: "", contact: true }); }, [d.open, ws.p.today]);
+  useEffect(() => {
+    if (d.open) setV(item ? { type: item.type, occurred_on: item.occurred_on, summary: item.summary, outcome: item.outcome, contact: false } : { type: "call", occurred_on: ws.p.today, summary: "", outcome: "", contact: true });
+  }, [d.open, ws.p.today, item]);
+  const remove = async () => {
+    if (!item || !ws.guard(a)) return;
+    if (await ws.save(supabase.from("activities").delete().eq("id", item.id), t("Activity removed.", "Activité supprimée."))) d.onOpenChange(false);
+  };
   const submit = async () => {
     if (!ws.guard(a) || !v.summary.trim()) return;
+    const fields = { type: v.type, occurred_on: v.occurred_on, summary: v.summary.trim().slice(0, 300), outcome: v.outcome.trim().slice(0, 1000) };
     const ops: PromiseLike<{ error: { message: string } | null }>[] = [
-      supabase.from("activities").insert({ account_id: a.id, type: v.type, occurred_on: v.occurred_on, summary: v.summary.trim().slice(0, 300), outcome: v.outcome.trim().slice(0, 1000), author_id: ws.userId }),
+      item ? supabase.from("activities").update(fields).eq("id", item.id) : supabase.from("activities").insert({ ...fields, account_id: a.id, author_id: ws.userId }),
     ];
     // A call, meeting or review counts as meaningful contact and resets the "no contact" clock.
     if (v.contact && v.type !== "note" && (!a.signals?.last_contact || a.signals.last_contact < v.occurred_on))
       ops.push(supabase.from("signals").upsert({ account_id: a.id, last_contact: v.occurred_on, as_of: ws.p.today }, { onConflict: "account_id" }));
-    const ok = await ws.save(ops, t("Activity logged.", "Activité consignée."));
+    const ok = await ws.save(ops, item ? t("Activity saved.", "Activité enregistrée.") : t("Activity logged.", "Activité consignée."));
     if (ok) d.onOpenChange(false);
   };
   return (
-    <Modal {...d} title={t("Log activity", "Consigner une activité")} description={a.name}
-      footer={<><Button variant="outline" onClick={() => d.onOpenChange(false)}>{t("Cancel", "Annuler")}</Button><Button onClick={submit} disabled={!v.summary.trim()}>{t("Save activity", "Enregistrer l'activité")}</Button></>}>
+    <Modal {...d} title={item ? t("Edit activity", "Modifier l'activité") : t("Log activity", "Consigner une activité")} description={a.name}
+      footer={<>{item ? <Button variant="outline" onClick={remove}><Trash2 className="h-4 w-4" aria-hidden="true" />{t("Remove", "Supprimer")}</Button> : null}<Button variant="outline" onClick={() => d.onOpenChange(false)}>{t("Cancel", "Annuler")}</Button><Button onClick={submit} disabled={!v.summary.trim()}>{t("Save activity", "Enregistrer l'activité")}</Button></>}>
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t("Type", "Type")}><Select value={v.type} onChange={(e) => setV((p) => ({ ...p, type: e.target.value }))}>{ACTIVITY_TYPES.map((x) => <option key={x} value={x}>{labels.activity(t, x)}</option>)}</Select></Field>
@@ -411,20 +435,26 @@ function ActivityDialog({ account: a, ...d }: DP) {
   );
 }
 
-function ContactDialog({ account: a, ...d }: DP) {
+function ContactDialog({ account: a, item, ...d }: DP & { item?: Tables<"contacts"> | null }) {
   const t = useT();
   const ws = useWorkspace();
   const blank = { name: "", role: "", email: "", is_owner: false, is_decision_maker: false };
   const [v, setV] = useState(blank);
-  useEffect(() => { if (d.open) setV(blank); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [d.open]);
+  useEffect(() => {
+    if (d.open) setV(item ? { name: item.name, role: item.role, email: item.email, is_owner: item.is_owner, is_decision_maker: item.is_decision_maker } : blank);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [d.open, item]);
   const emailOk = v.email === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email);
   const submit = async () => {
     if (!ws.guard(a) || !v.name.trim() || !emailOk) return;
-    const ok = await ws.save(supabase.from("contacts").insert({ account_id: a.id, name: v.name.trim().slice(0, 120), role: v.role.trim().slice(0, 120), email: v.email.trim().slice(0, 255), is_owner: v.is_owner, is_decision_maker: v.is_decision_maker }), t("Contact added.", "Contact ajouté."));
+    const fields = { name: v.name.trim().slice(0, 120), role: v.role.trim().slice(0, 120), email: v.email.trim().toLowerCase().slice(0, 255), is_owner: v.is_owner, is_decision_maker: v.is_decision_maker };
+    const ok = item
+      ? await ws.save(supabase.from("contacts").update(fields).eq("id", item.id), t("Contact saved.", "Contact enregistré."))
+      : await ws.save(supabase.from("contacts").insert({ ...fields, account_id: a.id }), t("Contact added.", "Contact ajouté."));
     if (ok) d.onOpenChange(false);
   };
   return (
-    <Modal {...d} title={t("Add contact", "Ajouter un contact")} description={a.name}
+    <Modal {...d} title={item ? t("Edit contact", "Modifier le contact") : t("Add contact", "Ajouter un contact")} description={a.name}
       footer={<><Button variant="outline" onClick={() => d.onOpenChange(false)}>{t("Cancel", "Annuler")}</Button><Button onClick={submit} disabled={!v.name.trim() || !emailOk}>{t("Save contact", "Enregistrer le contact")}</Button></>}>
       <div className="space-y-4">
         <Field label={t("Name", "Nom")}><Input value={v.name} maxLength={120} onChange={(e) => setV((p) => ({ ...p, name: e.target.value }))} /></Field>
