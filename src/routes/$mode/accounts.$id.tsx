@@ -3,11 +3,12 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, ListChecks, Mail, Pencil, Plus, Trash2 } from "lucide-react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AccountDialog, DraftDialog, PlaybookDialog } from "@/components/dialogs";
 import { ChurnedTag, Empty, HealthBadge, Sparkline, Stat, Trend } from "@/components/bits";
 import { Field, Select } from "@/components/fields";
 import { Modal } from "@/components/Modal";
+import { Timeline } from "@/components/Timeline";
 import { ValueTab } from "@/components/ValueTab";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -19,7 +20,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { ACTIVITY_TYPES, PRODUCTS } from "@/lib/constants";
 import { accountDetailQuery } from "@/lib/data";
 import type { AccountView, SignalPoint } from "@/lib/derive";
-import { daysBetween } from "@/lib/health";
+import { componentLoss, daysBetween, pathToGreen } from "@/lib/health";
 import { alertText, driverLine, labels, useFormat, useT } from "@/lib/i18n";
 import { refreshScores } from "@/lib/scores.functions";
 import { suggestStage } from "@/lib/stage";
@@ -137,6 +138,11 @@ function AccountPage() {
                   <LineChart data={history} margin={{ top: 5, right: 8, bottom: 0, left: -20 }}>
                     <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                     <XAxis dataKey="day" tickFormatter={(d: string) => f.date(d).replace(/ \d{4}$/, "")} minTickGap={40} tick={{ fontSize: 11 }} />
+                    <ReferenceArea y1={70} y2={100} fill="var(--band-green)" fillOpacity={0.07} ifOverflow="hidden" />
+                    <ReferenceArea y1={40} y2={70} fill="var(--band-amber)" fillOpacity={0.07} ifOverflow="hidden" />
+                    <ReferenceArea y1={0} y2={40} fill="var(--band-red)" fillOpacity={0.07} ifOverflow="hidden" />
+                    <ReferenceLine y={70} stroke="var(--band-green)" strokeDasharray="4 4" strokeOpacity={0.6} />
+                    <ReferenceLine y={40} stroke="var(--band-red)" strokeDasharray="4 4" strokeOpacity={0.6} />
                     <YAxis domain={[0, 100]} ticks={[0, 40, 70, 100]} tick={{ fontSize: 11 }} />
                     <Tooltip labelFormatter={(d) => f.date(String(d))} formatter={(v) => [String(v), t("Score", "Score")]} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--popover-foreground)" }} />
                     <Line type="monotone" dataKey="score" stroke="var(--pulse)" strokeWidth={2} dot={false} isAnimationActive={false} />
@@ -149,13 +155,7 @@ function AccountPage() {
           </div>
           <div className="rounded-lg border bg-card p-4">
             <h2 className="mb-2 text-sm font-semibold">{t("Why this score", "Pourquoi ce score")}</h2>
-            {a.health.drivers.length === 0 ? (
-              <p className="text-sm text-muted-foreground">{t("No negative signals. Everything looks steady.", "Aucun signal négatif. Tout est stable.")}</p>
-            ) : (
-              <ul className="space-y-1.5 text-sm tabular-nums">
-                {a.health.drivers.map((d) => <li key={d.key}>{driverLine(t, d)}</li>)}
-              </ul>
-            )}
+            <ScoreExplainer account={a} />
             {openAlerts.length ? (
               <div className="mt-3 border-t pt-3">
                 <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("Open alerts", "Alertes ouvertes")}</h3>
@@ -171,7 +171,7 @@ function AccountPage() {
           <TabsTrigger value="signals">{t("Signals", "Signaux")}</TabsTrigger>
           <TabsTrigger value="products">{t("Products", "Produits")}</TabsTrigger>
           <TabsTrigger value="value">{t("Value", "Valeur")}</TabsTrigger>
-          <TabsTrigger value="activity">{t("Activity", "Activité")}</TabsTrigger>
+          <TabsTrigger value="activity">{t("Timeline", "Chronologie")}</TabsTrigger>
           <TabsTrigger value="contacts">{t("Contacts", "Contacts")}</TabsTrigger>
           <TabsTrigger value="playbooks">{t("Playbooks", "Playbooks")}</TabsTrigger>
           <TabsTrigger value="notes">{t("Notes", "Notes")}</TabsTrigger>
@@ -243,21 +243,7 @@ function AccountPage() {
 
         <TabsContent value="activity" className="space-y-3">
           <div className="flex justify-end"><Button variant="outline" onClick={() => { setEditActivity(null); open("activity"); }}><Plus className="h-4 w-4" aria-hidden="true" />{t("Log activity", "Consigner une activité")}</Button></div>
-          {(detail.data?.activities ?? []).length === 0 ? <Empty>{detail.isLoading ? t("Loading…", "Chargement…") : t("No activity logged yet.", "Aucune activité consignée.")}</Empty> : (
-            <ol className="space-y-2">
-              {(detail.data?.activities ?? []).map((ac) => (
-                <li key={ac.id} className="rounded-lg border bg-card p-3 text-sm">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium">{labels.activity(t, ac.type)} · {ac.summary}</span>
-                    <span className="flex items-center gap-1 text-xs tabular-nums text-muted-foreground">{f.date(ac.occurred_on)}
-                      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={t("Edit activity", "Modifier l'activité")} onClick={() => { setEditActivity(ac); open("activity"); }}><Pencil className="h-4 w-4" aria-hidden="true" /></Button>
-                    </span>
-                  </div>
-                  {ac.outcome ? <p className="mt-1 text-muted-foreground">{t("Outcome:", "Résultat :")} {ac.outcome}</p> : null}
-                </li>
-              ))}
-            </ol>
-          )}
+          <Timeline account={a} activities={detail.data?.activities ?? []} scores={history} loading={detail.isLoading} onEditActivity={(ac) => { setEditActivity(ac); open("activity"); }} />
         </TabsContent>
 
         <TabsContent value="contacts" className="space-y-3">
@@ -533,6 +519,67 @@ function SignalHistoryChart({ points }: { points: SignalPoint[] }) {
       ) : (
         <p className="text-sm text-muted-foreground">{t("History builds up each time signals are updated or imported.", "L'historique se construit à chaque mise à jour ou import des signaux.")}</p>
       )}
+    </div>
+  );
+}
+
+function ScoreExplainer({ account: a }: { account: AccountView }) {
+  const t = useT();
+  const { p } = useWorkspace();
+  const [whatIf, setWhatIf] = useState(false);
+  if (!a.health) return null;
+  const names: Record<string, string> = {
+    tpv: t("TPV trend", "Tendance du TPV"), adoption: t("Product adoption", "Adoption des produits"), support: t("Support and complaints", "Support et réclamations"),
+    engagement: t("Engagement", "Engagement"), billing: t("Billing and chargebacks", "Facturation et rétrofacturations"),
+  };
+  const parts = componentLoss(a.health.drivers, p.weights);
+  const steps = whatIf && a.healthInput ? pathToGreen(a.healthInput, p.weights) : [];
+  return (
+    <div className="space-y-3">
+      <ul className="space-y-2" aria-label={t("Score by component", "Score par composante")}>
+        {parts.map((c) => {
+          const kept = Math.max(0, c.weight - c.lost);
+          const ds = a.health?.drivers.filter((d) => d.component === c.component) ?? [];
+          return (
+            <li key={c.component} className="text-sm">
+              <div className="flex justify-between gap-2">
+                <span>{names[c.component]}</span>
+                <span className="tabular-nums text-muted-foreground">{Math.round(kept)} / {Math.round(c.weight)}</span>
+              </div>
+              <div className="mt-1 flex h-2 overflow-hidden rounded-full bg-muted" role="img" aria-label={t(`${Math.round(c.lost)} of ${Math.round(c.weight)} points lost`, `${Math.round(c.lost)} points perdus sur ${Math.round(c.weight)}`)}>
+                <div className="h-full bg-pulse" style={{ width: `${c.weight ? (kept / c.weight) * 100 : 0}%` }} />
+                <div className="h-full bg-band-red/60" style={{ width: `${c.weight ? (c.lost / c.weight) * 100 : 0}%` }} />
+              </div>
+              {ds.length ? <ul className="mt-1 space-y-0.5 text-xs tabular-nums text-muted-foreground">{ds.map((d) => <li key={d.key}>{driverLine(t, d)}</li>)}</ul> : null}
+            </li>
+          );
+        })}
+      </ul>
+      {a.health.band !== "green" && a.healthInput ? (
+        <div className="border-t pt-3">
+          {!whatIf ? (
+            <Button size="sm" variant="outline" onClick={() => setWhatIf(true)}>{t("What would make this green?", "Que faudrait-il pour passer au vert ?")}</Button>
+          ) : (
+            <>
+              <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("Path to green (70+)", "Chemin vers le vert (70+)")}</h3>
+              {steps.length ? (
+                <ol className="space-y-1 text-sm tabular-nums">
+                  {steps.map((st, i) => {
+                    const d = a.health?.drivers.find((x) => x.key === st.key);
+                    return (
+                      <li key={st.key} className="flex justify-between gap-2">
+                        <span>{i + 1}. {t("Fix", "Corriger")}: {d ? driverLine(t, d).replace(/^[−-]\d+:\s*/, "") : st.key}</span>
+                        <span className="shrink-0 font-medium">→ {st.score}</span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              ) : <p className="text-sm text-muted-foreground">{t("No single signal change gets this account to green.", "Aucun changement de signal ne fait passer ce compte au vert.")}</p>}
+              <p className="mt-1 text-xs text-muted-foreground">{t("Each step recalculates the full score with that signal back to normal; the biggest gain comes first.", "Chaque étape recalcule le score avec ce signal revenu à la normale ; le plus grand gain d'abord.")}</p>
+            </>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }

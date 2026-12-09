@@ -13,6 +13,7 @@ import {
   type Expansion,
   type ExpansionRules,
   type Health,
+  type HealthInput,
   type Weights,
 } from "./health";
 
@@ -58,6 +59,7 @@ export type AccountView = Account & {
   trend: number | null;
   signals: Signals | null;
   health: Health | null; // null once churned
+  healthInput: HealthInput | null;
   scoreBefore: number | null;
   alerts: AlertView[];
   expansions: Expansion[];
@@ -107,19 +109,17 @@ export function derive(raw: Raw, today: string): Portfolio {
     const sig = signals.get(a.id) ?? null;
     const churned = a.stage === "Churned";
     const renewalInDays = a.renewal_date ? daysBetween(today, a.renewal_date) : null;
-    const health = churned
+    const healthInput: HealthInput | null = churned
       ? null
-      : computeHealth(
-          {
-            trendPct: trend,
-            productsHeld: prods.length,
-            productsActive: prods.filter((p) => p.active_30d).length,
-            productsAvailable: PRODUCTS.length,
-            signals: sig,
-            today,
-          },
-          weights,
-        );
+      : {
+          trendPct: trend,
+          productsHeld: prods.length,
+          productsActive: prods.filter((p) => p.active_30d).length,
+          productsAvailable: PRODUCTS.length,
+          signals: sig,
+          today,
+        };
+    const health = healthInput ? computeHealth(healthInput, weights) : null;
     const scoreBefore = before.get(a.id) ?? null;
     const accStates = states.get(a.id) ?? [];
     const alerts: AlertView[] = health
@@ -163,6 +163,7 @@ export function derive(raw: Raw, today: string): Portfolio {
       trend,
       signals: sig,
       health,
+      healthInput,
       scoreBefore,
       alerts,
       expansions,

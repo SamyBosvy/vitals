@@ -74,12 +74,12 @@ export type HealthInput = {
 };
 export type Health = { score: number; band: Band; drivers: Driver[] };
 
-export function computeHealth(input: HealthInput, weights: Weights = DEFAULT_WEIGHTS): Health {
+export function computeHealth(input: HealthInput, weights: Weights = DEFAULT_WEIGHTS, skip: ReadonlySet<DriverKey> = new Set()): Health {
   const total =
     weights.tpv + weights.adoption + weights.support + weights.engagement + weights.billing || 1;
   const raw: { key: DriverKey; component: keyof Weights; penalty: number; value: number }[] = [];
   const add = (component: keyof Weights, key: DriverKey, penalty: number, value: number) => {
-    if (penalty > 0) raw.push({ key, component, penalty, value });
+    if (penalty > 0 && !skip.has(key)) raw.push({ key, component, penalty, value });
   };
 
   if (input.trendPct !== null && input.trendPct < 0) {
@@ -131,6 +131,38 @@ export function computeHealth(input: HealthInput, weights: Weights = DEFAULT_WEI
   const score = Math.max(0, Math.min(100, Math.round(100 - lost)));
   drivers.sort((a, b) => a.points - b.points);
   return { score, band: bandOf(score), drivers: drivers.filter((d) => Math.round(d.points) !== 0) };
+}
+
+/** Points lost per component against its weight, for the score explainer. */
+export function componentLoss(drivers: Driver[], weights: Weights): { component: keyof Weights; weight: number; lost: number }[] {
+  const total = weights.tpv + weights.adoption + weights.support + weights.engagement + weights.billing || 1;
+  return (Object.keys(weights) as (keyof Weights)[]).map((component) => ({
+    component,
+    weight: (weights[component] / total) * 100,
+    lost: -drivers.filter((d) => d.component === component).reduce((s, d) => s + d.points, 0),
+  }));
+}
+
+/**
+ * What-if: fix one driver at a time, always the one that adds the most points, until the account is green.
+ * Recomputes the full score each step, so component caps are respected.
+ */
+export function pathToGreen(input: HealthInput, weights: Weights = DEFAULT_WEIGHTS): { key: DriverKey; score: number }[] {
+  const fixed = new Set<DriverKey>();
+  const steps: { key: DriverKey; score: number }[] = [];
+  let cur = computeHealth(input, weights);
+  while (cur.band !== "green" && cur.drivers.length) {
+    let best: { key: DriverKey; score: number } | null = null;
+    for (const d of cur.drivers) {
+      const next = computeHealth(input, weights, new Set([...fixed, d.key])).score;
+      if (!best || next > best.score) best = { key: d.key, score: next };
+    }
+    if (!best) break;
+    fixed.add(best.key);
+    steps.push(best);
+    cur = computeHealth(input, weights, fixed);
+  }
+  return steps;
 }
 
 export type AlertType =

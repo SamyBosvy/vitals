@@ -112,3 +112,31 @@ describe("owner rule", () => {
     expect(inviteRole("viewer")).toBe("viewer");
   });
 });
+
+import { componentLoss, pathToGreen } from "@/lib/health";
+describe("score explainer", () => {
+  const input = {
+    trendPct: -30,
+    productsHeld: 1,
+    productsActive: 1,
+    productsAvailable: 3,
+    signals: { last_login: "2026-12-01", tickets_opened: 1, tickets_escalated: 0, complaints: 2, csat: 4, billing_status: "Overdue", chargeback_rate: 0.2, last_contact: "2026-12-01", main_contact_left: false },
+    today: "2026-12-09",
+  };
+  it("component losses add up to the points lost", () => {
+    const h = computeHealth(input);
+    const loss = componentLoss(h.drivers, DEFAULT_WEIGHTS);
+    expect(Math.round(100 - loss.reduce((s, c) => s + c.lost, 0))).toBe(h.score);
+    for (const c of loss) expect(c.lost).toBeLessThanOrEqual(c.weight + 1e-9);
+  });
+  it("the path to green fixes the biggest driver first and ends green", () => {
+    const steps = pathToGreen(input);
+    expect(steps.length).toBeGreaterThan(0);
+    expect(steps[0]?.key).toBe("tpv_down");
+    expect(steps.at(-1)?.score ?? 0).toBeGreaterThanOrEqual(70);
+    for (let i = 1; i < steps.length; i++) expect(steps[i]!.score).toBeGreaterThanOrEqual(steps[i - 1]!.score);
+  });
+  it("green accounts need no steps", () => {
+    expect(pathToGreen({ ...input, trendPct: 5, productsHeld: 3, productsActive: 3, signals: { ...input.signals, complaints: 0, billing_status: "Paid" } })).toEqual([]);
+  });
+});
