@@ -4,7 +4,7 @@
 export const LOAD = {
   perAccount: 1,
   amber: 1,
-  red: 2,
+  red: 3,
   renewalIn90Days: 1,
 } as const;
 
