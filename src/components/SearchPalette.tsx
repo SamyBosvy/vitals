@@ -11,6 +11,7 @@ const PAGES = [
   { to: "/$mode/today", en: "Today", fr: "Aujourd'hui" },
   { to: "/$mode/accounts", en: "Accounts", fr: "Comptes" },
   { to: "/$mode/expansion", en: "Expansion", fr: "Expansion" },
+  { to: "/$mode/winback", en: "Win-back", fr: "Reconquête" },
   { to: "/$mode/renewals", en: "Renewals", fr: "Renouvellements" },
   { to: "/$mode/playbooks", en: "Playbooks", fr: "Playbooks" },
   { to: "/$mode/dashboards", en: "Dashboards", fr: "Tableaux de bord" },

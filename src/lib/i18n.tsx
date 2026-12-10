@@ -129,6 +129,7 @@ const SITUATION = {
   at_risk: L("At-risk rescue", "Compte à risque"),
   renewal: L("Renewal", "Renouvellement"),
   expansion: L("Expansion", "Expansion"),
+  win_back: L("Win-back", "Reconquête"),
 };
 const ROLE = {
   owner: L("CS Lead (owner)", "Responsable CS (propriétaire)"),

@@ -286,6 +286,7 @@ function Dashboards() {
         </Card>
 
         <Card title={t("Churn reasons", "Raisons de perte")} note={t("All recorded churned renewals", "Toutes les pertes enregistrées")}>
+          <Link to="/$mode/winback" params={{ mode }} className="-mt-1 mb-2 inline-flex min-h-8 items-center text-sm font-medium underline-offset-4 hover:underline">{t("Open the win-back list →", "Ouvrir la liste de reconquête →")}</Link>
           {d.churn.length === 0 ? <p className="text-sm text-muted-foreground">{t("No churn recorded.", "Aucune perte enregistrée.")}</p> : (<>
             <div style={{ height: Math.max(120, d.churn.length * 36) }}>
               <ResponsiveContainer width="100%" height="100%">

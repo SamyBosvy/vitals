@@ -12,7 +12,7 @@ Rules:
 - Under 150 words. Warm, professional, calm. Plain text only. First line is "Subject: ...", then a blank line, then the email body.
 - Use only the facts in the JSON. Never invent numbers, discounts, prices, dates or promises.
 - If something you need is missing (for example a name or a meeting time), write a placeholder in [brackets].
-- Match the situation: check_in, at_risk (offer help, no blame), renewal, or expansion (suggest the named next step using the account's own figures).
+- Match the situation: check_in, at_risk (offer help, no blame), renewal, expansion (suggest the named next step using the account's own figures), or win_back (a former merchant: thank them, acknowledge the reason they left in "win_back" without arguing, use "reason_for_outreach" for what may have changed, ask for a short call; no discounts, offers or claims that something changed unless the facts say so).
 - For renewal and expansion you may cite "value_review_last_12_months" (payments processed, growth, goals met, products added). Cite only what is there.
 - Sign with the sender name if present, otherwise [Your name].`;
 
@@ -78,6 +78,10 @@ export const draftOutreach = createServerFn({ method: "POST" })
       open_support_tickets_30d: sig.data?.tickets_opened ?? null,
       complaints_30d: sig.data?.complaints ?? null,
       billing_status: sig.data?.billing_status ?? null,
+      win_back:
+        data.situation === "win_back"
+          ? { churned_on: a.churned_on, churn_reason: a.churn_reason, annual_revenue_before_leaving_eur: Number(a.annual_revenue) }
+          : null,
       value_review_last_12_months:
         data.situation === "renewal" || data.situation === "expansion"
           ? {

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Activity, BarChart3, Building2, CalendarClock, ListChecks, Menu, Settings, TrendingUp } from "lucide-react";
+import { Activity, BarChart3, Building2, CalendarClock, ListChecks, Menu, Settings, TrendingUp, Undo2 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
@@ -12,6 +12,7 @@ const NAV = [
   { to: "/$mode/today", icon: Activity, en: "Today", fr: "Aujourd'hui" },
   { to: "/$mode/accounts", icon: Building2, en: "Accounts", fr: "Comptes" },
   { to: "/$mode/expansion", icon: TrendingUp, en: "Expansion", fr: "Expansion" },
+  { to: "/$mode/winback", icon: Undo2, en: "Win-back", fr: "Reconquête" },
   { to: "/$mode/renewals", icon: CalendarClock, en: "Renewals", fr: "Renouv." },
   { to: "/$mode/playbooks", icon: ListChecks, en: "Playbooks", fr: "Playbooks" },
   { to: "/$mode/dashboards", icon: BarChart3, en: "Dashboards", fr: "Tableaux" },
@@ -20,7 +21,7 @@ const PHONE_NAV = NAV.filter((n) => ["Today", "Accounts", "Renewals", "Expansion
   (a, b) => ["Today", "Accounts", "Renewals", "Expansion"].indexOf(a.en) - ["Today", "Accounts", "Renewals", "Expansion"].indexOf(b.en),
 );
 const MORE_NAV = [
-  ...NAV.filter((n) => n.en === "Playbooks" || n.en === "Dashboards").map((n) => ({ ...n, fr: n.fr === "Tableaux" ? "Tableaux de bord" : n.fr })),
+  ...NAV.filter((n) => n.en === "Win-back" || n.en === "Playbooks" || n.en === "Dashboards").map((n) => ({ ...n, fr: n.fr === "Tableaux" ? "Tableaux de bord" : n.fr })),
   { to: "/$mode/settings", icon: Settings, en: "Settings", fr: "Réglages" },
 ] as const;
 

@@ -30,5 +30,5 @@ export const CHURN_REASONS = [
 ] as const;
 export const OUTCOMES = ["Renewed", "Downgraded", "Expanded", "Churned"] as const;
 export const ACTIVITY_TYPES = ["note", "call", "meeting", "qbr", "email"] as const;
-export const SITUATIONS = ["check_in", "at_risk", "renewal", "expansion"] as const;
+export const SITUATIONS = ["check_in", "at_risk", "renewal", "expansion", "win_back"] as const;
 export type Situation = (typeof SITUATIONS)[number];

@@ -136,6 +136,10 @@ function sampleDraft(a: AccountView, situation: Situation, lang: "FR" | "EN", f:
       `Subject: An idea for ${a.name}\n\nHello [First name],\n\nYour volume reached ${tpv} last month. Given how ${a.name} is growing, ${nextName} could be a useful next step.\n\nI can show you how it works in 15 minutes. Would [time] suit you?\n\nBest regards,\n[Your name]`,
       `Objet : Une idée pour ${a.name}\n\nBonjour [Prénom],\n\nVotre volume a atteint ${tpv} le mois dernier. Au vu de la croissance de ${a.name}, ${nextName} pourrait être une prochaine étape utile.\n\nJe peux vous montrer son fonctionnement en 15 minutes. Seriez-vous disponible [créneau] ?\n\nBien cordialement,\n[Votre nom]`,
     ],
+    win_back: [
+      `Subject: Checking in from [company]\n\nHello [First name],\n\nIt has been a while since ${a.name} moved on from us${a.churn_reason ? `, and I know ${a.churn_reason === "Price" ? "cost was the deciding factor" : a.churn_reason === "Missing feature" ? "we were missing something you needed" : a.churn_reason === "Support experience" ? "our support let you down" : a.churn_reason === "Poor adoption" ? "the setup never really worked for you" : a.churn_reason === "Moved to competitor" ? "you chose another provider" : "the timing wasn't right"}` : ""}. Thank you for the time you were with us.\n\nI'd value 15 minutes to hear how payments are going now and share [what has changed]. No pressure either way. Would [time] work?\n\nBest regards,\n[Your name]`,
+      `Objet : Des nouvelles de [entreprise]\n\nBonjour [Prénom],\n\nCela fait un moment que ${a.name} nous a quittés${a.churn_reason ? `, et je sais que ${a.churn_reason === "Price" ? "le coût a été décisif" : a.churn_reason === "Missing feature" ? "il vous manquait une fonctionnalité" : a.churn_reason === "Support experience" ? "notre support ne vous a pas donné satisfaction" : a.churn_reason === "Poor adoption" ? "la mise en place n'a jamais vraiment fonctionné pour vous" : a.churn_reason === "Moved to competitor" ? "vous avez choisi un autre prestataire" : "le moment n'était pas le bon"}` : ""}. Merci pour le temps passé avec nous.\n\nJ'aimerais 15 minutes pour savoir où en sont vos paiements et vous présenter [ce qui a changé]. Sans engagement. Seriez-vous disponible [créneau] ?\n\nBien cordialement,\n[Votre nom]`,
+    ],
   };
   return lines[situation][fr ? 1 : 0];
 }
@@ -151,7 +155,7 @@ export function DraftDialog({ account, situation, reason, ...d }: DialogProps & 
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!d.open || !account) return;
-    setSit(situation ?? "check_in");
+    setSit(situation ?? (account.stage === "Churned" ? "win_back" : "check_in"));
     setLang(account.language === "FR" ? "FR" : "EN");
     setText("");
   }, [d.open, account, situation]);
@@ -212,7 +216,7 @@ export function DraftDialog({ account, situation, reason, ...d }: DialogProps & 
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t("Situation", "Situation")}>
             <Select value={sit} onChange={(e) => setSit(e.target.value as Situation)}>
-              {SITUATIONS.map((s) => <option key={s} value={s}>{labels.situation(t, s)}</option>)}
+              {SITUATIONS.filter((s) => (account.stage === "Churned") === (s === "win_back")).map((s) => <option key={s} value={s}>{labels.situation(t, s)}</option>)}
             </Select>
           </Field>
           <Field label={t("Email language", "Langue de l'e-mail")} hint={t("Defaults to the merchant's preferred language.", "Par défaut, la langue préférée du marchand.")}>
