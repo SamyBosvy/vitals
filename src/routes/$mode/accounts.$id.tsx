@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, ListChecks, Mail, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ListChecks, Mail, Pencil, PhoneCall, Plus, Trash2 } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AccountDialog, DraftDialog, PlaybookDialog } from "@/components/dialogs";
 import { ChurnedTag, Empty, HealthBadge, Sparkline, Stat, Trend } from "@/components/bits";
@@ -100,6 +100,7 @@ function AccountPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline"><Link to="/$mode/prep/$id" params={{ mode, id: a.id }}><PhoneCall className="h-4 w-4" aria-hidden="true" />{t("Call prep", "Préparer l'appel")}</Link></Button>
           <Button onClick={() => open("playbook")}><ListChecks className="h-4 w-4" aria-hidden="true" />{t("Start playbook", "Lancer un playbook")}</Button>
           <Button variant="outline" onClick={() => open("draft")}><Mail className="h-4 w-4" aria-hidden="true" />{t("Draft email", "Rédiger un e-mail")}</Button>
           <Button variant="outline" onClick={() => open("edit")}><Pencil className="h-4 w-4" aria-hidden="true" />{t("Edit", "Modifier")}</Button>

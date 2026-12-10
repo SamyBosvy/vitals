@@ -48,3 +48,5 @@ use the editor.
 - The account Timeline (`src/lib/timeline.ts`) is assembled from existing rows (activities, alert states, playbook runs, outcomes, products, goals, score history); it adds no table. A score drop entry is one per episode of a 10+ point fall over 14 days.
 - "What would make this green?" uses `pathToGreen` in `health.ts`, which recomputes the full score with drivers skipped, so component caps stay exact. Never add up driver points to predict a score.
 - Renewal forecast (`src/lib/forecast.ts`): commit = green, at risk = amber + red, expected = revenue × `RENEW_CHANCE` by band, upside = the first expansion estimate. The chances are shown in a tooltip; change them only there.
+- Call prep (`/$mode/prep/$id`) is the phone-first screen before a merchant call; its talking points come from `talkingPoints` in `src/lib/prep.ts` (money and relationship risks first, max 3).
+- Ctrl/Cmd+K opens `SearchPalette` (accounts, contacts, pages). Contacts are fetched only when the palette opens.

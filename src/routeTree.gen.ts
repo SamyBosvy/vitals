@@ -23,6 +23,7 @@ import { Route as ModeSettingsRouteImport } from './routes/$mode/settings'
 import { Route as ModeTodayRouteImport } from './routes/$mode/today'
 import { Route as ModeAccountsIndexRouteImport } from './routes/$mode/accounts.index'
 import { Route as ModeAccountsIdRouteImport } from './routes/$mode/accounts.$id'
+import { Route as ModePrepIdRouteImport } from './routes/$mode/prep.$id'
 import { Route as ApiPublicJobsDailyScoresRouteImport } from './routes/api/public/jobs/daily-scores'
 
 const IndexRoute = IndexRouteImport.update({
@@ -95,6 +96,11 @@ const ModeAccountsIdRoute = ModeAccountsIdRouteImport.update({
   path: '/accounts/$id',
   getParentRoute: () => ModeRouteRoute,
 } as any)
+const ModePrepIdRoute = ModePrepIdRouteImport.update({
+  id: '/prep/$id',
+  path: '/prep/$id',
+  getParentRoute: () => ModeRouteRoute,
+} as any)
 const ApiPublicJobsDailyScoresRoute =
   ApiPublicJobsDailyScoresRouteImport.update({
     id: '/api/public/jobs/daily-scores',
@@ -116,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/$mode/today': typeof ModeTodayRoute
   '/$mode/': typeof ModeIndexRoute
   '/$mode/accounts/$id': typeof ModeAccountsIdRoute
+  '/$mode/prep/$id': typeof ModePrepIdRoute
   '/$mode/accounts/': typeof ModeAccountsIndexRoute
   '/api/public/jobs/daily-scores': typeof ApiPublicJobsDailyScoresRoute
 }
@@ -132,6 +139,7 @@ export interface FileRoutesByTo {
   '/$mode/today': typeof ModeTodayRoute
   '/$mode': typeof ModeIndexRoute
   '/$mode/accounts/$id': typeof ModeAccountsIdRoute
+  '/$mode/prep/$id': typeof ModePrepIdRoute
   '/$mode/accounts': typeof ModeAccountsIndexRoute
   '/api/public/jobs/daily-scores': typeof ApiPublicJobsDailyScoresRoute
 }
@@ -150,6 +158,7 @@ export interface FileRoutesById {
   '/$mode/today': typeof ModeTodayRoute
   '/$mode/': typeof ModeIndexRoute
   '/$mode/accounts/$id': typeof ModeAccountsIdRoute
+  '/$mode/prep/$id': typeof ModePrepIdRoute
   '/$mode/accounts/': typeof ModeAccountsIndexRoute
   '/api/public/jobs/daily-scores': typeof ApiPublicJobsDailyScoresRoute
 }
@@ -169,6 +178,7 @@ export interface FileRouteTypes {
     | '/$mode/today'
     | '/$mode/'
     | '/$mode/accounts/$id'
+    | '/$mode/prep/$id'
     | '/$mode/accounts/'
     | '/api/public/jobs/daily-scores'
   fileRoutesByTo: FileRoutesByTo
@@ -185,6 +195,7 @@ export interface FileRouteTypes {
     | '/$mode/today'
     | '/$mode'
     | '/$mode/accounts/$id'
+    | '/$mode/prep/$id'
     | '/$mode/accounts'
     | '/api/public/jobs/daily-scores'
   id:
@@ -202,6 +213,7 @@ export interface FileRouteTypes {
     | '/$mode/today'
     | '/$mode/'
     | '/$mode/accounts/$id'
+    | '/$mode/prep/$id'
     | '/$mode/accounts/'
     | '/api/public/jobs/daily-scores'
   fileRoutesById: FileRoutesById
@@ -314,6 +326,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ModeAccountsIdRouteImport
       parentRoute: typeof ModeRouteRoute
     }
+    '/$mode/prep/$id': {
+      id: '/$mode/prep/$id'
+      path: '/prep/$id'
+      fullPath: '/$mode/prep/$id'
+      preLoaderRoute: typeof ModePrepIdRouteImport
+      parentRoute: typeof ModeRouteRoute
+    }
     '/api/public/jobs/daily-scores': {
       id: '/api/public/jobs/daily-scores'
       path: '/api/public/jobs/daily-scores'
@@ -334,6 +353,7 @@ interface ModeRouteRouteChildren {
   ModeTodayRoute: typeof ModeTodayRoute
   ModeIndexRoute: typeof ModeIndexRoute
   ModeAccountsIdRoute: typeof ModeAccountsIdRoute
+  ModePrepIdRoute: typeof ModePrepIdRoute
   ModeAccountsIndexRoute: typeof ModeAccountsIndexRoute
 }
 
@@ -347,6 +367,7 @@ const ModeRouteRouteChildren: ModeRouteRouteChildren = {
   ModeTodayRoute: ModeTodayRoute,
   ModeIndexRoute: ModeIndexRoute,
   ModeAccountsIdRoute: ModeAccountsIdRoute,
+  ModePrepIdRoute: ModePrepIdRoute,
   ModeAccountsIndexRoute: ModeAccountsIndexRoute,
 }
 

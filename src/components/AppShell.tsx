@@ -6,6 +6,7 @@ import { useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
 import { Logo } from "./bits";
 import { TourCard, startTour } from "./Tour";
+import { SearchButton, SearchPalette, useSearchShortcut } from "./SearchPalette";
 
 const NAV = [
   { to: "/$mode/today", icon: Activity, en: "Today", fr: "Aujourd'hui" },
@@ -27,6 +28,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const t = useT();
   const { mode, isDemo, p } = useWorkspace();
   const [more, setMore] = useState(false);
+  const [search, setSearch] = useState(false);
+  useSearchShortcut(setSearch);
   const openAlerts = p.active.reduce((n, a) => n + a.alerts.filter((x) => x.state === "open").length, 0);
 
   return (
@@ -50,6 +53,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link to="/$mode/today" params={{ mode }} className="px-2 py-3 text-lg">
             <Logo />
           </Link>
+          <SearchButton onClick={() => setSearch(true)} />
           <nav className="mt-2 flex flex-1 flex-col gap-1" aria-label={t("Main", "Principal")}>
             {NAV.map((n) => (
               <Link
@@ -82,11 +86,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link to="/$mode/today" params={{ mode }}>
               <Logo />
             </Link>
-            <Link to="/$mode/settings" params={{ mode }} aria-label={t("Settings", "Réglages")} className="tap flex h-12 w-12 items-center justify-center rounded-md hover:bg-accent">
-              <Settings className="h-5 w-5" aria-hidden="true" />
-            </Link>
+            <div className="flex">
+              <SearchButton compact onClick={() => setSearch(true)} />
+              <Link to="/$mode/settings" params={{ mode }} aria-label={t("Settings", "Réglages")} className="tap flex h-12 w-12 items-center justify-center rounded-md hover:bg-accent">
+                <Settings className="h-5 w-5" aria-hidden="true" />
+              </Link>
+            </div>
           </header>
           <TourCard />
+          <SearchPalette open={search} onOpenChange={setSearch} />
           <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-28 pt-5 md:px-8 md:pb-10">{children}</main>
         </div>
       </div>
