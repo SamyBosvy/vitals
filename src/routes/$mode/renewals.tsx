@@ -9,6 +9,31 @@ import type { AccountView } from "@/lib/derive";
 import type { Band } from "@/lib/health";
 import { labels, useFormat, useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
+import { RENEW_CHANCE, forecast, type ForecastLine } from "@/lib/forecast";
+import { daysBetween } from "@/lib/health";
+import { reviewPrepared } from "@/lib/value";
+import { Select } from "@/components/fields";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Info } from "lucide-react";
+
+const lineOf = (a: AccountView): ForecastLine => ({ revenue: a.annual_revenue, band: a.health?.band ?? null, upside: a.expansions[0]?.estimate ?? 0 });
+
+function ForecastStat({ label, value, info, tone }: { label: string; value: string; info?: string; tone?: "risk" }) {
+  return (
+    <div className="rounded-lg border bg-card p-4">
+      <div className="flex items-start justify-between gap-1">
+        <div className="text-xs font-medium text-muted-foreground">{label}</div>
+        {info ? (
+          <Tooltip>
+            <TooltipTrigger asChild><button type="button" aria-label={label} className="-m-2 flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-accent"><Info className="h-4 w-4" aria-hidden="true" /></button></TooltipTrigger>
+            <TooltipContent className="max-w-xs">{info}</TooltipContent>
+          </Tooltip>
+        ) : null}
+      </div>
+      <div className={`mt-1 text-2xl font-semibold tabular-nums ${tone === "risk" ? "text-band-red-fg" : ""}`}>{value}</div>
+    </div>
+  );
+}
 
 export const Route = createFileRoute("/$mode/renewals")({
   head: () => ({ meta: [{ title: "Renewals — Vitals" }, { name: "robots", content: "noindex, nofollow" }] }),
@@ -24,18 +49,30 @@ function Renewals() {
   const ws = useWorkspace();
   const { mode, p } = ws;
   const [target, setTarget] = useState<AccountView | null>(null);
+  const [owner, setOwner] = useState("all");
 
   const columns = useMemo(() => {
     const map = new Map<string, AccountView[]>();
     for (const a of p.active) {
+      if (owner !== "all" && a.owner_id !== owner) continue;
       if (!a.renewal_date || a.renewalInDays === null || a.renewalInDays > 366) continue;
       const key = a.renewalInDays < 0 ? "overdue" : quarterOf(a.renewal_date);
       map.set(key, [...(map.get(key) ?? []), a]);
     }
     return [...map.entries()]
       .sort(([x], [y]) => (x === "overdue" ? -1 : y === "overdue" ? 1 : x.localeCompare(y)))
-      .map(([key, list]) => ({ key, list: list.sort((x, y) => (x.renewal_date ?? "").localeCompare(y.renewal_date ?? "")) }));
-  }, [p.active]);
+      .map(([key, list]) => ({
+        key,
+        list: list.sort((x, y) => (x.renewal_date ?? "").localeCompare(y.renewal_date ?? "")),
+        fc: forecast(list.map(lineOf)),
+      }));
+  }, [p.active, owner]);
+  const total = useMemo(() => forecast(columns.flatMap((c) => c.list).map(lineOf)), [columns]);
+  const prep = (a: AccountView) => {
+    const running = p.runs.some((r) => r.account_id === a.id && r.name.startsWith("Renewal prep") && p.tasks.some((k) => k.run_id === r.id && !k.done_at));
+    const contact = a.signals?.last_contact ? daysBetween(a.signals.last_contact, p.today) : null;
+    return { running, review: reviewPrepared(a.value_review_on, a.renewal_date), contact };
+  };
 
   const exportCsv = () =>
     download("vitals-renewals.csv", toCsv([
@@ -46,15 +83,37 @@ function Renewals() {
   return (
     <>
       <PageHeader title={t("Renewals", "Renouvellements")} subtitle={t("Contracts renewing in the next 12 months, by quarter.", "Contrats à renouveler dans les 12 prochains mois, par trimestre.")}>
+        <Select aria-label={t("Owner", "Responsable")} value={owner} onChange={(e) => setOwner(e.target.value)} className="w-48">
+          <option value="all">{t("All CSMs", "Tous les CSM")}</option>
+          {p.members.map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
+        </Select>
         <Button variant="outline" onClick={exportCsv}><Download className="h-4 w-4" aria-hidden="true" />{t("Export CSV", "Exporter en CSV")}</Button>
       </PageHeader>
+      {columns.length ? (
+        <TooltipProvider>
+          <section aria-label={t("Forecast, next 12 months", "Prévision, 12 prochains mois")} className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <ForecastStat label={t("Commit (green)", "Engagé (vert)")} value={f.eur(total.commit)} />
+            <ForecastStat label={t("At risk (amber and red)", "À risque (orange et rouge)")} value={f.eur(total.atRisk)} tone="risk" />
+            <ForecastStat label={t("Upside (expansion)", "Potentiel (expansion)")} value={`+${f.eur(total.upside)}`} />
+            <ForecastStat label={t("Expected renewal revenue", "Revenu de renouvellement attendu")} value={f.eur(total.expected)}
+              info={t(`Each renewal's annual revenue × its chance of renewing: green ${RENEW_CHANCE.green * 100}%, amber ${RENEW_CHANCE.amber * 100}%, red ${RENEW_CHANCE.red * 100}%. Upside is the expansion estimate and is not included.`, `Revenu annuel de chaque renouvellement × sa probabilité : vert ${RENEW_CHANCE.green * 100} %, orange ${RENEW_CHANCE.amber * 100} %, rouge ${RENEW_CHANCE.red * 100} %. Le potentiel d'expansion n'est pas inclus.`)} />
+          </section>
+        </TooltipProvider>
+      ) : null}
       {columns.length === 0 ? <Empty>{t("No renewals coming up. Renewal dates are set on each account.", "Aucun renouvellement à venir. Les dates se définissent sur chaque compte.")}</Empty> : (
-        <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-4 md:mx-0 md:px-0">
+        <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-4 md:mx-0 md:px-0 xl:grid xl:auto-cols-[minmax(15rem,1fr)] xl:grid-flow-col">
           {columns.map((c) => (
-            <section key={c.key} className="w-72 shrink-0" aria-label={c.key}>
-              <header className="mb-2 flex items-baseline justify-between rounded-md bg-muted px-3 py-2">
-                <h2 className="text-sm font-semibold">{c.key === "overdue" ? t("Past due, no outcome", "Échus, sans résultat") : c.key}</h2>
-                <span className="text-xs tabular-nums text-muted-foreground">{c.list.length} · {f.eur(c.list.reduce((s, a) => s + a.annual_revenue, 0))}</span>
+            <section key={c.key} className="w-72 shrink-0 xl:w-auto" aria-label={c.key}>
+              <header className="sticky top-0 z-10 mb-2 rounded-md bg-muted px-3 py-2">
+                <div className="flex items-baseline justify-between">
+                  <h2 className="text-sm font-semibold">{c.key === "overdue" ? t("Past due, no outcome", "Échus, sans résultat") : c.key}</h2>
+                  <span className="text-xs tabular-nums text-muted-foreground">{c.list.length} · {f.eur(c.list.reduce((s, a) => s + a.annual_revenue, 0))}</span>
+                </div>
+                <dl className="mt-1 grid grid-cols-3 gap-1 text-[11px] tabular-nums text-muted-foreground">
+                  <div><dt>{t("Commit", "Engagé")}</dt><dd className="font-medium text-foreground">{f.eur(c.fc.commit)}</dd></div>
+                  <div><dt>{t("At risk", "À risque")}</dt><dd className="font-medium text-band-red-fg">{f.eur(c.fc.atRisk)}</dd></div>
+                  <div><dt>{t("Expected", "Attendu")}</dt><dd className="font-medium text-foreground">{f.eur(c.fc.expected)}</dd></div>
+                </dl>
               </header>
               <ul className="space-y-2">
                 {c.list.map((a) => (
@@ -63,6 +122,18 @@ function Renewals() {
                     <div className="mt-1 flex items-center justify-between gap-2 text-xs tabular-nums text-muted-foreground">
                       <span>{f.date(a.renewal_date)}</span><span>{f.eur(a.annual_revenue)}</span>
                     </div>
+                    {(() => {
+                      const st = prep(a);
+                      const late = st.contact === null || st.contact > 30;
+                      return (
+                        <ul className="mt-2 flex flex-wrap gap-1 text-[11px]">
+                          <li className={`rounded-full border px-2 py-0.5 ${st.running ? "border-pulse/40 bg-accent" : "text-muted-foreground"}`}>{st.running ? t("Renewal prep running", "Préparation en cours") : t("No renewal prep", "Pas de préparation")}</li>
+                          <li className={`rounded-full border px-2 py-0.5 ${st.review ? "border-pulse/40 bg-accent" : "text-muted-foreground"}`}>{st.review ? t("Value review ready", "Revue de valeur prête") : t("No value review", "Pas de revue de valeur")}</li>
+                          <li className={`rounded-full border px-2 py-0.5 tabular-nums ${late ? "border-band-amber/40 bg-band-amber-bg text-band-amber-fg" : "text-muted-foreground"}`}>{st.contact === null ? t("No contact logged", "Aucun contact") : t(`Contact ${st.contact} days ago`, `Contact il y a ${st.contact} jours`)}</li>
+                        </ul>
+                      );
+                    })()}
+                    {a.expansions[0] ? <div className="mt-1 text-[11px] tabular-nums text-muted-foreground">{t("Upside", "Potentiel")} +{f.eur(a.expansions[0].estimate)} · {labels.product(t, a.expansions[0].next)}</div> : null}
                     <div className="mt-2 flex items-center justify-between gap-2">
                       {a.health ? <span className="flex items-center gap-1.5"><BandTag band={a.health.band} /><span className="text-xs tabular-nums text-muted-foreground">{a.health.score}</span></span> : <span />}
                       <Button size="sm" variant="outline" onClick={() => { if (ws.guard(a)) setTarget(a); }}>{t("Record", "Enregistrer")}</Button>

@@ -47,3 +47,4 @@ use the editor.
 - `/about` is the public product page; its "Take the tour" button and the demo banner start a 5-step tour (`src/components/Tour.tsx`) whose step lives in sessionStorage, so it survives page changes in the demo only.
 - The account Timeline (`src/lib/timeline.ts`) is assembled from existing rows (activities, alert states, playbook runs, outcomes, products, goals, score history); it adds no table. A score drop entry is one per episode of a 10+ point fall over 14 days.
 - "What would make this green?" uses `pathToGreen` in `health.ts`, which recomputes the full score with drivers skipped, so component caps stay exact. Never add up driver points to predict a score.
+- Renewal forecast (`src/lib/forecast.ts`): commit = green, at risk = amber + red, expected = revenue × `RENEW_CHANCE` by band, upside = the first expansion estimate. The chances are shown in a tooltip; change them only there.
