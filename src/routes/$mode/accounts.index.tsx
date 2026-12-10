@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Download, Plus, Search } from "lucide-react";
 import { AccountDialog } from "@/components/dialogs";
 import { ChurnedTag, Empty, HealthBadge, PageHeader, Sparkline, Trend } from "@/components/bits";
@@ -11,7 +11,20 @@ import { download, toCsv } from "@/lib/csv";
 import { driverLine, labels, useFormat, useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
 
+type Search = { band?: string; owner?: string; stage?: string; risk?: "90"; reason?: string };
+const str = (v: unknown) => (typeof v === "string" && v.length <= 60 ? v : undefined);
+
 export const Route = createFileRoute("/$mode/accounts/")({
+  // Dashboards link here with filters already set (band, owner, stage, revenue at risk, churn reason).
+  validateSearch: (s: Record<string, unknown>): Search => {
+    const out: Search = {};
+    const band = str(s["band"]); if (band) out.band = band;
+    const owner = str(s["owner"]); if (owner) out.owner = owner;
+    const stage = str(s["stage"]); if (stage) out.stage = stage;
+    if (s["risk"] === "90" || s["risk"] === 90) out.risk = "90";
+    const reason = str(s["reason"]); if (reason) out.reason = reason;
+    return out;
+  },
   head: () => ({ meta: [{ title: "Accounts — Vitals" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: Accounts,
 });
@@ -23,10 +36,25 @@ function Accounts() {
   const f = useFormat();
   const ws = useWorkspace();
   const { mode, p } = ws;
+  const search = Route.useSearch();
+  const navigate = useNavigate();
   const [q, setQ] = useState("");
-  const [band, setBand] = useState("all");
-  const [owner, setOwner] = useState("all");
-  const [stage, setStage] = useState("active");
+  const [band, setBand] = useState(search.band ?? "all");
+  const [owner, setOwner] = useState(search.owner ?? "all");
+  const [stage, setStage] = useState(search.stage ?? (search.reason ? "Churned" : "active"));
+  useEffect(() => {
+    setBand(search.band ?? "all");
+    setOwner(search.owner ?? "all");
+    setStage(search.stage ?? (search.reason ? "Churned" : "active"));
+  }, [search.band, search.owner, search.stage, search.reason]);
+  const risk = search.risk === "90";
+  const reason = search.reason;
+  const reasonOf = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const o of [...p.outcomes].sort((x, y) => x.recorded_on.localeCompare(y.recorded_on))) if (o.outcome === "Churned" && o.churn_reason) m.set(o.account_id, o.churn_reason);
+    return m;
+  }, [p.outcomes]);
+  const clearPreset = () => void navigate({ to: "/$mode/accounts", params: { mode }, search: {}, replace: true });
   const [sort, setSort] = useState<Sort>("score");
   const [shown, setShown] = useState(50);
   const [adding, setAdding] = useState(false);
@@ -38,7 +66,9 @@ function Accounts() {
         (!needle || a.name.toLowerCase().includes(needle)) &&
         (band === "all" || a.health?.band === band) &&
         (owner === "all" || a.owner_id === owner) &&
-        (stage === "all" || (stage === "active" ? a.stage !== "Churned" : a.stage === stage)),
+        (stage === "all" || (stage === "active" ? a.stage !== "Churned" : a.stage === stage)) &&
+        (!risk || (!!a.health && a.health.band !== "green" && a.renewalInDays !== null && a.renewalInDays >= 0 && a.renewalInDays <= 90)) &&
+        (!reason || reasonOf.get(a.id) === reason),
     );
     const by: Record<Sort, (a: (typeof list)[number]) => number | string> = {
       name: (a) => a.name,
@@ -52,7 +82,7 @@ function Accounts() {
       const b = by[sort](y);
       return typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b));
     });
-  }, [p.accounts, q, band, owner, stage, sort]);
+  }, [p.accounts, q, band, owner, stage, sort, risk, reason, reasonOf]);
 
   const exportAccounts = () =>
     download(
@@ -119,6 +149,16 @@ function Accounts() {
           <option value="renewal">{t("Sort: next renewal", "Tri : prochain renouvellement")}</option>
         </Select>
       </div>
+
+      {risk || reason ? (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-accent/50 px-3 py-2 text-sm">
+          <span>
+            {risk ? t("Showing amber and red accounts renewing in the next 90 days.", "Comptes orange et rouges à renouveler sous 90 jours.") : null}
+            {reason ? t(`Showing merchants lost for: ${labels.reason(t, reason)}.`, `Marchands perdus pour : ${labels.reason(t, reason)}.`) : null}
+          </span>
+          <Button size="sm" variant="outline" onClick={clearPreset}>{t("Clear", "Effacer")}</Button>
+        </div>
+      ) : null}
 
       {rows.length === 0 ? (
         <Empty>

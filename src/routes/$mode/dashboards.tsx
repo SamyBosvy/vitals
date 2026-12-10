@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { Info } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from "recharts";
 import { PageHeader, Stat } from "@/components/bits";
 import { Select } from "@/components/fields";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { CHURN_REASONS, PRODUCTS } from "@/lib/constants";
-import { addDays } from "@/lib/data";
+import { addDays, scoreHistoryQuery } from "@/lib/data";
+import { portfolioTrend } from "@/lib/trends";
 import { retention, type Band } from "@/lib/health";
 import { reviewPrepared } from "@/lib/value";
 import { labels, useFormat, useT } from "@/lib/i18n";
@@ -34,8 +36,11 @@ function Card({ title, children, note }: { title: string; children: React.ReactN
 function Dashboards() {
   const t = useT();
   const f = useFormat();
-  const { p } = useWorkspace();
+  const { p, mode } = useWorkspace();
+  const navigate = useNavigate();
   const [months, setMonths] = useState(12);
+  const hist = useQuery(scoreHistoryQuery(mode, p.shift.days));
+  const trend = useMemo(() => portfolioTrend(hist.data ?? [], p.active), [hist.data, p.active]);
 
   const d = useMemo(() => {
     const byBand = BANDS.map((b) => {
@@ -46,14 +51,14 @@ function Dashboards() {
     const atRisk = due90.filter((a) => a.health && a.health.band !== "green");
     const from = addDays(p.today, -Math.round(months * 30.44));
     const period = p.outcomes.filter((o) => o.recorded_on >= from && o.recorded_on <= p.today).map((o) => ({ previous_revenue: Number(o.previous_revenue), new_revenue: Number(o.new_revenue) }));
-    const churn = CHURN_REASONS.map((r) => ({ name: labels.reason(t, r), count: p.outcomes.filter((o) => o.outcome === "Churned" && o.churn_reason === r).length })).filter((x) => x.count > 0);
+    const churn = CHURN_REASONS.map((r) => ({ key: r, name: labels.reason(t, r), count: p.outcomes.filter((o) => o.outcome === "Churned" && o.churn_reason === r).length })).filter((x) => x.count > 0);
     const adoption = PRODUCTS.map((k) => {
       const held = p.active.filter((a) => a.products.some((x) => x.product === k));
       return { name: labels.product(t, k), held: held.length, active: held.filter((a) => a.products.some((x) => x.product === k && x.active_30d)).length };
     });
     const workload = p.members.map((m) => {
       const list = p.active.filter((a) => a.owner_id === m.id);
-      return { name: m.full_name, accounts: list.length, revenue: list.reduce((s, a) => s + a.annual_revenue, 0), red: list.filter((a) => a.health?.band === "red").length, alerts: list.reduce((s, a) => s + a.alerts.filter((x) => x.state === "open").length, 0) };
+      return { id: m.id, name: m.full_name, accounts: list.length, revenue: list.reduce((s, a) => s + a.annual_revenue, 0), red: list.filter((a) => a.health?.band === "red").length, alerts: list.reduce((s, a) => s + a.alerts.filter((x) => x.state === "open").length, 0) };
     }).filter((w) => w.accounts > 0 || p.members.length <= 8);
     return {
       byBand, due90, atRisk, ret: retention(period), periodCount: period.length, churn, adoption, workload,
@@ -71,8 +76,12 @@ function Dashboards() {
     <TooltipProvider>
       <PageHeader title={t("Dashboards", "Tableaux de bord")} subtitle={t(`${p.active.length} active merchants`, `${p.active.length} marchands actifs`)} />
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label={t("Revenue at risk (90 days)", "Revenu à risque (90 jours)")} value={f.eur(d.atRisk.reduce((s, a) => s + a.annual_revenue, 0))} hint={t(`${d.atRisk.length} amber or red accounts renewing`, `${d.atRisk.length} comptes orange ou rouges à renouveler`)} />
-        <Stat label={t("Renewals due in 90 days", "Renouvellements sous 90 jours")} value={d.due90.length} hint={f.eur(d.due90.reduce((s, a) => s + a.annual_revenue, 0))} />
+        <Link to="/$mode/accounts" params={{ mode }} search={{ risk: "90" }} className="rounded-lg outline-offset-2 transition-shadow hover:shadow-md" aria-label={t("Open the accounts at risk", "Ouvrir les comptes à risque")}>
+          <Stat label={t("Revenue at risk (90 days)", "Revenu à risque (90 jours)")} value={f.eur(d.atRisk.reduce((s, a) => s + a.annual_revenue, 0))} hint={t(`${d.atRisk.length} amber or red accounts renewing →`, `${d.atRisk.length} comptes orange ou rouges à renouveler →`)} />
+        </Link>
+        <Link to="/$mode/renewals" params={{ mode }} className="rounded-lg outline-offset-2 transition-shadow hover:shadow-md">
+          <Stat label={t("Renewals due in 90 days", "Renouvellements sous 90 jours")} value={d.due90.length} hint={`${f.eur(d.due90.reduce((s, a) => s + a.annual_revenue, 0))} →`} />
+        </Link>
         <Stat label={t("Expansion pipeline", "Pipeline d'expansion")} value={f.eur(d.pipeline)} hint={t(`${d.candidates} candidates, estimated per year`, `${d.candidates} opportunités, estimation annuelle`)} />
         <Stat label={t("Portfolio revenue", "Revenu du portefeuille")} value={f.eur(p.active.reduce((s, a) => s + a.annual_revenue, 0))} hint={t("Annual, active accounts", "Annuel, comptes actifs")} />
       </div>
@@ -84,13 +93,51 @@ function Dashboards() {
           </div>
           <ul className="mt-3 grid grid-cols-3 gap-2 text-sm">
             {d.byBand.map((b) => (
-              <li key={b.band} className="rounded-md border p-2">
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><span className="h-2 w-2 rounded-full" style={{ background: FILL[b.band] }} aria-hidden="true" />{b.name}</div>
-                <div className="text-xl font-semibold tabular-nums">{b.accounts}</div>
-                <div className="text-xs tabular-nums text-muted-foreground">{f.num((b.accounts / total) * 100)}%</div>
+              <li key={b.band}>
+                <Link to="/$mode/accounts" params={{ mode }} search={{ band: b.band }} className="block rounded-md border p-2 hover:bg-accent/50">
+                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><span className="h-2 w-2 rounded-full" style={{ background: FILL[b.band] }} aria-hidden="true" />{b.name}</div>
+                  <div className="text-xl font-semibold tabular-nums">{b.accounts}</div>
+                  <div className="text-xs tabular-nums text-muted-foreground">{f.num((b.accounts / total) * 100)}% →</div>
+                </Link>
               </li>
             ))}
           </ul>
+          <div className="mt-4">
+            <div className="mb-1 text-xs font-medium text-muted-foreground">{t("Accounts per band, last 90 days", "Comptes par niveau, 90 derniers jours")}</div>
+            {trend.length > 1 ? (
+              <div className="h-40">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={trend} margin={{ top: 4, right: 8, bottom: 0, left: -20 }}>
+                    <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                    <XAxis dataKey="day" tickFormatter={(x: string) => f.date(x).replace(/ \d{4}$/, "")} minTickGap={40} tick={{ fontSize: 11 }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                    <ChartTooltip labelFormatter={(x) => f.date(String(x))} formatter={(v, n) => [String(v), labels.band(t, n as Band)]} contentStyle={tip} />
+                    {(["red", "amber", "green"] as Band[]).map((b) => <Area key={b} type="monotone" dataKey={b} stackId="1" stroke={FILL[b]} fill={FILL[b]} fillOpacity={0.35} isAnimationActive={false} />)}
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            ) : <p className="text-sm text-muted-foreground">{hist.isLoading ? t("Loading…", "Chargement…") : t("The trend fills in as scores are stored each day.", "La tendance se remplit au fil des scores enregistrés chaque jour.")}</p>}
+          </div>
+        </Card>
+
+        <Card title={t("Revenue at risk over time", "Revenu à risque dans le temps")} note={t("Amber and red accounts renewing within 90 days of each day, at today's revenue", "Comptes orange et rouges à renouveler dans les 90 jours suivant chaque jour, au revenu actuel")}>
+          {trend.length > 1 ? (
+            <div className="h-48">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={trend} margin={{ top: 4, right: 8, bottom: 0, left: 8 }}>
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                  <XAxis dataKey="day" tickFormatter={(x: string) => f.date(x).replace(/ \d{4}$/, "")} minTickGap={40} tick={{ fontSize: 11 }} />
+                  <YAxis tickFormatter={(v: number) => `${Math.round(v / 1000)}k`} tick={{ fontSize: 11 }} />
+                  <ChartTooltip labelFormatter={(x) => f.date(String(x))} formatter={(v, n) => [n === "avg" ? String(v) : f.eur(Number(v)), n === "avg" ? t("Average score", "Score moyen") : t("Revenue at risk", "Revenu à risque")]} contentStyle={tip} />
+                  <Line type="monotone" dataKey="atRisk" stroke="var(--band-red)" strokeWidth={2} dot={false} isAnimationActive={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          ) : <p className="text-sm text-muted-foreground">{hist.isLoading ? t("Loading…", "Chargement…") : t("Not enough history yet.", "Pas encore assez d'historique.")}</p>}
+          {trend.length > 1 ? (() => {
+            const first = trend[0]!; const last = trend[trend.length - 1]!;
+            return <p className="mt-2 text-xs tabular-nums text-muted-foreground">{t(`Average score ${first.avg} → ${last.avg} over the period.`, `Score moyen ${first.avg} → ${last.avg} sur la période.`)}</p>;
+          })() : null}
         </Card>
 
         <Card title={t("Revenue by health band", "Revenu par niveau de santé")} note={t("Annual revenue, EUR", "Revenu annuel, EUR")}>
@@ -173,18 +220,21 @@ function Dashboards() {
         </Card>
 
         <Card title={t("Churn reasons", "Raisons de perte")} note={t("All recorded churned renewals", "Toutes les pertes enregistrées")}>
-          {d.churn.length === 0 ? <p className="text-sm text-muted-foreground">{t("No churn recorded.", "Aucune perte enregistrée.")}</p> : (
+          {d.churn.length === 0 ? <p className="text-sm text-muted-foreground">{t("No churn recorded.", "Aucune perte enregistrée.")}</p> : (<>
             <div style={{ height: Math.max(120, d.churn.length * 36) }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={d.churn} layout="vertical" margin={{ top: 0, right: 16, bottom: 0, left: 8 }}>
                   <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
                   <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 12 }} />
                   <ChartTooltip formatter={(v) => [String(v), t("Merchants", "Marchands")]} contentStyle={tip} cursor={{ fill: "var(--muted)" }} />
-                  <Bar dataKey="count" fill="var(--chart-3)" isAnimationActive={false} radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="count" fill="var(--chart-3)" isAnimationActive={false} radius={[0, 4, 4, 0]} cursor="pointer" onClick={(_: unknown, i: number) => { const key = d.churn[i]?.key; if (key) void navigate({ to: "/$mode/accounts", params: { mode }, search: { reason: key } }); }} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          )}
+            <ul className="mt-2 flex flex-wrap gap-1 text-xs">
+              {d.churn.map((c) => <li key={c.key}><Link to="/$mode/accounts" params={{ mode }} search={{ reason: c.key }} className="inline-flex min-h-8 items-center rounded-full border px-2.5 hover:bg-accent">{c.name} · {c.count}</Link></li>)}
+            </ul>
+          </>)}
         </Card>
 
         <Card title={t("CSM workload", "Charge par CSM")}>
@@ -195,7 +245,7 @@ function Dashboards() {
               </thead>
               <tbody>
                 {d.workload.map((w) => (
-                  <tr key={w.name} className="border-t"><td className="py-2 pr-3 font-medium">{w.name}</td><td className="py-2 pr-3 text-right tabular-nums">{w.accounts}</td><td className="py-2 pr-3 text-right tabular-nums">{f.eur(w.revenue)}</td><td className="py-2 pr-3 text-right tabular-nums">{w.red}</td><td className="py-2 text-right tabular-nums">{w.alerts}</td></tr>
+                  <tr key={w.id} className="border-t"><td className="py-2 pr-3 font-medium"><Link to="/$mode/accounts" params={{ mode }} search={{ owner: w.id }} className="underline-offset-4 hover:underline">{w.name}</Link></td><td className="py-2 pr-3 text-right tabular-nums">{w.accounts}</td><td className="py-2 pr-3 text-right tabular-nums">{f.eur(w.revenue)}</td><td className="py-2 pr-3 text-right tabular-nums">{w.red}</td><td className="py-2 text-right tabular-nums">{w.alerts}</td></tr>
                 ))}
               </tbody>
             </table>

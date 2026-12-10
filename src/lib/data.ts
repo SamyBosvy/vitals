@@ -104,6 +104,15 @@ export async function loadPortfolio(mode: Mode): Promise<Portfolio & { shift: Sh
 export const portfolioQuery = (mode: Mode) =>
   queryOptions({ queryKey: ["portfolio", mode], queryFn: () => loadPortfolio(mode), staleTime: 60_000 });
 
+/** Every stored daily score of the workspace, for the portfolio trend on Dashboards. */
+export async function loadScoreHistory(mode: Mode, shiftDays: number) {
+  const ws = mode === "demo" ? DEMO_WS : MAIN_WS;
+  const rows = await all((f, t) => supabase.from("score_history").select("account_id, day, score").eq("workspace_id", ws).order("day").order("account_id").range(f, t));
+  return shiftRows(rows, ["day"], shiftDays);
+}
+export const scoreHistoryQuery = (mode: Mode, shiftDays: number) =>
+  queryOptions({ queryKey: ["score-history", mode, shiftDays], queryFn: () => loadScoreHistory(mode, shiftDays), staleTime: 5 * 60_000 });
+
 export async function loadAccountDetail(accountId: string, shiftDays: number) {
   const [contacts, activities, history, signalHistory] = await Promise.all([
     supabase.from("contacts").select("*").eq("account_id", accountId).order("name"),
