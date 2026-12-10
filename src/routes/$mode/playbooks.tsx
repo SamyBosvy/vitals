@@ -19,14 +19,15 @@ function Playbooks() {
   const ws = useWorkspace();
   const { mode, p } = ws;
   const [start, setStart] = useState<string | null>(null);
-  const runs = p.runs
+  const all = p.runs
     .map((r) => {
       const tasks = p.tasks.filter((k) => k.run_id === r.id);
       const done = tasks.filter((k) => k.done_at).length;
       return { r, total: tasks.length, done, next: tasks.find((k) => !k.done_at), account: p.accounts.find((a) => a.id === r.account_id) };
     })
-    .filter((x) => x.total > 0 && x.done < x.total)
-    .sort((x, y) => (x.next?.due_date ?? "").localeCompare(y.next?.due_date ?? ""));
+  ;
+  const runs = all.filter((x) => x.r.status !== "cancelled" && x.total > 0 && x.done < x.total).sort((x, y) => (x.next?.due_date ?? "").localeCompare(y.next?.due_date ?? ""));
+  const finished = all.filter((x) => !runs.includes(x)).sort((x, y) => y.r.started_on.localeCompare(x.r.started_on)).slice(0, 30);
 
   return (
     <>
@@ -52,6 +53,20 @@ function Playbooks() {
           ))}
         </ul>
       )}
+
+      {finished.length ? (
+        <details className="mt-6 rounded-lg border bg-card p-4">
+          <summary className="cursor-pointer text-sm font-semibold">{t(`Finished and cancelled (${finished.length})`, `Terminés et annulés (${finished.length})`)}</summary>
+          <ul className="mt-2 divide-y text-sm">
+            {finished.map(({ r, total, done, account }) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span className="min-w-0">{t(r.name, r.name_fr || r.name)}{account ? <> · <Link to="/$mode/accounts/$id" params={{ mode, id: account.id }} className="underline-offset-4 hover:underline">{account.name}</Link></> : null}</span>
+                <span className="tabular-nums text-muted-foreground">{r.status === "cancelled" ? t("Cancelled", "Annulé") : t("Finished", "Terminé")} · {done}/{total} · {f.date(r.started_on)}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
 
       <h2 className="mb-2 mt-8 text-lg font-semibold">{t("Templates", "Modèles")}</h2>
       <ul className="grid gap-3 lg:grid-cols-2">

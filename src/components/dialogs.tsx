@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { CHURN_REASONS, COUNTRIES, OUTCOMES, PLANS, SECTORS, SECTOR_MCC, SEGMENTS, SITUATIONS, STAGES, type Situation } from "@/lib/constants";
 import { addDays } from "@/lib/data";
-import type { AccountView, Step, Template } from "@/lib/derive";
+import type { AccountView, Step, Task, Template } from "@/lib/derive";
 import { draftOutreach } from "@/lib/draft.functions";
 import { computeValue, periodOf } from "@/lib/value";
 import type { AlertType } from "@/lib/health";
@@ -455,5 +455,93 @@ export function AccountDialog({ account, ...d }: DialogProps & { account: Accoun
         </Field>
       </div>
     </Modal>
+  );
+}
+
+/* ---------- Add or edit a task (with or without a playbook) ---------- */
+
+export function TaskDialog({ account, task, ...d }: DialogProps & { account: AccountView | null; task: Task | null }) {
+  const t = useT();
+  const ws = useWorkspace();
+  const { p } = ws;
+  const editable = p.active.filter((a) => ws.canEdit(a));
+  const [v, setV] = useState({ accountId: "", title: "", due: p.today, owner: "" });
+  useEffect(() => {
+    if (!d.open) return;
+    const accId = task?.account_id ?? account?.id ?? "";
+    const acc = p.accounts.find((a) => a.id === accId);
+    setV({
+      accountId: accId,
+      title: task?.title ?? "",
+      due: task?.due_date ?? addDays(p.today, 3),
+      owner: task?.owner_id ?? (ws.isLead ? acc?.owner_id ?? ws.userId ?? "" : ws.userId ?? ""),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [d.open, task, account]);
+  const acc = p.accounts.find((a) => a.id === v.accountId) ?? null;
+  const valid = !!acc && v.title.trim().length > 0 && /^\d{4}-\d{2}-\d{2}$/.test(v.due);
+  const adHoc = !task || task.run_id === null;
+  const save = async () => {
+    if (!valid || !acc || !ws.guard(acc)) return;
+    const fields = { title: v.title.trim().slice(0, 200), due_date: v.due, owner_id: v.owner || null };
+    const ok = task
+      ? await ws.save(
+          // A playbook task keeps its French title only while its English title is unchanged.
+          supabase.from("tasks").update(task.title === fields.title ? fields : { ...fields, title_fr: null }).eq("id", task.id),
+          t("Task saved.", "Tâche enregistrée."),
+        )
+      : await ws.save(supabase.from("tasks").insert({ ...fields, account_id: acc.id, run_id: null }), t("Task added.", "Tâche ajoutée."));
+    if (ok) d.onOpenChange(false);
+  };
+  const remove = async () => {
+    if (!task || !acc || !ws.guard(acc)) return;
+    if (await ws.save(supabase.from("tasks").delete().eq("id", task.id), t("Task removed.", "Tâche supprimée."))) d.onOpenChange(false);
+  };
+  return (
+    <Modal
+      {...d}
+      title={task ? t("Edit task", "Modifier la tâche") : t("Add task", "Ajouter une tâche")}
+      description={acc?.name ?? ""}
+      footer={
+        <>
+          {task && adHoc ? <Button variant="outline" onClick={remove}>{t("Remove", "Supprimer")}</Button> : null}
+          <Button variant="outline" onClick={() => d.onOpenChange(false)}>{t("Cancel", "Annuler")}</Button>
+          <Button onClick={save} disabled={!valid}>{t("Save task", "Enregistrer la tâche")}</Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {!task && !account ? (
+          <Field label={t("Merchant", "Marchand")}>
+            <Select value={v.accountId} onChange={(e) => setV((x) => ({ ...x, accountId: e.target.value, owner: ws.isLead ? p.accounts.find((a) => a.id === e.target.value)?.owner_id ?? x.owner : x.owner }))}>
+              <option value="">{t("Choose a merchant", "Choisir un marchand")}</option>
+              {editable.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </Select>
+          </Field>
+        ) : null}
+        <Field label={t("Task", "Tâche")}><Input value={v.title} maxLength={200} onChange={(e) => setV((x) => ({ ...x, title: e.target.value }))} placeholder={t("e.g. Send the fee comparison", "ex. Envoyer la comparaison des frais")} /></Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t("Due date", "Échéance")}><Input type="date" value={v.due} onChange={(e) => setV((x) => ({ ...x, due: e.target.value }))} /></Field>
+          <Field label={t("Owner", "Responsable")} hint={ws.isLead ? "" : t("Only the CS Lead can reassign tasks.", "Seul le responsable CS peut réattribuer.")}>
+            <Select value={v.owner} disabled={!ws.isLead} onChange={(e) => setV((x) => ({ ...x, owner: e.target.value }))}>
+              {p.members.map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
+            </Select>
+          </Field>
+        </div>
+        {task && !adHoc ? <p className="text-xs text-muted-foreground">{t("This task belongs to a playbook. Cancel the playbook to remove its open tasks.", "Cette tâche appartient à un playbook. Annulez le playbook pour retirer ses tâches ouvertes.")}</p> : null}
+      </div>
+    </Modal>
+  );
+}
+
+/** Cancels a playbook: keeps finished tasks as history, removes the open ones. */
+export async function cancelRun(ws: ReturnType<typeof useWorkspace>, account: AccountView, runId: string, ok: string) {
+  if (!ws.guard(account)) return false;
+  return ws.save(
+    [
+      supabase.from("playbook_runs").update({ status: "cancelled" }).eq("id", runId),
+      supabase.from("tasks").delete().eq("run_id", runId).is("done_at", null),
+    ],
+    ok,
   );
 }

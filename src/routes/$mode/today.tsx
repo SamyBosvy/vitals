@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { Check, ListChecks, Mail } from "lucide-react";
-import { DraftDialog, PlaybookDialog, ResolveDialog, snoozeAlert, templateName } from "@/components/dialogs";
+import { Check, ListChecks, Mail, Plus } from "lucide-react";
+import { DraftDialog, PlaybookDialog, ResolveDialog, TaskDialog, snoozeAlert, templateName } from "@/components/dialogs";
 import { Empty, HealthBadge, PageHeader, Stat } from "@/components/bits";
 import { Select } from "@/components/fields";
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,7 @@ function Today() {
   const [shown, setShown] = useState(25);
   const [playbook, setPlaybook] = useState<{ account: AccountView; key: string } | null>(null);
   const [draft, setDraft] = useState<{ account: AccountView; situation: Situation; reason: string } | null>(null);
+  const [addTask, setAddTask] = useState(false);
   const [resolve, setResolve] = useState<{ account: AccountView; types: AlertType[] } | null>(null);
 
   const accounts = useMemo(() => p.active.filter((a) => csm === "all" || a.owner_id === csm), [p.active, csm]);
@@ -181,9 +182,12 @@ function Today() {
         </section>
 
         <section aria-labelledby="tasks-h">
-          <h2 id="tasks-h" className="mb-3 text-lg font-semibold">{t("Tasks", "Tâches")}</h2>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 id="tasks-h" className="text-lg font-semibold">{t("Tasks", "Tâches")}</h2>
+            <Button size="sm" variant="outline" onClick={() => { if (ws.guard()) setAddTask(true); }}><Plus className="h-4 w-4" aria-hidden="true" />{t("Add task", "Ajouter une tâche")}</Button>
+          </div>
           {dueSoon.length === 0 ? (
-            <Empty>{t("No tasks due. Start a playbook to create some.", "Aucune tâche à faire. Lancez un playbook pour en créer.")}</Empty>
+            <Empty>{t("No tasks due in the next 14 days.", "Aucune tâche dans les 14 prochains jours.")}</Empty>
           ) : (
             <ul className="space-y-2">
               {dueSoon.map((k) => {
@@ -213,6 +217,7 @@ function Today() {
 
       <PlaybookDialog open={!!playbook} onOpenChange={(o) => !o && setPlaybook(null)} account={playbook?.account ?? null} {...(playbook ? { suggested: playbook.key } : {})} />
       <DraftDialog open={!!draft} onOpenChange={(o) => !o && setDraft(null)} account={draft?.account ?? null} {...(draft ? { situation: draft.situation, reason: draft.reason } : {})} />
+      <TaskDialog open={addTask} onOpenChange={setAddTask} account={null} task={null} />
       <ResolveDialog open={!!resolve} onOpenChange={(o) => !o && setResolve(null)} account={resolve?.account ?? null} types={resolve?.types ?? []} />
     </>
   );

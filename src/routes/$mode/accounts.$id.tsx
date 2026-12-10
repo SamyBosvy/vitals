@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, ListChecks, Mail, Pencil, PhoneCall, Plus, Trash2 } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { AccountDialog, DraftDialog, PlaybookDialog } from "@/components/dialogs";
+import { AccountDialog, DraftDialog, PlaybookDialog, TaskDialog, cancelRun } from "@/components/dialogs";
 import { ChurnedTag, Empty, HealthBadge, Sparkline, Stat, Trend } from "@/components/bits";
 import { Field, Select } from "@/components/fields";
 import { Modal } from "@/components/Modal";
@@ -53,6 +53,9 @@ function AccountPage() {
   const [notes, setNotes] = useState("");
   const [editContact, setEditContact] = useState<Tables<"contacts"> | null>(null);
   const [editActivity, setEditActivity] = useState<Tables<"activities"> | null>(null);
+  const [editTask, setEditTask] = useState<Tables<"tasks"> | null>(null);
+  const [taskOpen, setTaskOpen] = useState(false);
+  const [cancelling, setCancelling] = useState<string | null>(null);
   useEffect(() => setNotes(a?.notes ?? ""), [a?.notes]);
 
   if (!a) {
@@ -277,27 +280,69 @@ function AccountPage() {
         </TabsContent>
 
         <TabsContent value="playbooks" className="space-y-3">
-          {runs.length === 0 ? <Empty>{t("No playbook running on this account.", "Aucun playbook en cours sur ce compte.")}</Empty> : runs.map((r) => (
-            <div key={r.id} className="rounded-lg border bg-card p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-medium">{t(r.name, r.name_fr || r.name)}</h3>
-                <span className="text-xs text-muted-foreground">{t("Started", "Lancé le")} {f.date(r.started_on)}</span>
-              </div>
-              <ul className="mt-3 space-y-2">
-                {tasks.filter((k) => k.run_id === r.id).map((k) => (
-                  <li key={k.id} className="flex items-start gap-3 text-sm">
-                    <Checkbox className="mt-0.5 h-5 w-5" aria-label={t(k.title, k.title_fr || k.title)} checked={!!k.done_at} onCheckedChange={(c) => { if (ws.guard(a)) void ws.save(supabase.from("tasks").update({ done_at: c === true ? new Date().toISOString() : null }).eq("id", k.id)); }} />
-                    {k.title === VALUE_TASK ? (
-                      <button type="button" onClick={() => setTab("value")} className={`flex-1 text-left underline underline-offset-4 ${k.done_at ? "text-muted-foreground line-through" : ""}`}>{t(k.title, k.title_fr || k.title)}</button>
-                    ) : (
-                      <span className={`flex-1 ${k.done_at ? "text-muted-foreground line-through" : ""}`}>{t(k.title, k.title_fr || k.title)}</span>
-                    )}
-                    <span className={`shrink-0 text-xs tabular-nums ${!k.done_at && k.due_date < p.today ? "font-semibold text-band-red-fg" : "text-muted-foreground"}`}>{f.date(k.due_date)}</span>
-                  </li>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" onClick={() => { if (ws.guard(a)) { setEditTask(null); setTaskOpen(true); } }}><Plus className="h-4 w-4" aria-hidden="true" />{t("Add task", "Ajouter une tâche")}</Button>
+            <Button onClick={() => open("playbook")}><ListChecks className="h-4 w-4" aria-hidden="true" />{t("Start playbook", "Lancer un playbook")}</Button>
+          </div>
+          {(() => {
+            const loose = tasks.filter((k) => k.run_id === null).sort((x, y) => Number(!!x.done_at) - Number(!!y.done_at) || x.due_date.localeCompare(y.due_date));
+            const taskRow = (k: (typeof tasks)[number]) => (
+              <li key={k.id} className="flex items-start gap-3 text-sm">
+                <Checkbox className="mt-0.5 h-5 w-5" aria-label={t(k.title, k.title_fr || k.title)} checked={!!k.done_at} onCheckedChange={(c) => { if (ws.guard(a)) void ws.save(supabase.from("tasks").update({ done_at: c === true ? new Date().toISOString() : null }).eq("id", k.id)); }} />
+                {k.title === VALUE_TASK ? (
+                  <button type="button" onClick={() => setTab("value")} className={`flex-1 text-left underline underline-offset-4 ${k.done_at ? "text-muted-foreground line-through" : ""}`}>{t(k.title, k.title_fr || k.title)}</button>
+                ) : (
+                  <span className={`flex-1 ${k.done_at ? "text-muted-foreground line-through" : ""}`}>{t(k.title, k.title_fr || k.title)}</span>
+                )}
+                <span className="flex shrink-0 items-center gap-1 text-xs tabular-nums">
+                  <span className="text-muted-foreground">{p.members.find((m) => m.id === k.owner_id)?.full_name.split(" ")[0] ?? ""}</span>
+                  <span className={!k.done_at && k.due_date < p.today ? "font-semibold text-band-red-fg" : "text-muted-foreground"}>{f.date(k.due_date)}</span>
+                  {!k.done_at ? <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={t("Edit task", "Modifier la tâche")} onClick={() => { if (ws.guard(a)) { setEditTask(k); setTaskOpen(true); } }}><Pencil className="h-4 w-4" aria-hidden="true" /></Button> : null}
+                </span>
+              </li>
+            );
+            const live = runs.filter((r) => r.status !== "cancelled" && tasks.some((k) => k.run_id === r.id && !k.done_at));
+            const past = runs.filter((r) => !live.includes(r));
+            return (
+              <>
+                {loose.length ? (
+                  <div className="rounded-lg border bg-card p-4">
+                    <h3 className="font-medium">{t("Other tasks", "Autres tâches")}</h3>
+                    <ul className="mt-3 space-y-2">{loose.map(taskRow)}</ul>
+                  </div>
+                ) : null}
+                {live.length === 0 && loose.length === 0 ? <Empty>{t("No playbook or task on this account.", "Aucun playbook ni tâche sur ce compte.")}</Empty> : null}
+                {live.map((r) => (
+                  <div key={r.id} className="rounded-lg border bg-card p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="font-medium">{t(r.name, r.name_fr || r.name)}</h3>
+                      <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                        {t("Started", "Lancé le")} {f.date(r.started_on)}
+                        <Button size="sm" variant="ghost" onClick={() => setCancelling(r.id)}>{t("Cancel playbook", "Annuler le playbook")}</Button>
+                      </span>
+                    </div>
+                    <ul className="mt-3 space-y-2">{tasks.filter((k) => k.run_id === r.id).map(taskRow)}</ul>
+                  </div>
                 ))}
-              </ul>
-            </div>
-          ))}
+                {past.length ? (
+                  <details className="rounded-lg border bg-card p-4">
+                    <summary className="cursor-pointer text-sm font-medium">{t(`Finished and cancelled (${past.length})`, `Terminés et annulés (${past.length})`)}</summary>
+                    <ul className="mt-2 space-y-1 text-sm">
+                      {past.map((r) => {
+                        const rt = tasks.filter((k) => k.run_id === r.id);
+                        return (
+                          <li key={r.id} className="flex justify-between gap-2">
+                            <span>{t(r.name, r.name_fr || r.name)}</span>
+                            <span className="tabular-nums text-muted-foreground">{r.status === "cancelled" ? t("Cancelled", "Annulé") : t("Finished", "Terminé")} · {rt.filter((k) => k.done_at).length}/{rt.length} · {f.date(r.started_on)}</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </details>
+                ) : null}
+              </>
+            );
+          })()}
         </TabsContent>
 
         <TabsContent value="notes" className="space-y-3">
@@ -314,6 +359,11 @@ function AccountPage() {
       <DraftDialog open={dialog === "draft"} onOpenChange={close} account={a} {...(a.health?.band === "red" ? { situation: "at_risk" as const } : {})} />
       <SignalsDialog open={dialog === "signals"} onOpenChange={close} account={a} />
       <ActivityDialog open={dialog === "activity"} onOpenChange={close} account={a} item={editActivity} />
+      <TaskDialog open={taskOpen} onOpenChange={setTaskOpen} account={a} task={editTask} />
+      <Modal open={cancelling !== null} onOpenChange={(o) => !o && setCancelling(null)} title={t("Cancel this playbook?", "Annuler ce playbook ?")} description={t("Finished tasks stay in the history; open tasks are removed.", "Les tâches terminées restent dans l'historique ; les tâches ouvertes sont supprimées.")}
+        footer={<><Button variant="outline" onClick={() => setCancelling(null)}>{t("Keep it", "Le garder")}</Button><Button variant="destructive" onClick={async () => { if (cancelling && (await cancelRun(ws, a, cancelling, t("Playbook cancelled.", "Playbook annulé.")))) setCancelling(null); }}>{t("Cancel playbook", "Annuler le playbook")}</Button></>}>
+        <span />
+      </Modal>
       <ContactDialog open={dialog === "contact"} onOpenChange={close} account={a} item={editContact} />
       <ProductDialog open={dialog === "product"} onOpenChange={close} account={a} />
       <Modal

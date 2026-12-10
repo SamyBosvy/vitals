@@ -50,3 +50,4 @@ use the editor.
 - Renewal forecast (`src/lib/forecast.ts`): commit = green, at risk = amber + red, expected = revenue × `RENEW_CHANCE` by band, upside = the first expansion estimate. The chances are shown in a tooltip; change them only there.
 - Call prep (`/$mode/prep/$id`) is the phone-first screen before a merchant call; its talking points come from `talkingPoints` in `src/lib/prep.ts` (money and relationship risks first, max 3).
 - Ctrl/Cmd+K opens `SearchPalette` (accounts, contacts, pages). Contacts are fetched only when the palette opens.
+- Tasks without a playbook have `run_id = null` ("Other tasks"). Cancelling a playbook sets `playbook_runs.status = 'cancelled'` and deletes only its open tasks; finished tasks stay as history. Only the CS Lead reassigns task owners.

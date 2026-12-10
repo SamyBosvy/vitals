@@ -33,7 +33,7 @@ export function Timeline({ account: a, activities, scores, loading, onEditActivi
   const items = useMemo(() => {
     const runs = p.runs.filter((r) => r.account_id === a.id).map((r) => {
       const tasks = p.tasks.filter((k) => k.run_id === r.id);
-      const finished = tasks.length > 0 && tasks.every((k) => k.done_at) ? tasks.map((k) => (k.done_at ?? "").slice(0, 10)).sort().at(-1) ?? null : null;
+      const finished = r.status !== "cancelled" && tasks.length > 0 && tasks.every((k) => k.done_at) ? tasks.map((k) => (k.done_at ?? "").slice(0, 10)).sort().at(-1) ?? null : null;
       return { id: r.id, name: r.name, name_fr: r.name_fr, started_on: r.started_on, finished_on: finished };
     });
     return buildTimeline({
