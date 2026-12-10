@@ -8,6 +8,7 @@ import { AccountDialog, DraftDialog, PlaybookDialog, TaskDialog, cancelRun } fro
 import { ChurnedTag, Empty, HealthBadge, Sparkline, Stat, Trend } from "@/components/bits";
 import { Field, Select } from "@/components/fields";
 import { Modal } from "@/components/Modal";
+import { NotesTab } from "@/components/NotesTab";
 import { Timeline } from "@/components/Timeline";
 import { ValueTab } from "@/components/ValueTab";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ import type { AccountView, SignalPoint } from "@/lib/derive";
 import { componentLoss, daysBetween, pathToGreen } from "@/lib/health";
 import { alertText, driverLine, labels, useFormat, useT } from "@/lib/i18n";
 import { refreshScores } from "@/lib/scores.functions";
+import { NOTE_MAX, cleanNote } from "@/lib/notes";
 import { suggestStage } from "@/lib/stage";
 import { VALUE_TASK } from "@/lib/value";
 import { useWorkspace } from "@/lib/workspace";
@@ -50,13 +52,11 @@ function AccountPage() {
   const a = p.accounts.find((x) => x.id === id);
   const detail = useQuery({ ...accountDetailQuery(mode, id, p.shift.days), enabled: !!a });
   const [dialog, setDialog] = useState<null | "edit" | "signals" | "activity" | "contact" | "product" | "playbook" | "draft" | "delete">(null);
-  const [notes, setNotes] = useState("");
   const [editContact, setEditContact] = useState<Tables<"contacts"> | null>(null);
   const [editActivity, setEditActivity] = useState<Tables<"activities"> | null>(null);
   const [editTask, setEditTask] = useState<Tables<"tasks"> | null>(null);
   const [taskOpen, setTaskOpen] = useState(false);
   const [cancelling, setCancelling] = useState<string | null>(null);
-  useEffect(() => setNotes(a?.notes ?? ""), [a?.notes]);
 
   if (!a) {
     return (
@@ -178,7 +178,7 @@ function AccountPage() {
           <TabsTrigger value="activity">{t("Timeline", "Chronologie")}</TabsTrigger>
           <TabsTrigger value="contacts">{t("Contacts", "Contacts")}</TabsTrigger>
           <TabsTrigger value="playbooks">{t("Playbooks", "Playbooks")}</TabsTrigger>
-          <TabsTrigger value="notes">{t("Notes", "Notes")}</TabsTrigger>
+          <TabsTrigger value="notes">{t("Notes", "Notes")}{(() => { const n = (detail.data?.activities ?? []).filter((x) => x.type === "note").length; return n ? <span className="ml-1 rounded-full bg-muted px-1.5 text-[10px] tabular-nums">{n}</span> : null; })()}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="signals" className="space-y-4">
@@ -346,11 +346,8 @@ function AccountPage() {
         </TabsContent>
 
         <TabsContent value="notes" className="space-y-3">
-          <Textarea aria-label={t("Notes", "Notes")} rows={8} value={notes} maxLength={5000} onChange={(e) => setNotes(e.target.value)} placeholder={t("Context worth remembering before the next call.", "Le contexte à garder en tête avant le prochain appel.")} />
-          <div className="flex flex-wrap justify-between gap-2">
-            <Button onClick={() => { if (ws.guard(a)) void ws.save(supabase.from("accounts").update({ notes }).eq("id", a.id), t("Notes saved.", "Notes enregistrées.")); }} disabled={notes === a.notes}>{t("Save notes", "Enregistrer les notes")}</Button>
-            {ws.isLead ? <Button variant="destructive" onClick={() => setDialog("delete")}><Trash2 className="h-4 w-4" aria-hidden="true" />{t("Delete account", "Supprimer le compte")}</Button> : null}
-          </div>
+          <NotesTab account={a} activities={detail.data?.activities ?? []} loading={detail.isLoading} />
+          {ws.isLead ? <div className="flex justify-end border-t pt-3"><Button variant="destructive" onClick={() => setDialog("delete")}><Trash2 className="h-4 w-4" aria-hidden="true" />{t("Delete account", "Supprimer le compte")}</Button></div> : null}
         </TabsContent>
       </Tabs>
 
@@ -446,7 +443,7 @@ function ActivityDialog({ account: a, item, ...d }: DP & { item?: Tables<"activi
   };
   const submit = async () => {
     if (!ws.guard(a) || !v.summary.trim()) return;
-    const fields = { type: v.type, occurred_on: v.occurred_on, summary: v.summary.trim().slice(0, 300), outcome: v.outcome.trim().slice(0, 1000) };
+    const fields = { type: v.type, occurred_on: v.occurred_on, summary: v.type === "note" ? cleanNote(v.summary) : v.summary.trim().slice(0, 300), outcome: v.outcome.trim().slice(0, 1000) };
     const ops: PromiseLike<{ error: { message: string } | null }>[] = [
       item ? supabase.from("activities").update(fields).eq("id", item.id) : supabase.from("activities").insert({ ...fields, account_id: a.id, author_id: ws.userId }),
     ];
@@ -464,8 +461,10 @@ function ActivityDialog({ account: a, item, ...d }: DP & { item?: Tables<"activi
           <Field label={t("Type", "Type")}><Select value={v.type} onChange={(e) => setV((p) => ({ ...p, type: e.target.value }))}>{ACTIVITY_TYPES.map((x) => <option key={x} value={x}>{labels.activity(t, x)}</option>)}</Select></Field>
           <Field label={t("Date", "Date")}><Input type="date" value={v.occurred_on} max={ws.p.today} onChange={(e) => setV((p) => ({ ...p, occurred_on: e.target.value }))} /></Field>
         </div>
-        <Field label={t("Summary", "Résumé")}><Input value={v.summary} maxLength={300} onChange={(e) => setV((p) => ({ ...p, summary: e.target.value }))} /></Field>
-        <Field label={t("Outcome", "Résultat")}><Textarea rows={3} value={v.outcome} maxLength={1000} onChange={(e) => setV((p) => ({ ...p, outcome: e.target.value }))} /></Field>
+        {v.type === "note"
+          ? <Field label={t("Note", "Note")}><Textarea rows={5} value={v.summary} maxLength={NOTE_MAX} onChange={(e) => setV((p) => ({ ...p, summary: e.target.value }))} /></Field>
+          : <Field label={t("Summary", "Résumé")}><Input value={v.summary} maxLength={300} onChange={(e) => setV((p) => ({ ...p, summary: e.target.value }))} /></Field>}
+        {v.type === "note" ? null : <Field label={t("Outcome", "Résultat")}><Textarea rows={3} value={v.outcome} maxLength={1000} onChange={(e) => setV((p) => ({ ...p, outcome: e.target.value }))} /></Field>}
         {v.type !== "note" ? <label className="flex items-center gap-3 text-sm"><Checkbox className="h-5 w-5" checked={v.contact} onCheckedChange={(c) => setV((p) => ({ ...p, contact: c === true }))} />{t("Counts as meaningful contact", "Compte comme un contact utile")}</label> : null}
       </div>
     </Modal>

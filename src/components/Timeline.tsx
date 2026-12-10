@@ -49,12 +49,18 @@ export function Timeline({ account: a, activities, scores, loading, onEditActivi
   }, [a, activities, scores, p]);
   const shown = items.filter((x) => FILTERS[filter].includes(x.kind));
   const byId = new Map(activities.map((x) => [x.id, x]));
+  const names = new Map(p.members.map((m) => [m.id, m.full_name]));
+  const authorOf = (id: string) => { const aid = byId.get(id)?.author_id; return aid ? names.get(aid) ?? "" : ""; };
 
   const line = (x: TimelineItem): { title: string; detail?: string | undefined } => {
     const d = x.data;
     switch (x.kind) {
-      case "activity":
-        return { title: `${labels.activity(t, String(d.type))} · ${d.summary}`, detail: d.outcome ? `${t("Outcome:", "Résultat :")} ${d.outcome}` : undefined };
+      case "activity": {
+        const by = authorOf(String(d.id));
+        if (d.type === "note") return { title: by ? t(`Note by ${by}`, `Note de ${by}`) : labels.activity(t, "note"), detail: String(d.summary) };
+        const outcome = d.outcome ? `${t("Outcome:", "Résultat :")} ${d.outcome}` : "";
+        return { title: `${labels.activity(t, String(d.type))} · ${d.summary}`, detail: [outcome, by ? t(`by ${by}`, `par ${by}`) : ""].filter(Boolean).join(" · ") || undefined };
+      }
       case "alert":
         return d.status === "snoozed"
           ? { title: t(`Alert snoozed: ${alertTitle(t, d.type as AlertType)}`, `Alerte en pause : ${alertTitle(t, d.type as AlertType)}`), detail: [d.until ? `${t("until", "jusqu'au")} ${f.date(String(d.until))}` : "", String(d.note ?? "")].filter(Boolean).join(" · ") }
@@ -112,7 +118,7 @@ export function Timeline({ account: a, activities, scores, loading, onEditActivi
                     ) : null}
                   </span>
                 </div>
-                {detail ? <p className="mt-1 text-muted-foreground">{detail}</p> : null}
+                {detail ? <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{detail}</p> : null}
               </li>
             );
           })}
