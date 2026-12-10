@@ -57,7 +57,11 @@ function AccountPage() {
   const [editTask, setEditTask] = useState<Tables<"tasks"> | null>(null);
   const [taskOpen, setTaskOpen] = useState(false);
   const [cancelling, setCancelling] = useState<string | null>(null);
-
+  // Name the browser tab after the merchant, e.g. "Bistro Vondel — Vitals".
+  const merchantName = a?.name;
+  useEffect(() => {
+    if (merchantName) document.title = `${merchantName} — Vitals`;
+  }, [merchantName]);
   if (!a) {
     return (
       <Empty>

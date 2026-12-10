@@ -40,6 +40,11 @@ function CallPrep() {
   const { id } = Route.useParams();
   const a = p.accounts.find((x) => x.id === id);
   const detail = useQuery({ ...accountDetailQuery(mode, id, p.shift.days), enabled: !!a });
+    // Name the browser tab after the merchant, e.g. "Bistro Vondel — Vitals".
+  const merchantName = a?.name;
+  useEffect(() => {
+    if (merchantName) document.title = `${Call prep:} — Vitals`;
+  }, [merchantName]);
   if (!a) return <Empty>{t("This account does not exist.", "Ce compte n'existe pas.")}</Empty>;
 
   const contacts = [...(detail.data?.contacts ?? [])].sort((x, y) => Number(y.is_decision_maker) + Number(y.is_owner) - Number(x.is_decision_maker) - Number(x.is_owner));
