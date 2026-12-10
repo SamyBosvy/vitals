@@ -305,6 +305,7 @@ function Dashboards() {
         </Card>
 
         <Card title={t("CSM workload", "Charge par CSM")}>
+          <Link to="/$mode/workload" params={{ mode }} className="-mt-1 mb-2 inline-flex min-h-8 items-center text-sm font-medium underline-offset-4 hover:underline">{t("Rebalance accounts →", "Rééquilibrer les comptes →")}</Link>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-left text-xs text-muted-foreground">

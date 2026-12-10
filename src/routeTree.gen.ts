@@ -22,6 +22,7 @@ import { Route as ModeRenewalsRouteImport } from './routes/$mode/renewals'
 import { Route as ModeSettingsRouteImport } from './routes/$mode/settings'
 import { Route as ModeTodayRouteImport } from './routes/$mode/today'
 import { Route as ModeWinbackRouteImport } from './routes/$mode/winback'
+import { Route as ModeWorkloadRouteImport } from './routes/$mode/workload'
 import { Route as ModeAccountsIndexRouteImport } from './routes/$mode/accounts.index'
 import { Route as ModeAccountsIdRouteImport } from './routes/$mode/accounts.$id'
 import { Route as ModePrepIdRouteImport } from './routes/$mode/prep.$id'
@@ -92,6 +93,11 @@ const ModeWinbackRoute = ModeWinbackRouteImport.update({
   path: '/winback',
   getParentRoute: () => ModeRouteRoute,
 } as any)
+const ModeWorkloadRoute = ModeWorkloadRouteImport.update({
+  id: '/workload',
+  path: '/workload',
+  getParentRoute: () => ModeRouteRoute,
+} as any)
 const ModeAccountsIndexRoute = ModeAccountsIndexRouteImport.update({
   id: '/accounts/',
   path: '/accounts/',
@@ -127,6 +133,7 @@ export interface FileRoutesByFullPath {
   '/$mode/settings': typeof ModeSettingsRoute
   '/$mode/today': typeof ModeTodayRoute
   '/$mode/winback': typeof ModeWinbackRoute
+  '/$mode/workload': typeof ModeWorkloadRoute
   '/$mode/': typeof ModeIndexRoute
   '/$mode/accounts/$id': typeof ModeAccountsIdRoute
   '/$mode/prep/$id': typeof ModePrepIdRoute
@@ -145,6 +152,7 @@ export interface FileRoutesByTo {
   '/$mode/settings': typeof ModeSettingsRoute
   '/$mode/today': typeof ModeTodayRoute
   '/$mode/winback': typeof ModeWinbackRoute
+  '/$mode/workload': typeof ModeWorkloadRoute
   '/$mode': typeof ModeIndexRoute
   '/$mode/accounts/$id': typeof ModeAccountsIdRoute
   '/$mode/prep/$id': typeof ModePrepIdRoute
@@ -165,6 +173,7 @@ export interface FileRoutesById {
   '/$mode/settings': typeof ModeSettingsRoute
   '/$mode/today': typeof ModeTodayRoute
   '/$mode/winback': typeof ModeWinbackRoute
+  '/$mode/workload': typeof ModeWorkloadRoute
   '/$mode/': typeof ModeIndexRoute
   '/$mode/accounts/$id': typeof ModeAccountsIdRoute
   '/$mode/prep/$id': typeof ModePrepIdRoute
@@ -186,6 +195,7 @@ export interface FileRouteTypes {
     | '/$mode/settings'
     | '/$mode/today'
     | '/$mode/winback'
+    | '/$mode/workload'
     | '/$mode/'
     | '/$mode/accounts/$id'
     | '/$mode/prep/$id'
@@ -204,6 +214,7 @@ export interface FileRouteTypes {
     | '/$mode/settings'
     | '/$mode/today'
     | '/$mode/winback'
+    | '/$mode/workload'
     | '/$mode'
     | '/$mode/accounts/$id'
     | '/$mode/prep/$id'
@@ -223,6 +234,7 @@ export interface FileRouteTypes {
     | '/$mode/settings'
     | '/$mode/today'
     | '/$mode/winback'
+    | '/$mode/workload'
     | '/$mode/'
     | '/$mode/accounts/$id'
     | '/$mode/prep/$id'
@@ -331,6 +343,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ModeWinbackRouteImport
       parentRoute: typeof ModeRouteRoute
     }
+    '/$mode/workload': {
+      id: '/$mode/workload'
+      path: '/workload'
+      fullPath: '/$mode/workload'
+      preLoaderRoute: typeof ModeWorkloadRouteImport
+      parentRoute: typeof ModeRouteRoute
+    }
     '/$mode/accounts/': {
       id: '/$mode/accounts/'
       path: '/accounts'
@@ -371,6 +390,7 @@ interface ModeRouteRouteChildren {
   ModeSettingsRoute: typeof ModeSettingsRoute
   ModeTodayRoute: typeof ModeTodayRoute
   ModeWinbackRoute: typeof ModeWinbackRoute
+  ModeWorkloadRoute: typeof ModeWorkloadRoute
   ModeIndexRoute: typeof ModeIndexRoute
   ModeAccountsIdRoute: typeof ModeAccountsIdRoute
   ModePrepIdRoute: typeof ModePrepIdRoute
@@ -386,6 +406,7 @@ const ModeRouteRouteChildren: ModeRouteRouteChildren = {
   ModeSettingsRoute: ModeSettingsRoute,
   ModeTodayRoute: ModeTodayRoute,
   ModeWinbackRoute: ModeWinbackRoute,
+  ModeWorkloadRoute: ModeWorkloadRoute,
   ModeIndexRoute: ModeIndexRoute,
   ModeAccountsIdRoute: ModeAccountsIdRoute,
   ModePrepIdRoute: ModePrepIdRoute,
