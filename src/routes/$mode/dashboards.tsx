@@ -10,6 +10,7 @@ import { CHURN_REASONS, PRODUCTS } from "@/lib/constants";
 import { addDays, scoreHistoryQuery } from "@/lib/data";
 import { portfolioTrend } from "@/lib/trends";
 import { retention, type Band } from "@/lib/health";
+import { SMALL_SAMPLE, churnByTenure, retentionBy, type BreakdownRow, type Dimension } from "@/lib/retentionBreakdown";
 import { reviewPrepared } from "@/lib/value";
 import { labels, useFormat, useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
@@ -23,9 +24,9 @@ const BANDS: Band[] = ["green", "amber", "red"];
 const FILL: Record<Band, string> = { green: "var(--band-green)", amber: "var(--band-amber)", red: "var(--band-red)" };
 const tip = { background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--popover-foreground)", fontSize: 12 };
 
-function Card({ title, children, note }: { title: string; children: React.ReactNode; note?: string }) {
+function Card({ title, children, note, className }: { title: string; children: React.ReactNode; note?: string; className?: string }) {
   return (
-    <section className="rounded-lg border bg-card p-4">
+    <section className={`rounded-lg border bg-card p-4 ${className ?? ""}`}>
       <h2 className="text-sm font-semibold">{title}</h2>
       {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
       <div className="mt-3">{children}</div>
@@ -39,6 +40,7 @@ function Dashboards() {
   const { p, mode } = useWorkspace();
   const navigate = useNavigate();
   const [months, setMonths] = useState(12);
+  const [dim, setDim] = useState<Dimension>("segment");
   const hist = useQuery(scoreHistoryQuery(mode, p.shift.days));
   const trend = useMemo(() => portfolioTrend(hist.data ?? [], p.active), [hist.data, p.active]);
 
@@ -50,7 +52,8 @@ function Dashboards() {
     const due90 = p.active.filter((a) => a.renewalInDays !== null && a.renewalInDays >= 0 && a.renewalInDays <= 90);
     const atRisk = due90.filter((a) => a.health && a.health.band !== "green");
     const from = addDays(p.today, -Math.round(months * 30.44));
-    const period = p.outcomes.filter((o) => o.recorded_on >= from && o.recorded_on <= p.today).map((o) => ({ previous_revenue: Number(o.previous_revenue), new_revenue: Number(o.new_revenue) }));
+    const periodRows = p.outcomes.filter((o) => o.recorded_on >= from && o.recorded_on <= p.today).map((o) => ({ ...o, previous_revenue: Number(o.previous_revenue), new_revenue: Number(o.new_revenue) }));
+    const period = periodRows.map((o) => ({ previous_revenue: o.previous_revenue, new_revenue: o.new_revenue }));
     const churn = CHURN_REASONS.map((r) => ({ key: r, name: labels.reason(t, r), count: p.outcomes.filter((o) => o.outcome === "Churned" && o.churn_reason === r).length })).filter((x) => x.count > 0);
     const adoption = PRODUCTS.map((k) => {
       const held = p.active.filter((a) => a.products.some((x) => x.product === k));
@@ -62,12 +65,18 @@ function Dashboards() {
     }).filter((w) => w.accounts > 0 || p.members.length <= 8);
     return {
       byBand, due90, atRisk, ret: retention(period), periodCount: period.length, churn, adoption, workload,
+      split: retentionBy(periodRows, p.accounts, dim),
+      tenure: churnByTenure(periodRows, p.accounts),
+      bySector: retentionBy(periodRows, p.accounts, "sector").sort((x, y) => y.churnRate - x.churnRate || y.renewals - x.renewals),
       pipeline: p.active.reduce((s, a) => s + a.expansions.reduce((x, e) => x + e.estimate, 0), 0),
       candidates: p.active.filter((a) => a.expansions.length).length,
       prepared: due90.filter((a) => reviewPrepared(a.value_review_on, a.renewal_date)).length,
       goals: (["Met", "On track", "Missed"] as const).map((st) => ({ status: st, count: p.goals.filter((g) => g.status === st && p.active.some((a) => a.id === g.account_id)).length })),
     };
-  }, [p, t, months]);
+  }, [p, t, months, dim]);
+  const memberName = (id: string) => (id === "none" ? t("Unassigned", "Non attribué") : p.members.find((m) => m.id === id)?.full_name ?? t("Former teammate", "Ancien membre"));
+  const groupName = (k: string) => (dim === "owner" ? memberName(k) : dim === "segment" ? labels.segment(t, k) : dim === "country" ? labels.country(t, k) : labels.sector(t, k));
+  const tenureName = (k: string) => ({ lt1: t("First year", "Première année"), "1to2": t("1–2 years", "1 à 2 ans"), "2to3": t("2–3 years", "2 à 3 ans"), "3plus": t("3 years or more", "3 ans ou plus"), unknown: t("Start date unknown", "Date de début inconnue") })[k] ?? k;
 
   const pct = (n: number | null) => (n === null ? "–" : `${f.num(n)}%`);
   const total = p.active.length || 1;
@@ -183,6 +192,63 @@ function Dashboards() {
           <p className="mt-2 text-xs text-muted-foreground tabular-nums">{t("Revenue up for renewal in the period:", "Revenu à renouveler sur la période :")} {f.eur(d.ret.starting)}</p>
         </Card>
 
+        <Card className="lg:col-span-2" title={t("Retention breakdown", "Rétention détaillée")} note={t(`Renewals recorded in the last ${months} months (change the period in Revenue retention). Groups with fewer than ${SMALL_SAMPLE} renewals are marked *: too few to read much into.`, `Renouvellements enregistrés sur les ${months} derniers mois (période modifiable dans Rétention du revenu). Les groupes de moins de ${SMALL_SAMPLE} renouvellements sont marqués * : trop peu pour conclure.`)}>
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <div role="group" aria-label={t("Split by", "Répartir par")} className="flex flex-wrap gap-1">
+              {(["segment", "country", "sector", "owner"] as Dimension[]).map((k) => (
+                <button key={k} type="button" aria-pressed={dim === k} onClick={() => setDim(k)} className={`min-h-8 rounded-full border px-3 text-sm ${dim === k ? "bg-primary text-primary-foreground" : "hover:bg-accent"}`}>
+                  {{ segment: t("Segment", "Segment"), country: t("Country", "Pays"), sector: t("Sector", "Secteur"), owner: "CSM" }[k]}
+                </button>
+              ))}
+            </div>
+            <span className="text-xs text-muted-foreground tabular-nums">{t("Portfolio:", "Portefeuille :")} GRR {pct(d.ret.grr)} · NRR {pct(d.ret.nrr)}</span>
+          </div>
+          {d.split.length === 0 ? <p className="text-sm text-muted-foreground">{t("No renewals recorded in this period.", "Aucun renouvellement sur cette période.")}</p> : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="text-left text-xs text-muted-foreground">
+                  <tr>
+                    <th className="py-1 pr-3">{{ segment: t("Segment", "Segment"), country: t("Country", "Pays"), sector: t("Sector", "Secteur"), owner: "CSM" }[dim]}</th>
+                    <th className="py-1 pr-3 text-right">{t("Renewals", "Renouv.")}</th>
+                    <th className="py-1 pr-3 text-right">{t("Up for renewal", "À renouveler")}</th>
+                    <th className="py-1 pr-3">GRR</th>
+                    <th className="py-1 pr-3 text-right">NRR</th>
+                    <th className="py-1 text-right">{t("Churned", "Perdus")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.split.map((r) => {
+                    const below = r.grr !== null && d.ret.grr !== null && r.grr < d.ret.grr - 5;
+                    return (
+                      <tr key={r.key} className="border-t">
+                        <td className="py-1.5 pr-3 font-medium">
+                          {dim === "owner" && r.key !== "none" ? <Link to="/$mode/accounts" params={{ mode }} search={{ owner: r.key, stage: "all" }} className="hover:underline">{groupName(r.key)}</Link> : groupName(r.key)}
+                          {r.renewals < SMALL_SAMPLE ? <span className="text-muted-foreground" title={t("Too few renewals to read much into", "Trop peu de renouvellements pour conclure")}> *</span> : null}
+                        </td>
+                        <td className="py-1.5 pr-3 text-right tabular-nums">{r.renewals}</td>
+                        <td className="py-1.5 pr-3 text-right tabular-nums">{f.eur(r.starting)}</td>
+                        <td className="py-1.5 pr-3">
+                          <div className="flex items-center gap-2">
+                            <div className="h-2 w-20 overflow-hidden rounded-full bg-muted" aria-hidden="true"><div className="h-full rounded-full" style={{ width: `${Math.min(100, r.grr ?? 0)}%`, background: below ? "var(--band-red)" : "var(--band-green)" }} /></div>
+                            <span className={`tabular-nums ${below ? "font-semibold text-destructive" : ""}`}>{pct(r.grr)}</span>
+                          </div>
+                        </td>
+                        <td className="py-1.5 pr-3 text-right tabular-nums">{pct(r.nrr)}</td>
+                        <td className="py-1.5 text-right tabular-nums">{r.churned ? `${r.churned} (${f.num(r.churnRate)}%)` : "–"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              <p className="mt-2 text-xs text-muted-foreground">{t("GRR in red: more than 5 points below the portfolio.", "GRR en rouge : plus de 5 points sous le portefeuille.")}</p>
+            </div>
+          )}
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <ChurnBars title={t("Churn by tenure at renewal", "Pertes selon l'ancienneté au renouvellement")} rows={d.tenure} name={tenureName} f={f} t={t} />
+            <ChurnBars title={t("Churn by sector", "Pertes par secteur")} rows={d.bySector} name={(k) => labels.sector(t, k)} f={f} t={t} />
+          </div>
+        </Card>
+
         <Card title={t("Product adoption", "Adoption des produits")} note={t("Active merchants holding each product, and using it in the last 30 days", "Marchands actifs ayant chaque produit, et l'utilisant depuis 30 jours")}>
           <ul className="space-y-3">
             {d.adoption.map((a) => (
@@ -253,5 +319,27 @@ function Dashboards() {
         </Card>
       </div>
     </TooltipProvider>
+  );
+}
+
+function ChurnBars({ title, rows, name, f, t }: { title: string; rows: BreakdownRow[]; name: (k: string) => string; f: ReturnType<typeof useFormat>; t: ReturnType<typeof useT> }) {
+  const max = Math.max(1, ...rows.map((r) => r.churnRate));
+  return (
+    <div>
+      <h3 className="mb-2 text-xs font-medium text-muted-foreground">{title}</h3>
+      {rows.length === 0 ? <p className="text-sm text-muted-foreground">{t("No renewals recorded in this period.", "Aucun renouvellement sur cette période.")}</p> : (
+        <ul className="space-y-2">
+          {rows.map((r) => (
+            <li key={r.key} className="text-sm">
+              <div className="flex justify-between gap-2">
+                <span>{name(r.key)}{r.renewals < SMALL_SAMPLE ? <span className="text-muted-foreground"> *</span> : null}</span>
+                <span className="tabular-nums text-muted-foreground">{t(`${r.churned} of ${r.renewals}`, `${r.churned} sur ${r.renewals}`)} · <span className="font-medium text-foreground">{f.num(r.churnRate)}%</span></span>
+              </div>
+              <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true"><div className="h-full rounded-full" style={{ width: `${(r.churnRate / max) * 100}%`, background: "var(--chart-3)" }} /></div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
