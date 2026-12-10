@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Mail, MessageSquareText } from "lucide-react";
@@ -40,10 +41,10 @@ function CallPrep() {
   const { id } = Route.useParams();
   const a = p.accounts.find((x) => x.id === id);
   const detail = useQuery({ ...accountDetailQuery(mode, id, p.shift.days), enabled: !!a });
-    // Name the browser tab after the merchant, e.g. "Bistro Vondel — Vitals".
+  // Name the browser tab after the merchant, e.g. "Bistro Vondel — Vitals".
   const merchantName = a?.name;
   useEffect(() => {
-    if (merchantName) document.title = `${Call prep:} — Vitals`;
+    if (merchantName) document.title = `Call prep: ${merchantName} — Vitals`;
   }, [merchantName]);
   if (!a) return <Empty>{t("This account does not exist.", "Ce compte n'existe pas.")}</Empty>;
 
