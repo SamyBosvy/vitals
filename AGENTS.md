@@ -51,3 +51,4 @@ use the editor.
 - Call prep (`/$mode/prep/$id`) is the phone-first screen before a merchant call; its talking points come from `talkingPoints` in `src/lib/prep.ts` (money and relationship risks first, max 3).
 - Ctrl/Cmd+K opens `SearchPalette` (accounts, contacts, pages). Contacts are fetched only when the palette opens.
 - Tasks without a playbook have `run_id = null` ("Other tasks"). Cancelling a playbook sets `playbook_runs.status = 'cancelled'` and deletes only its open tasks; finished tasks stay as history. Only the CS Lead reassigns task owners.
+- Accounts list filters and sorting live in `src/lib/accountFilter.ts`. Saved views are kept in the browser (localStorage, per workspace); the built-in views are code. Searching matches merchant names and contacts (name, role, email).

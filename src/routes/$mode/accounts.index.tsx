@@ -1,12 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Download, Plus, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Bookmark, Download, Plus, Search, X } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { supabase } from "@/integrations/supabase/client";
+import { DEFAULT_DIR, NO_FILTERS, filterAccounts, sortAccounts, type Dir, type Filters, type SavedView, type SortKey } from "@/lib/accountFilter";
 import { AccountDialog } from "@/components/dialogs";
 import { ChurnedTag, Empty, HealthBadge, PageHeader, Sparkline, Trend } from "@/components/bits";
 import { Select } from "@/components/fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { STAGES } from "@/lib/constants";
+import { COUNTRIES, PRODUCTS, SEGMENTS, STAGES } from "@/lib/constants";
 import { download, toCsv } from "@/lib/csv";
 import { driverLine, labels, useFormat, useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
@@ -29,24 +33,38 @@ export const Route = createFileRoute("/$mode/accounts/")({
   component: Accounts,
 });
 
-type Sort = "name" | "score" | "tpv" | "revenue" | "renewal";
+const VIEWS_KEY = (mode: string) => `vitals-views-${mode}`;
+function loadViews(mode: string): SavedView[] {
+  try {
+    const raw = window.localStorage.getItem(VIEWS_KEY(mode));
+    return raw ? (JSON.parse(raw) as SavedView[]).filter((v) => v && typeof v.name === "string" && v.filters) : [];
+  } catch {
+    return [];
+  }
+}
+function storeViews(mode: string, views: SavedView[]) {
+  try {
+    window.localStorage.setItem(VIEWS_KEY(mode), JSON.stringify(views));
+  } catch {
+    /* storage can be unavailable; views then last for this visit only */
+  }
+}
 
 function Accounts() {
   const t = useT();
   const f = useFormat();
   const ws = useWorkspace();
-  const { mode, p } = ws;
+  const { mode, p, wsId } = ws;
   const search = Route.useSearch();
   const navigate = useNavigate();
   const [q, setQ] = useState("");
-  const [band, setBand] = useState(search.band ?? "all");
-  const [owner, setOwner] = useState(search.owner ?? "all");
-  const [stage, setStage] = useState(search.stage ?? (search.reason ? "Churned" : "active"));
+  const fromSearch = (): Filters => ({ ...NO_FILTERS, band: search.band ?? "all", owner: search.owner ?? "all", stage: search.stage ?? (search.reason ? "Churned" : "active") });
+  const [fl, setFl] = useState<Filters>(fromSearch);
   useEffect(() => {
-    setBand(search.band ?? "all");
-    setOwner(search.owner ?? "all");
-    setStage(search.stage ?? (search.reason ? "Churned" : "active"));
+    setFl(fromSearch());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search.band, search.owner, search.stage, search.reason]);
+  const set = <K extends keyof Filters>(k: K, v: Filters[K]) => { setFl((x) => ({ ...x, [k]: v })); setShown(50); };
   const risk = search.risk === "90";
   const reason = search.reason;
   const reasonOf = useMemo(() => {
@@ -55,34 +73,60 @@ function Accounts() {
     return m;
   }, [p.outcomes]);
   const clearPreset = () => void navigate({ to: "/$mode/accounts", params: { mode }, search: {}, replace: true });
-  const [sort, setSort] = useState<Sort>("score");
+  const [sort, setSort] = useState<SortKey>("score");
+  const [dir, setDir] = useState<Dir>("asc");
+  const sortBy = (k: SortKey) => { if (k === sort) setDir((d) => (d === "asc" ? "desc" : "asc")); else { setSort(k); setDir(DEFAULT_DIR[k]); } };
   const [shown, setShown] = useState(50);
   const [adding, setAdding] = useState(false);
+  const [views, setViews] = useState<SavedView[]>([]);
+  useEffect(() => setViews(loadViews(mode)), [mode]);
+  const [naming, setNaming] = useState<string | null>(null);
+
+  // Contacts are searched too, once at least two letters are typed.
+  const needle = q.trim().toLowerCase();
+  const contacts = useQuery({
+    queryKey: ["search-contacts", mode],
+    enabled: needle.length >= 2,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("contacts").select("id, name, role, email, account_id").eq("workspace_id", wsId).limit(5000);
+      if (error) throw new Error(error.message);
+      return data ?? [];
+    },
+  });
+  const matchIds = useMemo(() => {
+    if (!needle) return null;
+    const ids = new Set(p.accounts.filter((a) => a.name.toLowerCase().includes(needle)).map((a) => a.id));
+    for (const c of contacts.data ?? []) if (`${c.name} ${c.email} ${c.role}`.toLowerCase().includes(needle)) ids.add(c.account_id);
+    return ids;
+  }, [needle, p.accounts, contacts.data]);
 
   const rows = useMemo(() => {
-    const needle = q.trim().toLowerCase();
-    const list = p.accounts.filter(
+    const list = filterAccounts(p.accounts, fl, p.today, matchIds).filter(
       (a) =>
-        (!needle || a.name.toLowerCase().includes(needle)) &&
-        (band === "all" || a.health?.band === band) &&
-        (owner === "all" || a.owner_id === owner) &&
-        (stage === "all" || (stage === "active" ? a.stage !== "Churned" : a.stage === stage)) &&
         (!risk || (!!a.health && a.health.band !== "green" && a.renewalInDays !== null && a.renewalInDays >= 0 && a.renewalInDays <= 90)) &&
         (!reason || reasonOf.get(a.id) === reason),
     );
-    const by: Record<Sort, (a: (typeof list)[number]) => number | string> = {
-      name: (a) => a.name,
-      score: (a) => a.health?.score ?? 999,
-      tpv: (a) => -a.latestTpv,
-      revenue: (a) => -a.annual_revenue,
-      renewal: (a) => a.renewal_date ?? "9999",
-    };
-    return [...list].sort((x, y) => {
-      const a = by[sort](x);
-      const b = by[sort](y);
-      return typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b));
-    });
-  }, [p.accounts, q, band, owner, stage, sort, risk, reason, reasonOf]);
+    return sortAccounts(list, sort, dir);
+  }, [p.accounts, p.today, fl, matchIds, sort, dir, risk, reason, reasonOf]);
+
+  const presets: SavedView[] = [
+    ...(ws.userId && p.members.some((m) => m.id === ws.userId) ? [{ name: t("My red accounts renewing this quarter", "Mes comptes rouges à renouveler ce trimestre"), filters: { ...NO_FILTERS, owner: ws.userId, band: "red", renew: "quarter" as const }, sort: "renewal" as SortKey, dir: "asc" as Dir }] : []),
+    { name: t("At risk, renewing in 90 days", "À risque, renouvellement sous 90 jours"), filters: { ...NO_FILTERS, band: "red", renew: "90" }, sort: "revenue", dir: "desc" },
+    { name: t("Expansion candidates", "Opportunités d'expansion"), filters: { ...NO_FILTERS, expansion: true }, sort: "revenue", dir: "desc" },
+    { name: t("Card reader only", "Terminal uniquement"), filters: { ...NO_FILTERS, product: "no:online_checkout" }, sort: "tpv", dir: "desc" },
+  ];
+  const applyView = (v: SavedView) => { setFl(v.filters); setSort(v.sort); setDir(v.dir); setShown(50); };
+  const saveView = () => {
+    const name = (naming ?? "").trim().slice(0, 60);
+    if (!name) return;
+    const next = [...views.filter((v) => v.name !== name), { name, filters: fl, sort, dir }];
+    setViews(next);
+    storeViews(mode, next);
+    setNaming(null);
+  };
+  const removeView = (name: string) => { const next = views.filter((v) => v.name !== name); setViews(next); storeViews(mode, next); };
+  const filtered = JSON.stringify(fl) !== JSON.stringify(NO_FILTERS) || !!needle;
 
   const exportAccounts = () =>
     download(
@@ -121,33 +165,75 @@ function Accounts() {
         <Button onClick={() => { if (ws.guard()) setAdding(true); }}><Plus className="h-4 w-4" aria-hidden="true" />{t("Add account", "Ajouter un compte")}</Button>
       </PageHeader>
 
-      <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="relative lg:col-span-1">
+      <div className="mb-3 flex flex-wrap items-center gap-1.5" aria-label={t("Views", "Vues")}>
+        {presets.map((v) => <Button key={v.name} size="sm" variant="outline" className="rounded-full" onClick={() => applyView(v)}>{v.name}</Button>)}
+        {views.map((v) => (
+          <span key={v.name} className="inline-flex items-center rounded-full border bg-accent/60">
+            <button type="button" className="min-h-8 px-3 text-sm font-medium" onClick={() => applyView(v)}>{v.name}</button>
+            <button type="button" className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-accent" aria-label={t(`Delete view ${v.name}`, `Supprimer la vue ${v.name}`)} onClick={() => removeView(v.name)}><X className="h-3.5 w-3.5" aria-hidden="true" /></button>
+          </span>
+        ))}
+        {naming === null ? (
+          <Button size="sm" variant="ghost" className="rounded-full" disabled={!filtered} onClick={() => setNaming("")}><Bookmark className="h-4 w-4" aria-hidden="true" />{t("Save this view", "Enregistrer cette vue")}</Button>
+        ) : (
+          <form className="flex items-center gap-1" onSubmit={(e) => { e.preventDefault(); saveView(); }}>
+            <Input autoFocus aria-label={t("View name", "Nom de la vue")} value={naming} maxLength={60} onChange={(e) => setNaming(e.target.value)} placeholder={t("Name this view", "Nommer la vue")} className="h-8 w-48" />
+            <Button size="sm" type="submit" disabled={!naming.trim()}>{t("Save", "Enregistrer")}</Button>
+            <Button size="sm" type="button" variant="ghost" onClick={() => setNaming(null)}>{t("Cancel", "Annuler")}</Button>
+          </form>
+        )}
+        {filtered ? <Button size="sm" variant="ghost" className="rounded-full" onClick={() => { setFl(NO_FILTERS); setQ(""); }}>{t("Reset filters", "Réinitialiser")}</Button> : null}
+      </div>
+
+      <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
+        <div className="relative sm:col-span-2 lg:col-span-2">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input aria-label={t("Search accounts", "Rechercher un compte")} placeholder={t("Search accounts", "Rechercher un compte")} value={q} onChange={(e) => { setQ(e.target.value); setShown(50); }} className="pl-9" />
+          <Input aria-label={t("Search merchants or contacts", "Rechercher marchands ou contacts")} placeholder={t("Search merchants or contacts", "Marchands ou contacts")} value={q} onChange={(e) => { setQ(e.target.value); setShown(50); }} className="pl-9" />
         </div>
-        <Select aria-label={t("Health band", "Niveau de santé")} value={band} onChange={(e) => setBand(e.target.value)}>
+        <Select aria-label={t("Health band", "Niveau de santé")} value={fl.band} onChange={(e) => set("band", e.target.value)}>
           <option value="all">{t("All health bands", "Tous les niveaux")}</option>
           <option value="green">{labels.band(t, "green")}</option>
           <option value="amber">{labels.band(t, "amber")}</option>
           <option value="red">{labels.band(t, "red")}</option>
         </Select>
-        <Select aria-label={t("Owner", "Responsable")} value={owner} onChange={(e) => setOwner(e.target.value)}>
+        <Select aria-label={t("Owner", "Responsable")} value={fl.owner} onChange={(e) => set("owner", e.target.value)}>
           <option value="all">{t("All CSMs", "Tous les CSM")}</option>
           {p.members.map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
         </Select>
-        <Select aria-label={t("Stage", "Étape")} value={stage} onChange={(e) => setStage(e.target.value)}>
+        <Select aria-label={t("Stage", "Étape")} value={fl.stage} onChange={(e) => set("stage", e.target.value)}>
           <option value="active">{t("Active accounts", "Comptes actifs")}</option>
           <option value="all">{t("All stages", "Toutes les étapes")}</option>
-          {STAGES.map((s) => <option key={s} value={s}>{labels.stage(t, s)}</option>)}
+          {STAGES.map((st) => <option key={st} value={st}>{labels.stage(t, st)}</option>)}
         </Select>
-        <Select aria-label={t("Sort", "Tri")} value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+        <Select aria-label={t("Country", "Pays")} value={fl.country} onChange={(e) => set("country", e.target.value)}>
+          <option value="all">{t("All countries", "Tous les pays")}</option>
+          {COUNTRIES.map((c) => <option key={c} value={c}>{labels.country(t, c)}</option>)}
+        </Select>
+        <Select aria-label={t("Segment", "Segment")} value={fl.segment} onChange={(e) => set("segment", e.target.value)}>
+          <option value="all">{t("All segments", "Tous les segments")}</option>
+          {SEGMENTS.map((sg) => <option key={sg} value={sg}>{labels.segment(t, sg)}</option>)}
+        </Select>
+        <Select aria-label={t("Product", "Produit")} value={fl.product} onChange={(e) => set("product", e.target.value)}>
+          <option value="all">{t("Any product", "Tous produits")}</option>
+          {PRODUCTS.map((k) => <option key={k} value={k}>{t("Has", "Avec")} {labels.product(t, k)}</option>)}
+          {PRODUCTS.map((k) => <option key={`no:${k}`} value={`no:${k}`}>{t("Without", "Sans")} {labels.product(t, k)}</option>)}
+        </Select>
+        <Select aria-label={t("Renewal", "Renouvellement")} value={fl.renew} onChange={(e) => set("renew", e.target.value as Filters["renew"])}>
+          <option value="all">{t("Any renewal date", "Toute date")}</option>
+          <option value="quarter">{t("Renewing this quarter", "Ce trimestre")}</option>
+          <option value="90">{t("Renewing in 90 days", "Sous 90 jours")}</option>
+        </Select>
+        <Select aria-label={t("Sort", "Tri")} value={sort} onChange={(e) => { const k = e.target.value as SortKey; setSort(k); setDir(DEFAULT_DIR[k]); }} className="md:hidden">
           <option value="score">{t("Sort: lowest health first", "Tri : santé la plus basse")}</option>
           <option value="name">{t("Sort: name", "Tri : nom")}</option>
           <option value="tpv">{t("Sort: highest TPV", "Tri : TPV le plus élevé")}</option>
           <option value="revenue">{t("Sort: highest revenue", "Tri : revenu le plus élevé")}</option>
           <option value="renewal">{t("Sort: next renewal", "Tri : prochain renouvellement")}</option>
+          <option value="alerts">{t("Sort: most open alerts", "Tri : plus d'alertes")}</option>
         </Select>
+        <label className="flex min-h-10 items-center gap-2 rounded-md border px-3 text-sm">
+          <Checkbox checked={fl.expansion} onCheckedChange={(c) => set("expansion", c === true)} />{t("Expansion candidates", "Opportunités")}
+        </label>
       </div>
 
       {risk || reason ? (
@@ -172,12 +258,14 @@ function Accounts() {
             <table className="w-full text-sm">
               <thead className="bg-muted text-left text-xs font-medium text-muted-foreground">
                 <tr>
-                  <th className="px-3 py-2">{t("Merchant", "Marchand")}</th>
-                  <th className="px-3 py-2">{t("Health", "Santé")}</th>
-                  <th className="px-3 py-2 text-right">{t("TPV / month", "TPV / mois")}</th>
+                  <SortTh k="name" cur={sort} dir={dir} onSort={sortBy}>{t("Merchant", "Marchand")}</SortTh>
+                  <SortTh k="score" cur={sort} dir={dir} onSort={sortBy}>{t("Health", "Santé")}</SortTh>
+                  <SortTh k="alerts" cur={sort} dir={dir} onSort={sortBy} right>{t("Open alerts", "Alertes")}</SortTh>
+                  <SortTh k="tpv" cur={sort} dir={dir} onSort={sortBy} right>{t("TPV / month", "TPV / mois")}</SortTh>
                   <th className="px-3 py-2">{t("3-month trend", "Tendance 3 mois")}</th>
-                  <th className="px-3 py-2 text-right">{t("Annual revenue", "Revenu annuel")}</th>
-                  <th className="px-3 py-2">{t("Renewal", "Renouvellement")}</th>
+                  <th className="px-3 py-2">{t("Products", "Produits")}</th>
+                  <SortTh k="revenue" cur={sort} dir={dir} onSort={sortBy} right>{t("Annual revenue", "Revenu annuel")}</SortTh>
+                  <SortTh k="renewal" cur={sort} dir={dir} onSort={sortBy}>{t("Renewal", "Renouvellement")}</SortTh>
                   <th className="px-3 py-2">{t("Owner", "Responsable")}</th>
                   <th className="px-3 py-2">{t("Stage", "Étape")}</th>
                 </tr>
@@ -190,8 +278,10 @@ function Accounts() {
                       <div className="text-xs text-muted-foreground">{labels.sector(t, a.sector)} · {labels.country(t, a.country)} · {labels.segment(t, a.segment)}</div>
                     </td>
                     <td className="px-3 py-2">{a.health ? <HealthBadge score={a.health.score} band={a.health.band} /> : <ChurnedTag />}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{(() => { const n = a.alerts.filter((x) => x.state === "open").length; return n ? <span className="font-medium">{n}</span> : <span className="text-muted-foreground">–</span>; })()}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{f.eur(a.latestTpv)}</td>
                     <td className="px-3 py-2"><div className="flex items-center gap-2"><Sparkline values={a.tpv.map((x) => x.tpv)} label={t("TPV, last 12 months", "TPV, 12 derniers mois")} /><Trend pct={a.trend} text={f.pct(a.trend === null ? null : Math.round(a.trend))} /></div></td>
+                    <td className="px-3 py-2"><span className="flex gap-1">{PRODUCTS.map((k) => { const pr = a.products.find((x) => x.product === k); return <span key={k} title={labels.product(t, k)} aria-label={`${labels.product(t, k)}: ${pr ? (pr.active_30d ? t("active", "actif") : t("held, not used", "détenu, inutilisé")) : t("not held", "non détenu")}`} className={`inline-flex h-6 min-w-6 items-center justify-center rounded border px-1 text-[10px] font-semibold ${pr ? (pr.active_30d ? "border-pulse/40 bg-accent text-foreground" : "text-muted-foreground line-through") : "border-dashed text-muted-foreground/50"}`}>{k === "card_reader" ? "CR" : k === "online_checkout" ? "OC" : "INV"}</span>; })}</span></td>
                     <td className="px-3 py-2 text-right tabular-nums">{f.eur(a.annual_revenue)}</td>
                     <td className="px-3 py-2 tabular-nums">{a.stage === "Churned" ? "–" : f.date(a.renewal_date)}</td>
                     <td className="px-3 py-2">{a.owner?.full_name ?? "–"}</td>
@@ -230,5 +320,17 @@ function Accounts() {
       )}
       <AccountDialog open={adding} onOpenChange={setAdding} account={null} />
     </>
+  );
+}
+
+function SortTh({ k, cur, dir, onSort, right, children }: { k: SortKey; cur: SortKey; dir: Dir; onSort: (k: SortKey) => void; right?: boolean; children: ReactNode }) {
+  const active = k === cur;
+  return (
+    <th className={`px-3 py-2 ${right ? "text-right" : ""}`} aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : "none"}>
+      <button type="button" onClick={() => onSort(k)} className={`inline-flex items-center gap-1 rounded hover:text-foreground ${active ? "text-foreground" : ""}`}>
+        {children}
+        {active ? (dir === "asc" ? <ArrowUp className="h-3 w-3" aria-hidden="true" /> : <ArrowDown className="h-3 w-3" aria-hidden="true" />) : <ArrowUpDown className="h-3 w-3 opacity-40" aria-hidden="true" />}
+      </button>
+    </th>
   );
 }
