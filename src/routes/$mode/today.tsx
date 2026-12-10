@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { Check, ListChecks, Mail, Plus } from "lucide-react";
-import { DraftDialog, PlaybookDialog, ResolveDialog, TaskDialog, snoozeAlert, templateName } from "@/components/dialogs";
+import { DraftDialog, PlaybookDialog, ResolveDialog, SnoozeUntilDialog, TaskDialog, snoozeAlerts, templateName, type AlertTarget } from "@/components/dialogs";
 import { Empty, HealthBadge, PageHeader, Stat } from "@/components/bits";
 import { Select } from "@/components/fields";
 import { Button } from "@/components/ui/button";
@@ -37,7 +37,9 @@ function Today() {
   const [playbook, setPlaybook] = useState<{ account: AccountView; key: string } | null>(null);
   const [draft, setDraft] = useState<{ account: AccountView; situation: Situation; reason: string } | null>(null);
   const [addTask, setAddTask] = useState(false);
-  const [resolve, setResolve] = useState<{ account: AccountView; types: AlertType[] } | null>(null);
+  const [resolve, setResolve] = useState<AlertTarget[]>([]);
+  const [snoozeUntil, setSnoozeUntil] = useState<AlertTarget[]>([]);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
 
   const accounts = useMemo(() => p.active.filter((a) => csm === "all" || a.owner_id === csm), [p.active, csm]);
   const counts = useMemo(() => {
@@ -48,6 +50,7 @@ function Today() {
   const groups = useMemo(() => groupAlerts(accounts.map((a) => ({ account: a, alerts: a.alerts })), view), [accounts, view]);
   const top = useMemo(() => groupAlerts(accounts.map((a) => ({ account: a, alerts: a.alerts })), "open").slice(0, 5), [accounts]);
   const atRisk = top.reduce((s, g) => s + g.account.annual_revenue, 0);
+  const targetsOf = (ids: Set<string>): AlertTarget[] => groups.filter((g) => ids.has(g.account.id)).map((g) => ({ account: g.account, types: g.alerts.map((x) => x.type) }));
   const byId = useMemo(() => new Map(p.accounts.map((a) => [a.id, a])), [p.accounts]);
   const tasks = p.tasks.filter((k) => !k.done_at && (csm === "all" || k.owner_id === csm));
   const dueSoon = tasks.filter((k) => k.due_date <= addDays(p.today, 14)).slice(0, 40);
@@ -108,12 +111,27 @@ function Today() {
             <h2 id="alerts-h" className="text-lg font-semibold">{t("Alert inbox", "Boîte d'alertes")}</h2>
             <div className="flex gap-1 rounded-md border p-1" role="tablist">
               {(["open", "snoozed", "resolved"] as const).map((s) => (
-                <button key={s} role="tab" aria-selected={view === s} onClick={() => { setView(s); setShown(25); }} className={`rounded px-3 py-1 text-sm font-medium ${view === s ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}>
+                <button key={s} role="tab" aria-selected={view === s} onClick={() => { setView(s); setShown(25); setPicked(new Set()); }} className={`rounded px-3 py-1 text-sm font-medium ${view === s ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}>
                   {s === "open" ? t("Open", "Ouvertes") : s === "snoozed" ? t("Snoozed", "En pause") : t("Resolved", "Résolues")} <span className="tabular-nums">({counts[s]})</span>
                 </button>
               ))}
             </div>
           </div>
+          {view !== "resolved" && groups.length ? (
+            <div className="sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-lg border bg-background/95 p-2 text-sm backdrop-blur">
+              <label className="flex min-h-10 items-center gap-2 px-1">
+                <Checkbox className="h-5 w-5" checked={picked.size > 0 && picked.size === Math.min(shown, groups.length)} onCheckedChange={(c) => setPicked(c === true ? new Set(groups.slice(0, shown).map((g) => g.account.id)) : new Set())} aria-label={t("Select all shown", "Tout sélectionner")} />
+                {picked.size ? t(`${picked.size} selected`, `${picked.size} sélectionné${picked.size > 1 ? "s" : ""}`) : t("Select", "Sélectionner")}
+              </label>
+              {picked.size ? (
+                <>
+                  <SnoozeSelect onPick={(d) => { const tg = targetsOf(picked); if (d === "date") setSnoozeUntil(tg); else void snoozeAlerts(ws, tg, addDays(p.today, d), t).then((ok) => ok && setPicked(new Set())); }} />
+                  <Button size="sm" variant="outline" onClick={() => setResolve(targetsOf(picked))}><Check className="h-4 w-4" aria-hidden="true" />{t("Resolve selected", "Résoudre la sélection")}</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setPicked(new Set())}>{t("Clear", "Effacer")}</Button>
+                </>
+              ) : null}
+            </div>
+          ) : null}
           {groups.length === 0 ? (
             <Empty>{view === "open" ? t("No open alerts. Nothing needs you right now.", "Aucune alerte ouverte. Rien ne demande votre attention.") : t("Nothing here.", "Rien ici.")}</Empty>
           ) : (
@@ -126,8 +144,12 @@ function Today() {
                 const running = p.runs.some((r) => r.account_id === account.id && p.tasks.some((k) => k.run_id === r.id && !k.done_at));
                 const types = alerts.map((x) => x.type);
                 return (
-                  <li key={account.id} className="rounded-lg border bg-card p-4">
-                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                  <li key={account.id} className={`rounded-lg border bg-card p-4 ${picked.has(account.id) ? "ring-2 ring-primary/40" : ""}`}>
+                    <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3">
+                      {view !== "resolved" ? (
+                        <Checkbox className="mt-0.5 h-5 w-5" checked={picked.has(account.id)} aria-label={t(`Select ${account.name}`, `Sélectionner ${account.name}`)}
+                          onCheckedChange={(c) => setPicked((s) => { const n = new Set(s); if (c === true) n.add(account.id); else n.delete(account.id); return n; })} />
+                      ) : <span />}
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-baseline gap-x-2">
                           {view === "open" ? <span className="text-xs font-semibold tabular-nums text-muted-foreground">#{i + 1}</span> : null}
@@ -157,14 +179,9 @@ function Today() {
                           <Mail className="h-4 w-4" aria-hidden="true" />{t("Draft email", "Rédiger un e-mail")}
                         </Button>
                         {view === "open" ? (
-                          <Select aria-label={t("Snooze", "Mettre en pause")} value="" className="h-8 w-40" onChange={(e) => { const d = Number(e.target.value); if (d) void snoozeAlert(ws, account, types, d, t(`Snoozed for ${d} days.`, `En pause pour ${d} jours.`)); }}>
-                            <option value="">{t("Snooze…", "Mettre en pause…")}</option>
-                            <option value="1">{t("1 day", "1 jour")}</option>
-                            <option value="7">{t("7 days", "7 jours")}</option>
-                            <option value="30">{t("30 days", "30 jours")}</option>
-                          </Select>
+                          <SnoozeSelect onPick={(d) => { if (d === "date") setSnoozeUntil([{ account, types }]); else void snoozeAlerts(ws, [{ account, types }], addDays(p.today, d), t); }} />
                         ) : null}
-                        <Button size="sm" variant="outline" onClick={() => setResolve({ account, types })}>
+                        <Button size="sm" variant="outline" onClick={() => setResolve([{ account, types }])}>
                           <Check className="h-4 w-4" aria-hidden="true" />{alerts.length > 1 ? t(`Resolve all ${alerts.length}`, `Tout résoudre (${alerts.length})`) : t("Resolve", "Résoudre")}
                         </Button>
                       </div>
@@ -218,7 +235,21 @@ function Today() {
       <PlaybookDialog open={!!playbook} onOpenChange={(o) => !o && setPlaybook(null)} account={playbook?.account ?? null} {...(playbook ? { suggested: playbook.key } : {})} />
       <DraftDialog open={!!draft} onOpenChange={(o) => !o && setDraft(null)} account={draft?.account ?? null} {...(draft ? { situation: draft.situation, reason: draft.reason } : {})} />
       <TaskDialog open={addTask} onOpenChange={setAddTask} account={null} task={null} />
-      <ResolveDialog open={!!resolve} onOpenChange={(o) => !o && setResolve(null)} account={resolve?.account ?? null} types={resolve?.types ?? []} />
+      <ResolveDialog open={resolve.length > 0} onOpenChange={(o) => { if (!o) { setResolve([]); setPicked(new Set()); } }} targets={resolve} />
+      <SnoozeUntilDialog open={snoozeUntil.length > 0} onOpenChange={(o) => { if (!o) { setSnoozeUntil([]); setPicked(new Set()); } }} targets={snoozeUntil} />
     </>
+  );
+}
+
+function SnoozeSelect({ onPick }: { onPick: (d: number | "date") => void }) {
+  const t = useT();
+  return (
+    <Select aria-label={t("Snooze", "Mettre en pause")} value="" className="h-8 w-44" onChange={(e) => { const v = e.target.value; if (v === "date") onPick("date"); else if (Number(v)) onPick(Number(v)); }}>
+      <option value="">{t("Snooze…", "Mettre en pause…")}</option>
+      <option value="1">{t("1 day", "1 jour")}</option>
+      <option value="7">{t("7 days", "7 jours")}</option>
+      <option value="30">{t("30 days", "30 jours")}</option>
+      <option value="date">{t("Until a date…", "Jusqu'à une date…")}</option>
+    </Select>
   );
 }

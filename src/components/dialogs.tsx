@@ -243,30 +243,38 @@ export function DraftDialog({ account, situation, reason, ...d }: DialogProps & 
   );
 }
 
-/* ---------- Resolve alerts ---------- */
-export function ResolveDialog({ account, types, ...d }: DialogProps & { account: AccountView | null; types: AlertType[] }) {
+/* ---------- Resolve and snooze alerts, one account or several ---------- */
+export type AlertTarget = { account: AccountView; types: AlertType[] };
+
+/** Bulk actions skip accounts the user cannot edit and say so, instead of failing the whole batch. */
+function editableTargets(ws: ReturnType<typeof useWorkspace>, targets: AlertTarget[], t: (en: string, fr: string) => string) {
+  if (!ws.guard()) return [];
+  const ok = targets.filter((x) => ws.canEdit(x.account) && x.types.length);
+  const skipped = targets.length - ok.length;
+  if (skipped) toast.info(t(`${skipped} account${skipped > 1 ? "s" : ""} skipped: only the owner or the CS Lead can change them.`, `${skipped} compte${skipped > 1 ? "s" : ""} ignoré${skipped > 1 ? "s" : ""} : seul le responsable ou le responsable CS peut les modifier.`));
+  return ok;
+}
+
+export function ResolveDialog({ targets, ...d }: DialogProps & { targets: AlertTarget[] }) {
   const t = useT();
   const ws = useWorkspace();
   const [note, setNote] = useState("");
   useEffect(() => { if (d.open) setNote(""); }, [d.open]);
-  if (!account || types.length === 0) return null;
+  if (targets.length === 0) return null;
+  const count = targets.reduce((s, x) => s + x.types.length, 0);
   const resolve = async () => {
-    if (!ws.guard(account)) return;
+    const ok = editableTargets(ws, targets, t);
+    if (!ok.length) return;
     const now = new Date().toISOString();
-    const ok = await ws.save(
-      supabase.from("alert_states").upsert(
-        types.map((type) => ({ account_id: account.id, type, status: "resolved", snoozed_until: null, note: note.trim().slice(0, 1000), updated_by: ws.userId, updated_at: now })),
-        { onConflict: "account_id,type" },
-      ),
-      types.length > 1 ? t(`${types.length} alerts resolved.`, `${types.length} alertes résolues.`) : t("Alert resolved.", "Alerte résolue."),
-    );
-    if (ok) d.onOpenChange(false);
+    const rows = ok.flatMap((x) => x.types.map((type) => ({ account_id: x.account.id, type, status: "resolved", snoozed_until: null, note: note.trim().slice(0, 1000), updated_by: ws.userId, updated_at: now })));
+    if (await ws.save(supabase.from("alert_states").upsert(rows, { onConflict: "account_id,type" }), rows.length > 1 ? t(`${rows.length} alerts resolved.`, `${rows.length} alertes résolues.`) : t("Alert resolved.", "Alerte résolue."))) d.onOpenChange(false);
   };
+  const one = targets.length === 1 ? targets[0] : null;
   return (
     <Modal
       {...d}
-      title={types.length > 1 ? t(`Resolve ${types.length} alerts`, `Résoudre ${types.length} alertes`) : t("Resolve alert", "Résoudre l'alerte")}
-      description={`${account.name} · ${types.map((x) => alertTitle(t, x)).join(", ")}`}
+      title={count > 1 ? t(`Resolve ${count} alerts`, `Résoudre ${count} alertes`) : t("Resolve alert", "Résoudre l'alerte")}
+      description={one ? `${one.account.name} · ${one.types.map((x) => alertTitle(t, x)).join(", ")}` : t(`${targets.length} merchants: ${targets.slice(0, 4).map((x) => x.account.name).join(", ")}${targets.length > 4 ? "…" : ""}`, `${targets.length} marchands : ${targets.slice(0, 4).map((x) => x.account.name).join(", ")}${targets.length > 4 ? "…" : ""}`)}
       footer={
         <>
           <Button variant="outline" onClick={() => d.onOpenChange(false)}>{t("Cancel", "Annuler")}</Button>
@@ -274,22 +282,32 @@ export function ResolveDialog({ account, types, ...d }: DialogProps & { account:
         </>
       }
     >
-      <Field label={t("Note: what was done?", "Note : qu'avez-vous fait ?")}>
+      <Field label={t("Note: what was done?", "Note : qu'avez-vous fait ?")} hint={targets.length > 1 ? t("The same note is saved on every alert.", "La même note est enregistrée sur chaque alerte.") : ""}>
         <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={4} maxLength={1000} />
       </Field>
     </Modal>
   );
 }
 
-export async function snoozeAlert(ws: ReturnType<typeof useWorkspace>, account: AccountView, types: AlertType[], days: number, okMessage: string) {
-  if (!ws.guard(account) || types.length === 0) return;
+export async function snoozeAlerts(ws: ReturnType<typeof useWorkspace>, targets: AlertTarget[], until: string, t: (en: string, fr: string) => string) {
+  const ok = editableTargets(ws, targets, t);
+  if (!ok.length) return false;
   const now = new Date().toISOString();
-  await ws.save(
-    supabase.from("alert_states").upsert(
-      types.map((type) => ({ account_id: account.id, type, status: "snoozed", snoozed_until: addDays(ws.p.today, days), updated_by: ws.userId, updated_at: now })),
-      { onConflict: "account_id,type" },
-    ),
-    okMessage,
+  const rows = ok.flatMap((x) => x.types.map((type) => ({ account_id: x.account.id, type, status: "snoozed", snoozed_until: until, updated_by: ws.userId, updated_at: now })));
+  return ws.save(supabase.from("alert_states").upsert(rows, { onConflict: "account_id,type" }), t(`Snoozed until ${until}.`, `En pause jusqu'au ${until}.`));
+}
+
+export function SnoozeUntilDialog({ targets, ...d }: DialogProps & { targets: AlertTarget[] }) {
+  const t = useT();
+  const ws = useWorkspace();
+  const [date, setDate] = useState("");
+  useEffect(() => { if (d.open) setDate(addDays(ws.p.today, 14)); }, [d.open, ws.p.today]);
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(date) && date > ws.p.today;
+  return (
+    <Modal {...d} title={t("Snooze until a date", "Mettre en pause jusqu'à une date")} description={targets.map((x) => x.account.name).slice(0, 4).join(", ") + (targets.length > 4 ? "…" : "")}
+      footer={<><Button variant="outline" onClick={() => d.onOpenChange(false)}>{t("Cancel", "Annuler")}</Button><Button disabled={!valid} onClick={async () => { if (await snoozeAlerts(ws, targets, date, t)) d.onOpenChange(false); }}>{t("Snooze", "Mettre en pause")}</Button></>}>
+      <Field label={t("Bring back on", "Réafficher le")}><Input type="date" value={date} min={addDays(ws.p.today, 1)} onChange={(e) => setDate(e.target.value)} /></Field>
+    </Modal>
   );
 }
 
