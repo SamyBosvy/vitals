@@ -14,6 +14,7 @@ import { ALERT_PLAYBOOK, type AlertType } from "@/lib/health";
 import { alertText, alertTitle, useFormat, useT } from "@/lib/i18n";
 import { groupAlerts } from "@/lib/priority";
 import { VALUE_TASK } from "@/lib/value";
+import { SUMMARY_WINDOW_DAYS, todaySummary } from "@/lib/todaySummary";
 import { useWorkspace } from "@/lib/workspace";
 
 export const Route = createFileRoute("/$mode/today")({
@@ -55,6 +56,7 @@ function Today() {
   const tasks = p.tasks.filter((k) => !k.done_at && (csm === "all" || k.owner_id === csm));
   const dueSoon = tasks.filter((k) => k.due_date <= addDays(p.today, 14)).slice(0, 40);
   const overdue = tasks.filter((k) => k.due_date < p.today).length;
+  const summary = useMemo(() => todaySummary(accounts.map((a) => ({ annual_revenue: Number(a.annual_revenue), band: a.health?.band ?? null, renewalInDays: a.renewalInDays, openAlerts: a.alerts.filter((x) => x.state === "open").length })), overdue), [accounts, overdue]);
 
   const toggleTask = async (taskId: string, accountId: string, done: boolean) => {
     const acc = byId.get(accountId);
@@ -73,6 +75,19 @@ function Today() {
           {p.members.map((m) => <option key={m.id} value={m.id}>{m.id === ws.userId ? t("My accounts", "Mes comptes") : m.full_name}</option>)}
         </Select>
       </PageHeader>
+
+      <p className="-mt-2 mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" aria-label={t("Summary", "Résumé")}>
+        {summary.atRiskRenewals ? (
+          <Link to="/$mode/accounts" params={{ mode }} search={{ risk: "90", ...(csm !== "all" ? { owner: csm } : {}) }} className="font-semibold underline-offset-4 hover:underline">
+            {t(`${summary.atRiskRenewals} at-risk ${summary.atRiskRenewals === 1 ? "account renews" : "accounts renew"} in the next ${SUMMARY_WINDOW_DAYS} days · ${f.eur(summary.atStake)} at stake`, `${summary.atRiskRenewals} ${summary.atRiskRenewals === 1 ? "compte à risque renouvelle" : "comptes à risque renouvellent"} sous ${SUMMARY_WINDOW_DAYS} jours · ${f.eur(summary.atStake)} en jeu`)}
+            {summary.redRenewals ? <span className="font-normal text-band-red-fg">{t(` (${summary.redRenewals} red)`, ` (${summary.redRenewals} rouge${summary.redRenewals > 1 ? "s" : ""})`)}</span> : null}
+          </Link>
+        ) : <span className="font-semibold">{t(`No at-risk renewals in the next ${SUMMARY_WINDOW_DAYS} days`, `Aucun renouvellement à risque sous ${SUMMARY_WINDOW_DAYS} jours`)}</span>}
+        <span aria-hidden="true" className="text-muted-foreground">·</span>
+        <span>{t(`${summary.needAttention} ${summary.needAttention === 1 ? "account needs" : "accounts need"} attention`, `${summary.needAttention} compte${summary.needAttention > 1 ? "s" : ""} à traiter`)}</span>
+        <span aria-hidden="true" className="text-muted-foreground">·</span>
+        <span className={summary.overdueTasks ? "font-medium text-band-red-fg" : "text-muted-foreground"}>{t(`${summary.overdueTasks} ${summary.overdueTasks === 1 ? "task" : "tasks"} overdue`, `${summary.overdueTasks} tâche${summary.overdueTasks > 1 ? "s" : ""} en retard`)}</span>
+      </p>
 
       {top.length ? (
         <section aria-labelledby="top-h" className="mb-5 rounded-lg border bg-card p-4">
