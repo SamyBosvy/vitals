@@ -113,6 +113,15 @@ export async function loadScoreHistory(mode: Mode, shiftDays: number) {
 export const scoreHistoryQuery = (mode: Mode, shiftDays: number) =>
   queryOptions({ queryKey: ["score-history", mode, shiftDays], queryFn: () => loadScoreHistory(mode, shiftDays), staleTime: 5 * 60_000 });
 
+/** The latest audit entries of the workspace (CS Lead only outside the demo; RLS returns nothing to others). */
+export async function loadAudit(mode: Mode) {
+  const ws = mode === "demo" ? DEMO_WS : MAIN_WS;
+  const { data, error } = await supabase.from("audit_log").select("id, account_id, entity, action, changes, changed_by, changed_at").eq("workspace_id", ws).order("changed_at", { ascending: false }).limit(2000);
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+export const auditQuery = (mode: Mode) => queryOptions({ queryKey: ["audit", mode], queryFn: () => loadAudit(mode), staleTime: 30_000 });
+
 export async function loadAccountDetail(accountId: string, shiftDays: number) {
   const [contacts, activities, history, signalHistory] = await Promise.all([
     supabase.from("contacts").select("*").eq("account_id", accountId).order("name"),

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Download, LogOut, Pencil, Plus, ShieldCheck, Trash2, Upload } from "lucide-react";
+import { Download, History, LogOut, Pencil, Plus, ShieldCheck, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { stepsOf, templateName } from "@/components/dialogs";
 import { PageHeader } from "@/components/bits";
@@ -350,6 +350,12 @@ function SettingsPage() {
         {ws.isLead ? (
           <Section title={t("Access", "Accès")} note={t("Invite people, change roles and revoke access.", "Invitez des personnes, changez les rôles et retirez des accès.")}>
             <Button asChild><Link to="/$mode/access" params={{ mode }}><ShieldCheck className="h-4 w-4" aria-hidden="true" />{t("Manage access", "Gérer les accès")}</Link></Button>
+          </Section>
+        ) : null}
+
+        {ws.isLead || ws.isDemo ? (
+          <Section title={t("Audit log", "Journal d'audit")} note={t("Every change to owners, revenue, stages, renewals, signals and renewal outcomes, with who made it and when.", "Chaque modification des responsables, revenus, étapes, renouvellements, signaux et résultats, avec l'auteur et la date.")}>
+            <Button asChild variant="outline"><Link to="/$mode/audit" params={{ mode }}><History className="h-4 w-4" aria-hidden="true" />{t("Open the audit log", "Ouvrir le journal d'audit")}</Link></Button>
           </Section>
         ) : null}
 

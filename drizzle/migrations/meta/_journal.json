@@ -22,6 +22,13 @@
       "when": 1796820268928,
       "tag": "0002_value_review_goals_signal_history",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797046954394,
+      "tag": "0003_audit_log",
+      "breakpoints": true
     }
   ]
 }

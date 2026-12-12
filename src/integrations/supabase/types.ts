@@ -60,6 +60,51 @@ export type Database = {
           },
         ]
       }
+      audit_log: {
+        Row: {
+          account_id: string | null
+          action: string
+          changed_at: string
+          changed_by: string | null
+          changes: Json
+          entity: string
+          entity_id: string | null
+          id: number
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id?: string | null
+          action: string
+          changed_at?: string
+          changed_by?: string | null
+          changes?: Json
+          entity: string
+          entity_id?: string | null
+          id?: number
+          workspace_id: string
+        }
+        Update: {
+          account_id?: string | null
+          action?: string
+          changed_at?: string
+          changed_by?: string | null
+          changes?: Json
+          entity?: string
+          entity_id?: string | null
+          id?: number
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_log_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       accounts: {
         Row: {
           annual_revenue: number

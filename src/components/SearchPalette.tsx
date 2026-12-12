@@ -16,6 +16,7 @@ const PAGES = [
   { to: "/$mode/playbooks", en: "Playbooks", fr: "Playbooks" },
   { to: "/$mode/dashboards", en: "Dashboards", fr: "Tableaux de bord" },
   { to: "/$mode/workload", en: "Workload balancing", fr: "Équilibrage de la charge" },
+  { to: "/$mode/audit", en: "Audit log", fr: "Journal d'audit" },
   { to: "/$mode/settings", en: "Settings", fr: "Réglages" },
 ] as const;
 
