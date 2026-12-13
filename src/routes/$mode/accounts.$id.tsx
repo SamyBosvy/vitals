@@ -3,7 +3,7 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, ListChecks, Mail, Pencil, PhoneCall, Plus, Trash2 } from "lucide-react";
-import { CartesianGrid, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AccountDialog, DraftDialog, PlaybookDialog, TaskDialog, cancelRun } from "@/components/dialogs";
 import { ChurnedTag, Empty, HealthBadge, Sparkline, Stat, Trend } from "@/components/bits";
 import { Field, Select } from "@/components/fields";
@@ -25,6 +25,7 @@ import { componentLoss, daysBetween, pathToGreen } from "@/lib/health";
 import { alertText, driverLine, labels, useFormat, useT } from "@/lib/i18n";
 import { refreshScores } from "@/lib/scores.functions";
 import { NOTE_MAX, cleanNote } from "@/lib/notes";
+import { UP_IS_GOOD, deltaOf, toneOf, type SignalKey, type Tone } from "@/lib/signalStatus";
 import { suggestStage } from "@/lib/stage";
 import { VALUE_TASK } from "@/lib/value";
 import { useWorkspace } from "@/lib/workspace";
@@ -187,38 +188,9 @@ function AccountPage() {
 
         <TabsContent value="signals" className="space-y-4">
           <div className="flex justify-end"><Button variant="outline" onClick={() => open("signals")}><Pencil className="h-4 w-4" aria-hidden="true" />{t("Update signals", "Mettre à jour les signaux")}</Button></div>
-          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              [t("Dashboard logins per week", "Connexions au tableau de bord par semaine"), s ? f.num(Number(s.logins_per_week)) : "–"],
-              [t("Last login", "Dernière connexion"), s?.last_login ? `${f.date(s.last_login)} (${t(`${daysBetween(s.last_login, p.today)} days ago`, `il y a ${daysBetween(s.last_login, p.today)} jours`)})` : "–"],
-              [t("Tickets opened (30 days)", "Tickets ouverts (30 jours)"), s ? String(s.tickets_opened) : "–"],
-              [t("Tickets escalated (30 days)", "Tickets escaladés (30 jours)"), s ? String(s.tickets_escalated) : "–"],
-              [t("Complaints (30 days)", "Réclamations (30 jours)"), s ? String(s.complaints) : "–"],
-              ["CSAT", s?.csat != null ? `${f.num(Number(s.csat))} / 5` : "–"],
-              ["NPS", s?.nps != null ? String(s.nps) : "–"],
-              [t("Billing status", "Facturation"), s ? labels.billing(t, s.billing_status) : "–"],
-              [t("Chargeback rate", "Taux de rétrofacturation"), s ? `${f.num(Number(s.chargeback_rate))}%` : "–"],
-              [t("Last meaningful contact", "Dernier contact utile"), s?.last_contact ? f.date(s.last_contact) : "–"],
-              [t("Main contact left", "Contact principal parti"), s ? (s.main_contact_left ? t("Yes", "Oui") : t("No", "Non")) : "–"],
-              [t("Signals as of", "Signaux au"), s ? f.date(s.as_of) : "–"],
-            ].map(([k, v]) => (
-              <div key={k} className="rounded-lg border bg-card p-3">
-                <dt className="text-xs text-muted-foreground">{k}</dt>
-                <dd className="mt-0.5 font-medium tabular-nums">{v}</dd>
-              </div>
-            ))}
-          </dl>
+          <SignalTiles account={a} history={detail.data?.signalHistory ?? []} />
           <SignalHistoryChart points={detail.data?.signalHistory ?? []} />
-          <div className="overflow-x-auto rounded-lg border">
-            <table className="w-full text-sm">
-              <caption className="bg-muted px-3 py-2 text-left text-xs font-medium text-muted-foreground">{t("TPV by month (EUR)", "TPV par mois (EUR)")}</caption>
-              <tbody>
-                <tr>{a.tpv.map((m) => <th key={m.month} className="whitespace-nowrap border-t px-3 py-1.5 text-right text-xs font-medium text-muted-foreground">{f.month(m.month)}</th>)}</tr>
-                <tr>{a.tpv.map((m) => <td key={m.month} className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">{f.eur(m.tpv)}</td>)}</tr>
-              </tbody>
-            </table>
-            {a.tpv.length === 0 ? <p className="p-3 text-sm text-muted-foreground">{t("No TPV yet. Add a month under Update signals or import a CSV in Settings.", "Pas encore de TPV. Ajoutez un mois via « Mettre à jour les signaux » ou importez un CSV dans Réglages.")}</p> : null}
-          </div>
+          <TpvChart months={a.tpv} />
         </TabsContent>
 
         <TabsContent value="products" className="space-y-3">
@@ -635,5 +607,107 @@ function ScoreExplainer({ account: a }: { account: AccountView }) {
         </div>
       ) : null}
     </div>
+  );
+}
+
+const TONE_CLASS: Record<Tone, string> = {
+  good: "border-l-4 border-l-band-green",
+  watch: "border-l-4 border-l-band-amber bg-band-amber-bg/40",
+  bad: "border-l-4 border-l-band-red bg-band-red-bg/50",
+  neutral: "",
+};
+
+function SignalTiles({ account: a, history }: { account: AccountView; history: SignalPoint[] }) {
+  const t = useT();
+  const f = useFormat();
+  const { p } = useWorkspace();
+  const s = a.signals;
+  if (!s) return <p className="rounded-lg border p-4 text-sm text-muted-foreground">{t("No signals yet. Use Update signals or import a CSV in Settings.", "Pas encore de signaux. Utilisez « Mettre à jour les signaux » ou importez un CSV dans Réglages.")}</p>;
+  const values = { ...s, logins_per_week: Number(s.logins_per_week), csat: s.csat === null ? null : Number(s.csat), chargeback_rate: Number(s.chargeback_rate) };
+  const prev = [...history].filter((h) => h.as_of < s.as_of).sort((x, y) => y.as_of.localeCompare(x.as_of))[0];
+  const toneWord: Record<Tone, string> = { good: t("Healthy", "Sain"), watch: t("Watch", "À surveiller"), bad: t("Problem", "Problème"), neutral: t("Not scored", "Hors score") };
+  const days = (d: string | null) => (d ? t(`${daysBetween(d, p.today)} days ago`, `il y a ${daysBetween(d, p.today)} jours`) : "");
+  const tiles: { key: SignalKey; label: string; value: string; hint: string; num?: number | null; prevNum?: number | null }[] = [
+    { key: "csat", label: "CSAT", value: values.csat !== null ? `${f.num(values.csat)} / 5` : "–", hint: t("Watch below 3.5, problem below 3", "À surveiller sous 3,5, problème sous 3"), num: values.csat, prevNum: prev?.csat === undefined || prev?.csat === null ? null : Number(prev.csat) },
+    { key: "billing_status", label: t("Billing status", "Facturation"), value: labels.billing(t, s.billing_status), hint: t("Problem when an invoice is overdue", "Problème si une facture est en retard") },
+    { key: "chargeback_rate", label: t("Chargeback rate", "Taux de rétrofacturation"), value: `${f.num(values.chargeback_rate)}%`, hint: t("Watch above 0.5%, problem above 1%", "À surveiller au-dessus de 0,5 %, problème au-dessus de 1 %"), num: values.chargeback_rate, prevNum: prev ? Number(prev.chargeback_rate) : null },
+    { key: "complaints", label: t("Complaints (30 days)", "Réclamations (30 jours)"), value: String(s.complaints), hint: t("Watch at 1, problem from 2", "À surveiller à 1, problème dès 2"), num: s.complaints, prevNum: prev?.complaints ?? null },
+    { key: "tickets_opened", label: t("Tickets opened (30 days)", "Tickets ouverts (30 jours)"), value: String(s.tickets_opened), hint: t("Watch above 2, problem from 6", "À surveiller au-delà de 2, problème dès 6"), num: s.tickets_opened, prevNum: prev?.tickets_opened ?? null },
+    { key: "tickets_escalated", label: t("Tickets escalated (30 days)", "Tickets escaladés (30 jours)"), value: String(s.tickets_escalated), hint: t("Watch at 1, problem from 2", "À surveiller à 1, problème dès 2") },
+    { key: "last_contact", label: t("Last meaningful contact", "Dernier contact utile"), value: s.last_contact ? f.date(s.last_contact) : "–", hint: s.last_contact ? `${days(s.last_contact)} · ${t("watch after 30, problem after 60", "à surveiller après 30, problème après 60")}` : t("No contact recorded", "Aucun contact enregistré") },
+    { key: "last_login", label: t("Last dashboard login", "Dernière connexion"), value: s.last_login ? f.date(s.last_login) : "–", hint: s.last_login ? `${days(s.last_login)} · ${t("watch after 14, problem after 30", "à surveiller après 14, problème après 30")}` : t("Never logged in", "Jamais connecté") },
+    { key: "main_contact_left", label: t("Main contact left", "Contact principal parti"), value: s.main_contact_left ? t("Yes", "Oui") : t("No", "Non"), hint: t("Problem until a new contact is in place", "Problème tant qu'aucun nouveau contact n'est en place") },
+    { key: "nps", label: "NPS", value: s.nps !== null ? String(s.nps) : "–", hint: t("Shown for context, not part of the score", "Affiché pour contexte, hors score"), num: s.nps, prevNum: prev?.nps ?? null },
+    { key: "logins_per_week", label: t("Dashboard logins per week", "Connexions par semaine"), value: f.num(values.logins_per_week), hint: t("Shown for context; the score uses the last login date", "Pour contexte ; le score utilise la date de dernière connexion"), num: values.logins_per_week, prevNum: prev ? Number(prev.logins_per_week) : null },
+  ];
+  const order: Record<Tone, number> = { bad: 0, watch: 1, good: 2, neutral: 3 };
+  const sorted = tiles.map((x) => ({ ...x, tone: toneOf(x.key, values, p.today) })).sort((x, y) => order[x.tone] - order[y.tone]);
+  const problems = sorted.filter((x) => x.tone === "bad").length;
+  return (
+    <section aria-labelledby="signals-h">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="signals-h" className="text-sm font-semibold">{problems ? t(`${problems} ${problems === 1 ? "signal needs" : "signals need"} attention`, `${problems} signa${problems === 1 ? "l" : "ux"} à traiter`) : t("All scored signals are healthy", "Tous les signaux notés sont sains")}</h2>
+        <span className="text-xs text-muted-foreground">{t("As of", "Au")} {f.date(s.as_of)}{prev ? ` · ${t("changes since", "évolution depuis le")} ${f.date(prev.as_of)}` : ""}</span>
+      </div>
+      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {sorted.map((x) => {
+          const d = x.num === undefined ? null : deltaOf(x.num ?? null, x.prevNum);
+          const up = UP_IS_GOOD[x.key];
+          const better = d === null || up === null || up === undefined ? null : (d > 0) === up;
+          return (
+            <div key={x.key} className={`rounded-lg border bg-card p-3 ${TONE_CLASS[x.tone]}`}>
+              <dt className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span>{x.label}</span>
+                <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${x.tone === "bad" ? "bg-band-red-bg text-band-red-fg" : x.tone === "watch" ? "bg-band-amber-bg text-band-amber-fg" : x.tone === "good" ? "bg-band-green-bg text-band-green-fg" : "bg-muted"}`}>{toneWord[x.tone]}</span>
+              </dt>
+              <dd className="mt-1 flex items-baseline gap-2">
+                <span className="text-lg font-semibold tabular-nums">{x.value}</span>
+                {d !== null ? <span className={`text-xs tabular-nums ${better === null ? "text-muted-foreground" : better ? "text-band-green-fg" : "text-band-red-fg"}`}>{d > 0 ? "▲" : "▼"} {f.num(Math.abs(d))}</span> : null}
+              </dd>
+              <dd className="mt-0.5 text-xs text-muted-foreground">{x.hint}</dd>
+            </div>
+          );
+        })}
+      </dl>
+    </section>
+  );
+}
+
+function TpvChart({ months }: { months: { month: string; tpv: number }[] }) {
+  const t = useT();
+  const f = useFormat();
+  if (months.length === 0) return <p className="rounded-lg border p-4 text-sm text-muted-foreground">{t("No TPV yet. Add a month under Update signals or import a CSV in Settings.", "Pas encore de TPV. Ajoutez un mois via « Mettre à jour les signaux » ou importez un CSV dans Réglages.")}</p>;
+  const avg = months.reduce((s, m) => s + m.tpv, 0) / months.length;
+  const data = months.map((m, i) => ({ ...m, drop: i > 0 && (months[i - 1]?.tpv ?? 0) > 0 && m.tpv < (months[i - 1]?.tpv ?? 0) * 0.85 }));
+  return (
+    <section aria-labelledby="tpv-h" className="rounded-lg border bg-card p-4">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="tpv-h" className="text-sm font-semibold">{t("Payment volume by month", "Volume de paiements par mois")}</h2>
+        <span className="text-xs text-muted-foreground">{t(`Dashed line: ${months.length}-month average ${f.eur(Math.round(avg))}. Red bars fell 15% or more on the month before.`, `Ligne pointillée : moyenne sur ${months.length} mois ${f.eur(Math.round(avg))}. Barres rouges : baisse de 15 % ou plus sur le mois précédent.`)}</span>
+      </div>
+      <div className="h-48">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} margin={{ top: 5, right: 8, bottom: 0, left: 8 }}>
+            <CartesianGrid strokeDasharray="3 3" className="stroke-border" vertical={false} />
+            <XAxis dataKey="month" tickFormatter={(d: string) => f.month(d)} tick={{ fontSize: 11 }} minTickGap={8} />
+            <YAxis tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))} tick={{ fontSize: 11 }} width={40} />
+            <Tooltip labelFormatter={(d) => f.month(String(d))} formatter={(v) => [f.eur(Number(v)), "TPV"]} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--popover-foreground)" }} cursor={{ fill: "var(--muted)", opacity: 0.4 }} />
+            <ReferenceLine y={avg} stroke="var(--muted-foreground)" strokeDasharray="4 4" />
+            <Bar dataKey="tpv" isAnimationActive={false} radius={[4, 4, 0, 0]}>{data.map((m) => <Cell key={m.month} fill={m.drop ? "var(--band-red)" : "var(--pulse)"} />)}</Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <details className="mt-2 text-sm">
+        <summary className="cursor-pointer text-muted-foreground">{t("Show as a table", "Afficher en tableau")}</summary>
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full text-sm">
+            <tbody>
+              <tr>{months.map((m) => <th key={m.month} scope="col" className="whitespace-nowrap px-3 py-1.5 text-right text-xs font-medium text-muted-foreground">{f.month(m.month)}</th>)}</tr>
+              <tr>{months.map((m) => <td key={m.month} className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">{f.eur(m.tpv)}</td>)}</tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
   );
 }
