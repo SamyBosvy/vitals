@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Check, ListChecks, Mail, Plus } from "lucide-react";
 import { DraftDialog, PlaybookDialog, ResolveDialog, SnoozeUntilDialog, TaskDialog, snoozeAlerts, templateName, type AlertTarget } from "@/components/dialogs";
 import { Empty, HealthBadge, PageHeader, Stat } from "@/components/bits";
@@ -13,6 +13,7 @@ import type { AccountView, AlertView } from "@/lib/derive";
 import { ALERT_PLAYBOOK, type AlertType } from "@/lib/health";
 import { alertText, alertTitle, useFormat, useT } from "@/lib/i18n";
 import { groupAlerts } from "@/lib/priority";
+import { isGoPending, isShortcutEvent, stepIndex } from "@/lib/shortcuts";
 import { VALUE_TASK } from "@/lib/value";
 import { SUMMARY_WINDOW_DAYS, todaySummary } from "@/lib/todaySummary";
 import { useWorkspace } from "@/lib/workspace";
@@ -56,6 +57,33 @@ function Today() {
   const tasks = p.tasks.filter((k) => !k.done_at && (csm === "all" || k.owner_id === csm));
   const dueSoon = tasks.filter((k) => k.due_date <= addDays(p.today, 14)).slice(0, 40);
   const overdue = tasks.filter((k) => k.due_date < p.today).length;
+  // Keyboard: j/k move through the inbox, o opens, x selects, e resolves, s snoozes 7 days (see "?" for the list).
+  const [cursor, setCursor] = useState(-1);
+  const navigate = useNavigate();
+  useEffect(() => setCursor(-1), [view, csm]);
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (!isShortcutEvent(e) || isGoPending(Date.now()) || document.querySelector('[role="dialog"]')) return;
+      const list = groups.slice(0, shown);
+      if (e.key === "j" || e.key === "k") {
+        e.preventDefault();
+        const next = stepIndex(cursor, e.key, list.length);
+        setCursor(next);
+        const g = list[next];
+        if (g) document.getElementById(`alert-${g.account.id}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        return;
+      }
+      const g = list[cursor];
+      if (!g) return;
+      const target = [{ account: g.account, types: g.alerts.map((x) => x.type) }];
+      if (e.key === "o" || e.key === "Enter") { e.preventDefault(); void navigate({ to: "/$mode/accounts/$id", params: { mode, id: g.account.id } }); }
+      else if (e.key === "x" && view !== "resolved") { e.preventDefault(); setPicked((st) => { const n = new Set(st); if (n.has(g.account.id)) n.delete(g.account.id); else n.add(g.account.id); return n; }); }
+      else if (e.key === "e" && view !== "resolved") { e.preventDefault(); setResolve(target); }
+      else if (e.key === "s" && view === "open") { e.preventDefault(); void snoozeAlerts(ws, target, addDays(p.today, 7), t); }
+    };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, [groups, shown, cursor, view, mode, navigate, ws, p.today, t]);
   const summary = useMemo(() => todaySummary(accounts.map((a) => ({ annual_revenue: Number(a.annual_revenue), band: a.health?.band ?? null, renewalInDays: a.renewalInDays, openAlerts: a.alerts.filter((x) => x.state === "open").length })), overdue), [accounts, overdue]);
 
   const toggleTask = async (taskId: string, accountId: string, done: boolean) => {
@@ -159,7 +187,7 @@ function Today() {
                 const running = p.runs.some((r) => r.account_id === account.id && p.tasks.some((k) => k.run_id === r.id && !k.done_at));
                 const types = alerts.map((x) => x.type);
                 return (
-                  <li key={account.id} className={`rounded-lg border bg-card p-4 ${picked.has(account.id) ? "ring-2 ring-primary/40" : ""}`}>
+                  <li key={account.id} id={`alert-${account.id}`} aria-current={cursor === i ? "true" : undefined} className={`scroll-mt-24 rounded-lg border bg-card p-4 ${picked.has(account.id) ? "ring-2 ring-primary/40" : ""} ${cursor === i ? "outline outline-2 outline-offset-2 outline-primary" : ""}`}>
                     <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3">
                       {view !== "resolved" ? (
                         <Checkbox className="mt-0.5 h-5 w-5" checked={picked.has(account.id)} aria-label={t(`Select ${account.name}`, `Sélectionner ${account.name}`)}

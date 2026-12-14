@@ -6,6 +6,7 @@ import { useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
 import { Logo } from "./bits";
 import { Bell } from "./Bell";
+import { Shortcuts } from "./Shortcuts";
 import { TourCard, startTour } from "./Tour";
 import { SearchButton, SearchPalette, useSearchShortcut } from "./SearchPalette";
 
@@ -113,6 +114,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </header>
           <TourCard />
           <SearchPalette open={search} onOpenChange={setSearch} />
+          <Shortcuts />
           <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-28 pt-5 md:px-8 md:pb-10 print:max-w-none print:p-0">{children}</main>
         </div>
       </div>

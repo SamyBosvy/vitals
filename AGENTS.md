@@ -63,3 +63,4 @@ use the editor.
 - Internal one-pager (`src/lib/onePager.ts` builds the HTML, `src/components/openOnePager.ts` fills it): opens in a new window and prints, like the value review PDF; marked internal, never for the merchant.
 - Print: global `@media print` rules in `styles.css` hide navigation, buttons and inputs inside `main`; use `print:hidden` for anything else that should not print. Dashboard cards take an optional `csv` prop for their export button.
 - Theme: "system" (default), "light" or "dark", saved as `vitals-theme`. A tiny inline script in `__root.tsx` applies it before paint; `LangProvider` follows device changes while on "system".
+- Keyboard shortcuts: global "g"+letter and "?" in `src/components/Shortcuts.tsx` (map in `src/lib/shortcuts.ts`); page keys (j/k/o/x/e/s on Today) live on the page and stay quiet while a "g" sequence is pending, while typing, or while a dialog is open.
