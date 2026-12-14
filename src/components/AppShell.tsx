@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Activity, BarChart3, Building2, CalendarClock, ListChecks, Menu, Settings, TrendingUp, Undo2 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -32,11 +32,23 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [search, setSearch] = useState(false);
   useSearchShortcut(setSearch);
   const openAlerts = p.active.reduce((n, a) => n + a.alerts.filter((x) => x.state === "open").length, 0);
+  // Sticky elements below the demo banner (e.g. account tabs on phone) offset themselves by its height.
+  const banner = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = document.documentElement;
+    const el = banner.current;
+    if (!el) { root.style.setProperty("--banner-h", "0px"); return; }
+    const set = () => root.style.setProperty("--banner-h", `${el.offsetHeight}px`);
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    return () => { ro.disconnect(); root.style.setProperty("--banner-h", "0px"); };
+  }, [isDemo]);
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       {isDemo ? (
-        <div role="status" className="sticky top-0 z-40 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-foreground px-3 py-1.5 text-center text-xs font-medium text-background">
+        <div ref={banner} role="status" className="sticky top-0 z-40 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-foreground px-3 py-1.5 text-center text-xs font-medium text-background">
           <span>{t("Demo · fictional data · read-only", "Démo · données fictives · lecture seule")}</span>
           <button type="button" onClick={startTour} className="underline underline-offset-2">
             {t("Take the tour", "Faire la visite")}

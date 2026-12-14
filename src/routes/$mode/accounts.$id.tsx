@@ -107,7 +107,7 @@ function AccountPage() {
             {labels.sector(t, a.sector)} · MCC {a.mcc ?? "–"} · {labels.segment(t, a.segment)} · {labels.country(t, a.country)} · {a.language} · {a.plan} · {labels.stage(t, a.stage)}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="hidden flex-wrap gap-2 md:flex">
           <Button asChild variant="outline"><Link to="/$mode/prep/$id" params={{ mode, id: a.id }}><PhoneCall className="h-4 w-4" aria-hidden="true" />{t("Call prep", "Préparer l'appel")}</Link></Button>
           <Button onClick={() => open("playbook")}><ListChecks className="h-4 w-4" aria-hidden="true" />{t("Start playbook", "Lancer un playbook")}</Button>
           <Button variant="outline" onClick={() => open("draft")}><Mail className="h-4 w-4" aria-hidden="true" />{t("Draft email", "Rédiger un e-mail")}</Button>
@@ -175,8 +175,23 @@ function AccountPage() {
         </div>
       ) : null}
 
+      {/* Phone: one action bar pinned above the bottom navigation, instead of four stacked buttons. */}
+      <nav aria-label={t("Account actions", "Actions du compte")} className="fixed inset-x-0 bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-30 grid grid-cols-4 border-t bg-background/95 backdrop-blur md:hidden">
+        {[
+          { key: "prep", icon: PhoneCall, label: t("Call prep", "Appel") },
+          { key: "playbook", icon: ListChecks, label: t("Playbook", "Playbook") },
+          { key: "draft", icon: Mail, label: t("Email", "E-mail") },
+          { key: "edit", icon: Pencil, label: t("Edit", "Modifier") },
+        ].map((x) =>
+          x.key === "prep" ? (
+            <Link key={x.key} to="/$mode/prep/$id" params={{ mode, id: a.id }} className="tap flex min-h-12 flex-col items-center justify-center gap-0.5 text-[11px] font-medium"><x.icon className="h-5 w-5" aria-hidden="true" />{x.label}</Link>
+          ) : (
+            <button key={x.key} type="button" onClick={() => open(x.key as "playbook" | "draft" | "edit")} className={`tap flex min-h-12 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${x.key === "playbook" ? "text-primary" : ""}`}><x.icon className="h-5 w-5" aria-hidden="true" />{x.label}</button>
+          ),
+        )}
+      </nav>
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="h-auto w-full flex-wrap justify-start">
+        <TabsList className="sticky top-[var(--banner-h,0px)] z-20 -mx-4 h-auto w-[calc(100%+2rem)] justify-start overflow-x-auto rounded-none border-b bg-background/95 px-4 backdrop-blur [scrollbar-width:none] md:static md:mx-0 md:w-full md:flex-wrap md:rounded-md md:border-b-0 md:bg-muted md:px-1 [&>[data-state=active]]:bg-muted md:[&>[data-state=active]]:bg-background">
           <TabsTrigger value="signals">{t("Signals", "Signaux")}</TabsTrigger>
           <TabsTrigger value="products">{t("Products", "Produits")}</TabsTrigger>
           <TabsTrigger value="value">{t("Value", "Valeur")}</TabsTrigger>
@@ -326,6 +341,8 @@ function AccountPage() {
           {ws.isLead ? <div className="flex justify-end border-t pt-3"><Button variant="destructive" onClick={() => setDialog("delete")}><Trash2 className="h-4 w-4" aria-hidden="true" />{t("Delete account", "Supprimer le compte")}</Button></div> : null}
         </TabsContent>
       </Tabs>
+      {/* Room so the last content can scroll clear of the phone action bar. */}
+      <div className="h-14 md:hidden" aria-hidden="true" />
 
       <AccountDialog open={dialog === "edit"} onOpenChange={close} account={a} />
       <PlaybookDialog open={dialog === "playbook"} onOpenChange={close} account={a} />
