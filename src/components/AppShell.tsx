@@ -5,6 +5,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
 import { Logo } from "./bits";
+import { Bell } from "./Bell";
 import { TourCard, startTour } from "./Tour";
 import { SearchButton, SearchPalette, useSearchShortcut } from "./SearchPalette";
 
@@ -66,7 +67,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link to="/$mode/today" params={{ mode }} className="px-2 py-3 text-lg">
             <Logo />
           </Link>
-          <SearchButton onClick={() => setSearch(true)} />
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1"><SearchButton onClick={() => setSearch(true)} /></div>
+            <Bell />
+          </div>
           <nav className="mt-2 flex flex-1 flex-col gap-1" aria-label={t("Main", "Principal")}>
             {NAV.map((n) => (
               <Link
@@ -100,6 +104,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Logo />
             </Link>
             <div className="flex">
+              <Bell compact />
               <SearchButton compact onClick={() => setSearch(true)} />
               <Link to="/$mode/settings" params={{ mode }} aria-label={t("Settings", "Réglages")} className="tap flex h-12 w-12 items-center justify-center rounded-md hover:bg-accent">
                 <Settings className="h-5 w-5" aria-hidden="true" />
