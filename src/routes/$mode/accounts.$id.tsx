@@ -31,6 +31,7 @@ import { UP_IS_GOOD, deltaOf, toneOf, type SignalKey, type Tone } from "@/lib/si
 import { suggestStage } from "@/lib/stage";
 import { VALUE_TASK } from "@/lib/value";
 import { useWorkspace } from "@/lib/workspace";
+import { CardsPlaceholder, ListPlaceholder } from "@/components/Placeholders";
 
 const TABS = ["signals", "products", "value", "activity", "contacts", "playbooks", "notes"] as const;
 type Tab = (typeof TABS)[number];
@@ -240,7 +241,7 @@ function AccountPage() {
         </TabsContent>
 
         <TabsContent value="value">
-          {detail.isLoading ? <Empty>{t("Loading…", "Chargement…")}</Empty> : <ValueTab account={a} signalHistory={detail.data?.signalHistory ?? []} scoreBefore={a.scoreBefore} />}
+          {detail.isLoading ? <CardsPlaceholder /> : <ValueTab account={a} signalHistory={detail.data?.signalHistory ?? []} scoreBefore={a.scoreBefore} />}
         </TabsContent>
 
         <TabsContent value="activity" className="space-y-3">
@@ -250,7 +251,7 @@ function AccountPage() {
 
         <TabsContent value="contacts" className="space-y-3">
           <div className="flex justify-end"><Button variant="outline" onClick={() => { setEditContact(null); open("contact"); }}><Plus className="h-4 w-4" aria-hidden="true" />{t("Add contact", "Ajouter un contact")}</Button></div>
-          {(detail.data?.contacts ?? []).length === 0 ? <Empty>{detail.isLoading ? t("Loading…", "Chargement…") : t("No contacts yet.", "Aucun contact.")}</Empty> : (
+          {detail.isLoading ? <ListPlaceholder rows={3} /> : (detail.data?.contacts ?? []).length === 0 ? <Empty>{t("No contacts yet.", "Aucun contact.")}</Empty> : (
             <ul className="grid gap-3 sm:grid-cols-2">
               {(detail.data?.contacts ?? []).map((c) => (
                 <li key={c.id} className="rounded-lg border bg-card p-3 text-sm">

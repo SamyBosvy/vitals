@@ -16,6 +16,7 @@ import { SMALL_SAMPLE, churnByTenure, retentionBy, type BreakdownRow, type Dimen
 import { reviewPrepared } from "@/lib/value";
 import { labels, useFormat, useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
+import { ChartPlaceholder } from "@/components/Placeholders";
 
 export const Route = createFileRoute("/$mode/dashboards")({
   head: () => ({ meta: [{ title: "Dashboards — Vitals" }, { name: "robots", content: "noindex, nofollow" }] }),
@@ -138,7 +139,7 @@ function Dashboards() {
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
-            ) : <p className="text-sm text-muted-foreground">{hist.isLoading ? t("Loading…", "Chargement…") : t("The trend fills in as scores are stored each day.", "La tendance se remplit au fil des scores enregistrés chaque jour.")}</p>}
+            ) : hist.isLoading ? <ChartPlaceholder /> : <p className="text-sm text-muted-foreground">{t("The trend fills in as scores are stored each day.", "La tendance se remplit au fil des scores enregistrés chaque jour.")}</p>}
           </div>
         </Card>
 
@@ -155,7 +156,7 @@ function Dashboards() {
                 </LineChart>
               </ResponsiveContainer>
             </div>
-          ) : <p className="text-sm text-muted-foreground">{hist.isLoading ? t("Loading…", "Chargement…") : t("Not enough history yet.", "Pas encore assez d'historique.")}</p>}
+          ) : hist.isLoading ? <ChartPlaceholder /> : <p className="text-sm text-muted-foreground">{t("Not enough history yet.", "Pas encore assez d'historique.")}</p>}
           {trend.length > 1 ? (() => {
             const first = trend[0]!; const last = trend[trend.length - 1]!;
             return <p className="mt-2 text-xs tabular-nums text-muted-foreground">{t(`Average score ${first.avg} → ${last.avg} over the period.`, `Score moyen ${first.avg} → ${last.avg} sur la période.`)}</p>;

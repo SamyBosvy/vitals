@@ -9,6 +9,7 @@ import { useFormat, useT } from "@/lib/i18n";
 import { NOTE_MAX, canChangeNote, cleanNote, notesOf } from "@/lib/notes";
 import { useWorkspace } from "@/lib/workspace";
 import { Empty } from "./bits";
+import { ListPlaceholder } from "./Placeholders";
 
 export function NotesTab({ account: a, activities, loading }: { account: AccountView; activities: Tables<"activities">[]; loading: boolean }) {
   const t = useT();
@@ -68,7 +69,7 @@ export function NotesTab({ account: a, activities, loading }: { account: Account
       </form>
 
       {notes.length === 0 ? (
-        <Empty>{loading ? t("Loading…", "Chargement…") : t("No notes yet. Notes also appear on the timeline.", "Aucune note. Les notes apparaissent aussi dans la chronologie.")}</Empty>
+        loading ? <ListPlaceholder rows={3} /> : <Empty>{t("No notes yet. Notes also appear on the timeline.", "Aucune note. Les notes apparaissent aussi dans la chronologie.")}</Empty>
       ) : (
         <ol className="space-y-2" aria-label={t("Notes, newest first", "Notes, les plus récentes d'abord")}>
           {notes.map((n) => {

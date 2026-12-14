@@ -8,6 +8,7 @@ import { alertTitle, labels, useFormat, useT } from "@/lib/i18n";
 import { buildTimeline, type TimelineItem, type TimelineKind } from "@/lib/timeline";
 import { useWorkspace } from "@/lib/workspace";
 import { Empty } from "./bits";
+import { ListPlaceholder } from "./Placeholders";
 
 type Filter = "all" | "contact" | "alerts" | "commercial";
 const FILTERS: Record<Filter, TimelineKind[]> = {
@@ -95,7 +96,7 @@ export function Timeline({ account: a, activities, scores, loading, onEditActivi
         ))}
       </div>
       {shown.length === 0 ? (
-        <Empty>{loading ? t("Loading…", "Chargement…") : t("Nothing here yet.", "Rien pour l'instant.")}</Empty>
+        loading ? <ListPlaceholder /> : <Empty>{t("Nothing here yet.", "Rien pour l'instant.")}</Empty>
       ) : (
         <ol className="relative space-y-2 border-l pl-5">
           {shown.map((x) => {

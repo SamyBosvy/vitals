@@ -11,6 +11,7 @@ import { download, toCsv } from "@/lib/csv";
 import { auditQuery } from "@/lib/data";
 import { labels, useFormat, useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
+import { ListPlaceholder } from "@/components/Placeholders";
 
 export const Route = createFileRoute("/$mode/audit")({
   head: () => ({ meta: [{ title: "Audit log — Vitals" }, { name: "robots", content: "noindex, nofollow" }] }),
@@ -101,7 +102,7 @@ function AuditPage() {
           <option value="all">{t("All time", "Depuis le début")}</option>
         </Select>
       </div>
-      {q.isLoading ? <Empty>{t("Loading…", "Chargement…")}</Empty> : q.isError ? <Empty>{t("The audit log couldn't be loaded.", "Le journal d'audit n'a pas pu être chargé.")}</Empty> : rows.length === 0 ? (
+      {q.isLoading ? <ListPlaceholder rows={8} /> : q.isError ? <Empty>{t("The audit log couldn't be loaded.", "Le journal d'audit n'a pas pu être chargé.")}</Empty> : rows.length === 0 ? (
         <Empty>{t("No changes match these filters.", "Aucune modification ne correspond à ces filtres.")}</Empty>
       ) : (
         <>

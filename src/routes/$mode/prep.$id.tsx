@@ -10,6 +10,7 @@ import { alertText, labels, useFormat, useT, type T } from "@/lib/i18n";
 import { talkingPoints, type TalkingPoint } from "@/lib/prep";
 import { reviewPrepared } from "@/lib/value";
 import { useWorkspace } from "@/lib/workspace";
+import { ListPlaceholder } from "@/components/Placeholders";
 
 export const Route = createFileRoute("/$mode/prep/$id")({
   head: () => ({ meta: [{ title: "Call prep — Vitals" }, { name: "robots", content: "noindex, nofollow" }] }),
@@ -100,7 +101,7 @@ function CallPrep() {
             {main.email ? <Button asChild variant="outline" size="sm" className="mt-2"><a href={`mailto:${main.email}`}><Mail className="h-4 w-4" aria-hidden="true" />{main.email}</a></Button> : null}
             {contacts.length > 1 ? <p className="mt-2 text-xs text-muted-foreground">{t(`Also on the account: ${contacts.slice(1, 4).map((c) => c.name).join(", ")}`, `Autres contacts : ${contacts.slice(1, 4).map((c) => c.name).join(", ")}`)}</p> : null}
           </div>
-        ) : <p className="mt-2 text-sm text-muted-foreground">{detail.isLoading ? t("Loading…", "Chargement…") : t("No contact recorded.", "Aucun contact enregistré.")}</p>}
+        ) : detail.isLoading ? <ListPlaceholder rows={1} className="mt-2" /> : <p className="mt-2 text-sm text-muted-foreground">{t("No contact recorded.", "Aucun contact enregistré.")}</p>}
       </section>
 
       <section aria-labelledby="alerts-h" className="rounded-lg border bg-card p-4">
@@ -119,7 +120,7 @@ function CallPrep() {
               </li>
             ))}
           </ul>
-        ) : <p className="mt-2 text-sm text-muted-foreground">{detail.isLoading ? t("Loading…", "Chargement…") : t("Nothing logged yet.", "Rien de consigné.")}</p>}
+        ) : detail.isLoading ? <ListPlaceholder rows={3} className="mt-2" /> : <p className="mt-2 text-sm text-muted-foreground">{t("Nothing logged yet.", "Rien de consigné.")}</p>}
       </section>
 
       <section aria-labelledby="products-h" className="rounded-lg border bg-card p-4">
