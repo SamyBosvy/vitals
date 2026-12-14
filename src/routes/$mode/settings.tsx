@@ -42,7 +42,7 @@ type Json = NonNullable<import("@/integrations/supabase/types").Json>;
 
 function SettingsPage() {
   const t = useT();
-  const { lang, setLang, dark, setDark } = useLang();
+  const { lang, setLang, theme, setTheme } = useLang();
   const ws = useWorkspace();
   const { mode, p } = ws;
   const navigate = useNavigate();
@@ -266,10 +266,13 @@ function SettingsPage() {
             <Field label={t("Interface language", "Langue de l'interface")}>
               <Select value={lang} onChange={(e) => setLang(e.target.value === "fr" ? "fr" : "en")}><option value="en">English</option><option value="fr">Français</option></Select>
             </Field>
-            <label className="flex items-center justify-between gap-3 rounded-md border px-3 py-2 text-sm font-medium sm:self-end">
-              {t("Dark mode", "Mode sombre")}
-              <Switch checked={dark} onCheckedChange={setDark} />
-            </label>
+            <Field label={t("Theme", "Thème")}>
+              <Select value={theme} onChange={(e) => setTheme(e.target.value === "dark" ? "dark" : e.target.value === "light" ? "light" : "system")}>
+                <option value="system">{t("Same as this device", "Comme l'appareil")}</option>
+                <option value="light">{t("Light", "Clair")}</option>
+                <option value="dark">{t("Dark", "Sombre")}</option>
+              </Select>
+            </Field>
           </div>
         </Section>
 

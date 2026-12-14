@@ -4,38 +4,54 @@ import type { Alert, AlertType, Band, Driver, Expansion, ExpansionRule } from ".
 export type Lang = "en" | "fr";
 export type T = (en: string, fr: string) => string;
 
-type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: T; dark: boolean; setDark: (d: boolean) => void };
+export type Theme = "system" | "light" | "dark";
+type Ctx = { lang: Lang; setLang: (l: Lang) => void; t: T; dark: boolean; setDark: (d: boolean) => void; theme: Theme; setTheme: (th: Theme) => void };
 const LangContext = createContext<Ctx>({
   lang: "en",
   setLang: () => {},
   t: (en) => en,
   dark: false,
   setDark: () => {},
+  theme: "system",
+  setTheme: () => {},
 });
 
 export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
-  const [dark, setDarkState] = useState(false);
+  // Theme follows the device unless the person picks light or dark in Settings.
+  const [theme, setThemeState] = useState<Theme>("system");
+  const [systemDark, setSystemDark] = useState(false);
   useEffect(() => {
-    const saved = window.localStorage.getItem("vitals-lang");
-    if (saved === "fr" || saved === "en") setLangState(saved);
-    if (window.localStorage.getItem("vitals-theme") === "dark") setDarkState(true);
+    try {
+      const saved = window.localStorage.getItem("vitals-lang");
+      if (saved === "fr" || saved === "en") setLangState(saved);
+      const th = window.localStorage.getItem("vitals-theme");
+      if (th === "dark" || th === "light" || th === "system") setThemeState(th);
+    } catch { /* storage unavailable: defaults apply */ }
+    const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
+    if (!mq) return;
+    setSystemDark(mq.matches);
+    const on = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
   }, []);
+  const dark = theme === "dark" || (theme === "system" && systemDark);
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.classList.toggle("dark", dark);
   }, [lang, dark]);
   const setLang = useCallback((l: Lang) => {
     setLangState(l);
-    window.localStorage.setItem("vitals-lang", l);
+    try { window.localStorage.setItem("vitals-lang", l); } catch { /* ignore */ }
   }, []);
-  const setDark = useCallback((d: boolean) => {
-    setDarkState(d);
-    window.localStorage.setItem("vitals-theme", d ? "dark" : "light");
+  const setTheme = useCallback((th: Theme) => {
+    setThemeState(th);
+    try { window.localStorage.setItem("vitals-theme", th); } catch { /* ignore */ }
   }, []);
+  const setDark = useCallback((d: boolean) => setTheme(d ? "dark" : "light"), [setTheme]);
   const value = useMemo<Ctx>(
-    () => ({ lang, setLang, dark, setDark, t: (en, fr) => (lang === "fr" ? fr : en) }),
-    [lang, setLang, dark, setDark],
+    () => ({ lang, setLang, dark, setDark, theme, setTheme, t: (en, fr) => (lang === "fr" ? fr : en) }),
+    [lang, setLang, dark, setDark, theme, setTheme],
   );
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
 }
