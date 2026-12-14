@@ -2,13 +2,15 @@ import { useEffect, useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, ListChecks, Mail, Pencil, PhoneCall, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ListChecks, Mail, Pencil, PhoneCall, Plus, Printer, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AccountDialog, DraftDialog, PlaybookDialog, TaskDialog, cancelRun } from "@/components/dialogs";
 import { ChurnedTag, Empty, HealthBadge, Sparkline, Stat, Trend } from "@/components/bits";
 import { Field, Select } from "@/components/fields";
 import { Modal } from "@/components/Modal";
 import { NotesTab } from "@/components/NotesTab";
+import { openOnePager } from "@/components/openOnePager";
 import { Timeline } from "@/components/Timeline";
 import { ValueTab } from "@/components/ValueTab";
 import { Button } from "@/components/ui/button";
@@ -22,7 +24,7 @@ import { ACTIVITY_TYPES, PRODUCTS } from "@/lib/constants";
 import { accountDetailQuery } from "@/lib/data";
 import type { AccountView, SignalPoint } from "@/lib/derive";
 import { componentLoss, daysBetween, pathToGreen } from "@/lib/health";
-import { alertText, driverLine, labels, useFormat, useT } from "@/lib/i18n";
+import { alertText, driverLine, labels, useFormat, useLang, useT } from "@/lib/i18n";
 import { refreshScores } from "@/lib/scores.functions";
 import { NOTE_MAX, cleanNote } from "@/lib/notes";
 import { UP_IS_GOOD, deltaOf, toneOf, type SignalKey, type Tone } from "@/lib/signalStatus";
@@ -43,6 +45,7 @@ export const Route = createFileRoute("/$mode/accounts/$id")({
 function AccountPage() {
   const t = useT();
   const f = useFormat();
+  const { lang } = useLang();
   const ws = useWorkspace();
   const { mode, p } = ws;
   const { id } = Route.useParams();
@@ -76,6 +79,9 @@ function AccountPage() {
   const history = [...(detail.data?.history ?? []).filter((h) => h.day < p.today), ...(a.health ? [{ day: p.today, score: a.health.score }] : [])];
   const runs = p.runs.filter((r) => r.account_id === a.id);
   const tasks = p.tasks.filter((k) => k.account_id === a.id);
+  const onePager = () => {
+    if (!openOnePager(a, detail.data?.activities ?? [], tasks, p.today, lang, t, f)) toast.error(t("Allow pop-ups for Vitals to open the one-pager.", "Autorisez les fenêtres pour Vitals afin d'ouvrir la fiche."));
+  };
   const s = a.signals;
   const openAlerts = a.alerts.filter((x) => x.state === "open");
   const stageHint = suggestStage({ stage: a.stage, band: a.health?.band ?? null, contractStart: a.contract_start, today: p.today });
@@ -107,11 +113,12 @@ function AccountPage() {
             {labels.sector(t, a.sector)} · MCC {a.mcc ?? "–"} · {labels.segment(t, a.segment)} · {labels.country(t, a.country)} · {a.language} · {a.plan} · {labels.stage(t, a.stage)}
           </p>
         </div>
-        <div className="hidden flex-wrap gap-2 md:flex">
+        <div className="hidden flex-wrap gap-2 md:flex print:!hidden">
           <Button asChild variant="outline"><Link to="/$mode/prep/$id" params={{ mode, id: a.id }}><PhoneCall className="h-4 w-4" aria-hidden="true" />{t("Call prep", "Préparer l'appel")}</Link></Button>
           <Button onClick={() => open("playbook")}><ListChecks className="h-4 w-4" aria-hidden="true" />{t("Start playbook", "Lancer un playbook")}</Button>
           <Button variant="outline" onClick={() => open("draft")}><Mail className="h-4 w-4" aria-hidden="true" />{t("Draft email", "Rédiger un e-mail")}</Button>
           <Button variant="outline" onClick={() => open("edit")}><Pencil className="h-4 w-4" aria-hidden="true" />{t("Edit", "Modifier")}</Button>
+          <Button variant="outline" onClick={onePager}><Printer className="h-4 w-4" aria-hidden="true" />{t("One-pager", "Fiche")}</Button>
         </div>
       </div>
 
@@ -176,7 +183,7 @@ function AccountPage() {
       ) : null}
 
       {/* Phone: one action bar pinned above the bottom navigation, instead of four stacked buttons. */}
-      <nav aria-label={t("Account actions", "Actions du compte")} className="fixed inset-x-0 bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-30 grid grid-cols-4 border-t bg-background/95 backdrop-blur md:hidden">
+      <nav aria-label={t("Account actions", "Actions du compte")} className="print:hidden fixed inset-x-0 bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-30 grid grid-cols-4 border-t bg-background/95 backdrop-blur md:hidden">
         {[
           { key: "prep", icon: PhoneCall, label: t("Call prep", "Appel") },
           { key: "playbook", icon: ListChecks, label: t("Playbook", "Playbook") },

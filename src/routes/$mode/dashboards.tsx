@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Info } from "lucide-react";
+import { Download, Info, Printer } from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from "recharts";
 import { PageHeader, Stat } from "@/components/bits";
+import { Button } from "@/components/ui/button";
+import { download, toCsv } from "@/lib/csv";
 import { Select } from "@/components/fields";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { CHURN_REASONS, PRODUCTS } from "@/lib/constants";
@@ -24,10 +26,19 @@ const BANDS: Band[] = ["green", "amber", "red"];
 const FILL: Record<Band, string> = { green: "var(--band-green)", amber: "var(--band-amber)", red: "var(--band-red)" };
 const tip = { background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--popover-foreground)", fontSize: 12 };
 
-function Card({ title, children, note, className }: { title: string; children: React.ReactNode; note?: string; className?: string }) {
+type CsvRows = () => Record<string, string | number | null>[];
+function Card({ title, children, note, className, csv }: { title: string; children: React.ReactNode; note?: string; className?: string; csv?: { name: string; rows: CsvRows } }) {
+  const t = useT();
   return (
     <section className={`rounded-lg border bg-card p-4 ${className ?? ""}`}>
-      <h2 className="text-sm font-semibold">{title}</h2>
+      <div className="flex items-start justify-between gap-2">
+        <h2 className="text-sm font-semibold">{title}</h2>
+        {csv ? (
+          <button type="button" onClick={() => download(`vitals-${csv.name}.csv`, toCsv(csv.rows()))} aria-label={t(`Export ${title} as CSV`, `Exporter ${title} en CSV`)} title={t("Export CSV", "Exporter en CSV")} className="-mr-1 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground">
+            <Download className="h-4 w-4" aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
       {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
       <div className="mt-3">{children}</div>
     </section>
@@ -83,7 +94,9 @@ function Dashboards() {
 
   return (
     <TooltipProvider>
-      <PageHeader title={t("Dashboards", "Tableaux de bord")} subtitle={t(`${p.active.length} active merchants`, `${p.active.length} marchands actifs`)} />
+      <PageHeader title={t("Dashboards", "Tableaux de bord")} subtitle={t(`${p.active.length} active merchants · ${f.date(p.today)}`, `${p.active.length} marchands actifs · ${f.date(p.today)}`)}>
+        <Button variant="outline" onClick={() => window.print()} className="print:hidden"><Printer className="h-4 w-4" aria-hidden="true" />{t("Print or save as PDF", "Imprimer ou PDF")}</Button>
+      </PageHeader>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Link to="/$mode/accounts" params={{ mode }} search={{ risk: "90" }} className="rounded-lg outline-offset-2 transition-shadow hover:shadow-md" aria-label={t("Open the accounts at risk", "Ouvrir les comptes à risque")}>
           <Stat label={t("Revenue at risk (90 days)", "Revenu à risque (90 jours)")} value={f.eur(d.atRisk.reduce((s, a) => s + a.annual_revenue, 0))} hint={t(`${d.atRisk.length} amber or red accounts renewing →`, `${d.atRisk.length} comptes orange ou rouges à renouveler →`)} />
@@ -96,7 +109,7 @@ function Dashboards() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title={t("Portfolio health distribution", "Répartition de la santé du portefeuille")}>
+        <Card title={t("Portfolio health distribution", "Répartition de la santé du portefeuille")} csv={{ name: "health-distribution", rows: () => trend.map((x) => ({ day: x.day, green: x.green, amber: x.amber, red: x.red, average_score: Math.round(x.avg) })) }}>
           <div className="flex h-4 overflow-hidden rounded-full" role="img" aria-label={d.byBand.map((b) => `${b.name}: ${b.accounts}`).join(", ")}>
             {d.byBand.map((b) => <div key={b.band} style={{ width: `${(b.accounts / total) * 100}%`, background: FILL[b.band] }} />)}
           </div>
@@ -129,7 +142,7 @@ function Dashboards() {
           </div>
         </Card>
 
-        <Card title={t("Revenue at risk over time", "Revenu à risque dans le temps")} note={t("Amber and red accounts renewing within 90 days of each day, at today's revenue", "Comptes orange et rouges à renouveler dans les 90 jours suivant chaque jour, au revenu actuel")}>
+        <Card csv={{ name: "revenue-at-risk", rows: () => trend.map((x) => ({ day: x.day, revenue_at_risk_eur: Math.round(x.atRisk) })) }} title={t("Revenue at risk over time", "Revenu à risque dans le temps")} note={t("Amber and red accounts renewing within 90 days of each day, at today's revenue", "Comptes orange et rouges à renouveler dans les 90 jours suivant chaque jour, au revenu actuel")}>
           {trend.length > 1 ? (
             <div className="h-48">
               <ResponsiveContainer width="100%" height="100%">
@@ -149,7 +162,7 @@ function Dashboards() {
           })() : null}
         </Card>
 
-        <Card title={t("Revenue by health band", "Revenu par niveau de santé")} note={t("Annual revenue, EUR", "Revenu annuel, EUR")}>
+        <Card csv={{ name: "revenue-by-band", rows: () => d.byBand.map((b) => ({ band: b.band, accounts: b.accounts, annual_revenue_eur: b.revenue })) }} title={t("Revenue by health band", "Revenu par niveau de santé")} note={t("Annual revenue, EUR", "Revenu annuel, EUR")}>
           <div className="h-48">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={d.byBand} margin={{ top: 5, right: 8, bottom: 0, left: 8 }}>
@@ -163,7 +176,7 @@ function Dashboards() {
           </div>
         </Card>
 
-        <Card title={t("Revenue retention", "Rétention du revenu")}>
+        <Card title={t("Revenue retention", "Rétention du revenu")} csv={{ name: "revenue-retention", rows: () => [{ period_months: months, renewals: d.periodCount, starting_revenue_eur: Math.round(d.ret.starting), grr_pct: d.ret.grr === null ? null : Math.round(d.ret.grr * 10) / 10, nrr_pct: d.ret.nrr === null ? null : Math.round(d.ret.nrr * 10) / 10 }] }}>
           <div className="mb-3 flex items-center gap-2">
             <Select aria-label={t("Period", "Période")} value={months} onChange={(e) => setMonths(Number(e.target.value))} className="w-48">
               <option value={3}>{t("Last 3 months", "3 derniers mois")}</option>
@@ -192,7 +205,7 @@ function Dashboards() {
           <p className="mt-2 text-xs text-muted-foreground tabular-nums">{t("Revenue up for renewal in the period:", "Revenu à renouveler sur la période :")} {f.eur(d.ret.starting)}</p>
         </Card>
 
-        <Card className="lg:col-span-2" title={t("Retention breakdown", "Rétention détaillée")} note={t(`Renewals recorded in the last ${months} months (change the period in Revenue retention). Groups with fewer than ${SMALL_SAMPLE} renewals are marked *: too few to read much into.`, `Renouvellements enregistrés sur les ${months} derniers mois (période modifiable dans Rétention du revenu). Les groupes de moins de ${SMALL_SAMPLE} renouvellements sont marqués * : trop peu pour conclure.`)}>
+        <Card className="lg:col-span-2" csv={{ name: `retention-by-${dim}`, rows: () => d.split.map((r) => ({ [dim]: groupName(r.key), renewals: r.renewals, up_for_renewal_eur: Math.round(r.starting), grr_pct: r.grr === null ? null : Math.round(r.grr * 10) / 10, nrr_pct: r.nrr === null ? null : Math.round(r.nrr * 10) / 10, churned: r.churned })) }} title={t("Retention breakdown", "Rétention détaillée")} note={t(`Renewals recorded in the last ${months} months (change the period in Revenue retention). Groups with fewer than ${SMALL_SAMPLE} renewals are marked *: too few to read much into.`, `Renouvellements enregistrés sur les ${months} derniers mois (période modifiable dans Rétention du revenu). Les groupes de moins de ${SMALL_SAMPLE} renouvellements sont marqués * : trop peu pour conclure.`)}>
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <div role="group" aria-label={t("Split by", "Répartir par")} className="flex flex-wrap gap-1">
               {(["segment", "country", "sector", "owner"] as Dimension[]).map((k) => (
@@ -249,7 +262,7 @@ function Dashboards() {
           </div>
         </Card>
 
-        <Card title={t("Product adoption", "Adoption des produits")} note={t("Active merchants holding each product, and using it in the last 30 days", "Marchands actifs ayant chaque produit, et l'utilisant depuis 30 jours")}>
+        <Card csv={{ name: "product-adoption", rows: () => d.adoption.map((x) => ({ product: x.name, merchants_holding: x.held, used_last_30_days: x.active })) }} title={t("Product adoption", "Adoption des produits")} note={t("Active merchants holding each product, and using it in the last 30 days", "Marchands actifs ayant chaque produit, et l'utilisant depuis 30 jours")}>
           <ul className="space-y-3">
             {d.adoption.map((a) => (
               <li key={a.name}>
@@ -263,7 +276,7 @@ function Dashboards() {
           </ul>
         </Card>
 
-        <Card title={t("Value reviews for upcoming renewals", "Revues de valeur avant renouvellement")} note={t("Renewals in the next 90 days with a value review prepared in the 120 days before the renewal date", "Renouvellements sous 90 jours avec une revue de valeur préparée dans les 120 jours avant la date")}>
+        <Card csv={{ name: "value-reviews", rows: () => d.due90.map((a) => ({ merchant: a.name, renewal_date: a.renewal_date, value_review_on: a.value_review_on, prepared: reviewPrepared(a.value_review_on, a.renewal_date) ? "yes" : "no" })) }} title={t("Value reviews for upcoming renewals", "Revues de valeur avant renouvellement")} note={t("Renewals in the next 90 days with a value review prepared in the 120 days before the renewal date", "Renouvellements sous 90 jours avec une revue de valeur préparée dans les 120 jours avant la date")}>
           <div className="flex items-baseline gap-3">
             <span className="text-3xl font-semibold tabular-nums">{d.prepared} / {d.due90.length}</span>
             <span className="text-sm tabular-nums text-muted-foreground">{d.due90.length ? `${f.num((d.prepared / d.due90.length) * 100)}%` : "–"}</span>
@@ -273,7 +286,7 @@ function Dashboards() {
           </div>
         </Card>
 
-        <Card title={t("Success goals across the portfolio", "Objectifs de réussite du portefeuille")} note={t("Active accounts; dropped goals are left out", "Comptes actifs ; objectifs abandonnés exclus")}>
+        <Card csv={{ name: "success-goals", rows: () => d.goals.map((g) => ({ status: g.status, goals: g.count })) }} title={t("Success goals across the portfolio", "Objectifs de réussite du portefeuille")} note={t("Active accounts; dropped goals are left out", "Comptes actifs ; objectifs abandonnés exclus")}>
           <ul className="grid grid-cols-3 gap-2 text-sm">
             {d.goals.map((g) => (
               <li key={g.status} className="rounded-md border p-2">
@@ -285,7 +298,7 @@ function Dashboards() {
           {(() => { const met = d.goals[0]?.count ?? 0; const missed = d.goals[2]?.count ?? 0; return met + missed ? <p className="mt-2 text-xs tabular-nums text-muted-foreground">{t(`${f.num((met / (met + missed)) * 100)}% of closed goals were met.`, `${f.num((met / (met + missed)) * 100)} % des objectifs clos ont été atteints.`)}</p> : null; })()}
         </Card>
 
-        <Card title={t("Churn reasons", "Raisons de perte")} note={t("All recorded churned renewals", "Toutes les pertes enregistrées")}>
+        <Card csv={{ name: "churn-reasons", rows: () => d.churn.map((c) => ({ reason: c.name, churned_renewals: c.count })) }} title={t("Churn reasons", "Raisons de perte")} note={t("All recorded churned renewals", "Toutes les pertes enregistrées")}>
           <Link to="/$mode/winback" params={{ mode }} className="-mt-1 mb-2 inline-flex min-h-8 items-center text-sm font-medium underline-offset-4 hover:underline">{t("Open the win-back list →", "Ouvrir la liste de reconquête →")}</Link>
           {d.churn.length === 0 ? <p className="text-sm text-muted-foreground">{t("No churn recorded.", "Aucune perte enregistrée.")}</p> : (<>
             <div style={{ height: Math.max(120, d.churn.length * 36) }}>
@@ -304,7 +317,7 @@ function Dashboards() {
           </>)}
         </Card>
 
-        <Card title={t("CSM workload", "Charge par CSM")}>
+        <Card title={t("CSM workload", "Charge par CSM")} csv={{ name: "csm-workload", rows: () => d.workload.map((w) => ({ csm: w.name, accounts: w.accounts, annual_revenue_eur: w.revenue, red_accounts: w.red, open_alerts: w.alerts })) }}>
           <Link to="/$mode/workload" params={{ mode }} className="-mt-1 mb-2 inline-flex min-h-8 items-center text-sm font-medium underline-offset-4 hover:underline">{t("Rebalance accounts →", "Rééquilibrer les comptes →")}</Link>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">

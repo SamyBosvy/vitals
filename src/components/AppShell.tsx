@@ -49,7 +49,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       {isDemo ? (
-        <div ref={banner} role="status" className="sticky top-0 z-40 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-foreground px-3 py-1.5 text-center text-xs font-medium text-background">
+        <div ref={banner} role="status" className="sticky top-0 z-40 print:hidden flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-foreground px-3 py-1.5 text-center text-xs font-medium text-background">
           <span>{t("Demo · fictional data · read-only", "Démo · données fictives · lecture seule")}</span>
           <button type="button" onClick={startTour} className="underline underline-offset-2">
             {t("Take the tour", "Faire la visite")}
@@ -63,7 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       ) : null}
       <div className="flex min-h-0 flex-1">
-        <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r bg-sidebar p-3 md:flex">
+        <aside className="sticky top-0 hidden print:!hidden h-dvh w-56 shrink-0 flex-col border-r bg-sidebar p-3 md:flex">
           <Link to="/$mode/today" params={{ mode }} className="px-2 py-3 text-lg">
             <Logo />
           </Link>
@@ -99,7 +99,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex items-center justify-between border-b px-4 py-2 md:hidden">
+          <header className="flex items-center justify-between border-b px-4 py-2 md:hidden print:hidden">
             <Link to="/$mode/today" params={{ mode }}>
               <Logo />
             </Link>
@@ -113,12 +113,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           </header>
           <TourCard />
           <SearchPalette open={search} onOpenChange={setSearch} />
-          <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-28 pt-5 md:px-8 md:pb-10">{children}</main>
+          <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-28 pt-5 md:px-8 md:pb-10 print:max-w-none print:p-0">{children}</main>
         </div>
       </div>
       <nav
         aria-label={t("Main", "Principal")}
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 print:hidden border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         {PHONE_NAV.map((n) => (
           <Link
