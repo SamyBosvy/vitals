@@ -1,6 +1,6 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Activity, BellRing, FileText, Gauge, ListChecks, ShieldCheck, TrendingUp, Users } from "lucide-react";
-import { Logo } from "@/components/bits";
+import { HealthBadge, Logo } from "@/components/bits";
 import { startTour } from "@/components/Tour";
 import { Button } from "@/components/ui/button";
 import { useLang, useT } from "@/lib/i18n";
@@ -44,7 +44,8 @@ function About() {
       </header>
 
       <section className="bg-foreground text-background">
-        <div className="mx-auto max-w-5xl px-4 py-14">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 lg:grid-cols-[1.1fr_1fr]">
+          <div>
           <svg viewBox="0 0 600 120" className="mb-6 w-full max-w-md" aria-hidden="true">
             <path d="M0 60h150l22-34 30 78 34-98 26 70 16-16h322" fill="none" className="pulse-line stroke-pulse" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
@@ -55,11 +56,43 @@ function About() {
             <Button size="lg" variant="secondary" className="min-h-12" asChild><Link to="/$mode/today" params={{ mode: "demo" }}>{t("Explore the demo", "Explorer la démo")}</Link></Button>
           </div>
           <p className="mt-3 text-sm opacity-70">{t("Read-only demo with 150 fictional merchants. No account needed.", "Démo en lecture seule avec 150 marchands fictifs. Aucun compte nécessaire.")}</p>
+          </div>
+          <Preview />
         </div>
       </section>
 
+      <section className="border-b">
+        <dl className="mx-auto grid max-w-5xl grid-cols-2 gap-6 px-4 py-8 text-center md:grid-cols-4">
+          {[
+            ["5", t("score components, each explained", "composantes du score, toutes expliquées")],
+            ["7", t("alert types, ranked by revenue at risk", "types d'alerte, classés par revenu à risque")],
+            ["6", t("playbooks with dated tasks", "playbooks avec tâches datées")],
+            ["GRR · NRR", t("with the formulas shown", "avec les formules affichées")],
+          ].map(([n, l]) => (
+            <div key={l}>
+              <dt className="text-2xl font-semibold tabular-nums text-pulse">{n}</dt>
+              <dd className="mt-1 text-sm text-muted-foreground">{l}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
       <section className="mx-auto max-w-5xl px-4 py-12">
-        <h2 className="text-2xl font-semibold tracking-tight">{t("What a CSM gets", "Ce que le CSM y trouve")}</h2>
+        <h2 className="text-2xl font-semibold tracking-tight">{t("A CSM's morning in three steps", "La matinée d'un CSM en trois étapes")}</h2>
+        <ol className="mt-6 grid gap-4 md:grid-cols-3">
+          {[
+            [t("See who needs you", "Voir qui a besoin de vous"), t("Today opens on the 5 merchants to act on, ranked by revenue, severity and renewal date.", "Aujourd'hui s'ouvre sur les 5 marchands à traiter, classés par revenu, gravité et date de renouvellement.")],
+            [t("Understand why", "Comprendre pourquoi"), t("Every lost point is named: TPV down 46%, two escalated tickets, no login for 55 days.", "Chaque point perdu est nommé : TPV en baisse de 46 %, deux tickets escaladés, aucune connexion depuis 55 jours.")],
+            [t("Act in one click", "Agir en un clic"), t("Start a playbook, draft the email from the account's own data, or prep the call on your phone.", "Lancer un playbook, rédiger l'e-mail à partir des données du compte ou préparer l'appel sur téléphone.")],
+          ].map(([h, x], i) => (
+            <li key={h} className="rounded-lg border bg-card p-5">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-pulse text-sm font-semibold text-white">{i + 1}</span>
+              <h3 className="mt-3 font-semibold">{h}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{x}</p>
+            </li>
+          ))}
+        </ol>
+        <h2 className="mt-12 text-2xl font-semibold tracking-tight">{t("What a CSM gets", "Ce que le CSM y trouve")}</h2>
         <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {features.map((x) => (
             <li key={x.title} className="rounded-lg border bg-card p-5">
@@ -99,6 +132,47 @@ function About() {
         <span className="flex items-center gap-2"><Users className="h-4 w-4" aria-hidden="true" />{t("Designed and built by Samy Bosvy.", "Conçu et développé par Samy Bosvy.")}</span>
         <a href="https://github.com/SamyBosvy" className="underline underline-offset-4" target="_blank" rel="noreferrer">GitHub</a>
       </footer>
+    </div>
+  );
+}
+
+/** A static, illustrative slice of the Today screen for the hero (fictional merchants, no data loaded). */
+function Preview() {
+  const t = useT();
+  const rows: [string, number, "green" | "amber" | "red", string, string][] = [
+    ["Liffey Bakery", 57, "amber", t("Health score dropped · renewal in 85 days", "Score en baisse · renouvellement dans 85 jours"), "€62,550"],
+    ["Buitensport Dommel", 30, "red", t("TPV down 46% over 3 months", "TPV en baisse de 46 % sur 3 mois"), "€47,280"],
+    ["Montmartre Tea Company", 37, "red", t("Main contact left the merchant", "Le contact principal est parti"), "€53,960"],
+  ];
+  return (
+    <div aria-hidden="true" className="rounded-xl border border-white/10 bg-background p-4 text-foreground shadow-2xl ring-1 ring-black/5">
+      <div className="mb-3 flex items-center justify-between">
+        <span className="text-sm font-semibold">{t("Top 5 to act on today", "Les 5 priorités du jour")}</span>
+        <span className="text-xs text-muted-foreground">€239,000</span>
+      </div>
+      <ol className="space-y-2">
+        {rows.map(([name, score, band, why, rev], i) => (
+          <li key={name} className="flex items-center gap-3 rounded-md border p-3">
+            <span className="text-xs font-semibold text-muted-foreground">#{i + 1}</span>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-semibold">{name}</div>
+              <div className="truncate text-xs text-muted-foreground">{why}</div>
+            </div>
+            <div className="text-right">
+              <HealthBadge score={score} band={band} />
+              <div className="mt-1 text-xs tabular-nums">{rev}</div>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+        {[[t("Open alerts", "Alertes"), "100"], [t("Red", "Rouges"), "12"], [t("GRR", "GRR"), "89.2%"]].map(([l, v]) => (
+          <div key={l} className="rounded-md border p-2">
+            <div className="text-[11px] text-muted-foreground">{l}</div>
+            <div className="text-base font-semibold tabular-nums">{v}</div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

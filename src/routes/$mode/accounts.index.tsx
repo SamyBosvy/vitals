@@ -264,17 +264,17 @@ function Accounts() {
         </Empty>
       ) : (
         <>
-          <div className="hidden overflow-x-auto rounded-lg border md:block">
+          <div className="hidden max-h-[calc(100dvh-var(--banner-h,0px)-9rem)] overflow-auto rounded-lg border md:block">
             <table className="w-full text-sm">
-              <thead className="bg-muted text-left text-xs font-medium text-muted-foreground">
+              <thead className="sticky top-0 z-10 bg-muted text-left text-xs font-medium text-muted-foreground shadow-[0_1px_0_var(--border)]">
                 <tr>
-                  <SortTh k="name" cur={sort} dir={dir} onSort={sortBy}>{t("Merchant", "Marchand")}</SortTh>
+                  <SortTh k="name" cur={sort} dir={dir} onSort={sortBy} sticky>{t("Merchant", "Marchand")}</SortTh>
                   <SortTh k="score" cur={sort} dir={dir} onSort={sortBy}>{t("Health", "Santé")}</SortTh>
                   <SortTh k="alerts" cur={sort} dir={dir} onSort={sortBy} right>{t("Open alerts", "Alertes")}</SortTh>
                   <SortTh k="tpv" cur={sort} dir={dir} onSort={sortBy} right>{t("TPV / month", "TPV / mois")}</SortTh>
                   <th className="px-3 py-2">{t("3-month trend", "Tendance 3 mois")}</th>
                   <th className="px-3 py-2" title={t("Card reader · Online checkout · Invoicing. Filled = used in the last 30 days, struck = held but unused, dashed = not held.", "Lecteur de carte · Paiement en ligne · Facturation. Plein = utilisé sur 30 jours, barré = détenu mais inutilisé, pointillé = non détenu.")}>{t("Products", "Produits")}</th>
-                  <SortTh k="revenue" cur={sort} dir={dir} onSort={sortBy} right>{t("Annual revenue", "Revenu annuel")}</SortTh>
+                  <SortTh k="revenue" cur={sort} dir={dir} onSort={sortBy} right>{t("Fees / year", "Frais / an")}</SortTh>
                   <SortTh k="renewal" cur={sort} dir={dir} onSort={sortBy}>{t("Renewal", "Renouvellement")}</SortTh>
                   <th className="px-3 py-2">{t("Owner", "Responsable")}</th>
                   <th className="px-3 py-2">{t("Stage", "Étape")}</th>
@@ -282,8 +282,8 @@ function Accounts() {
               </thead>
               <tbody>
                 {rows.slice(0, shown).map((a) => (
-                  <tr key={a.id} className="border-t hover:bg-accent/40">
-                    <td className="px-3 py-2">
+                  <tr key={a.id} className="group border-t hover:bg-accent/40">
+                    <td className="sticky left-0 min-w-56 bg-background px-3 py-2 group-hover:bg-accent/40">
                       <Link to="/$mode/accounts/$id" params={{ mode, id: a.id }} className="font-medium underline-offset-4 hover:underline">{a.name}</Link>
                       <div className="text-xs text-muted-foreground">{labels.sector(t, a.sector)} · {labels.country(t, a.country)} · {labels.segment(t, a.segment)}</div>
                     </td>
@@ -333,10 +333,10 @@ function Accounts() {
   );
 }
 
-function SortTh({ k, cur, dir, onSort, right, children }: { k: SortKey; cur: SortKey; dir: Dir; onSort: (k: SortKey) => void; right?: boolean; children: ReactNode }) {
+function SortTh({ k, cur, dir, onSort, right, sticky, children }: { k: SortKey; cur: SortKey; dir: Dir; onSort: (k: SortKey) => void; right?: boolean; sticky?: boolean; children: ReactNode }) {
   const active = k === cur;
   return (
-    <th className={`px-3 py-2 ${right ? "text-right" : ""}`} aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : "none"}>
+    <th className={`px-3 py-2 ${right ? "text-right" : ""} ${sticky ? "sticky left-0 z-20 bg-muted" : ""}`} aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : "none"}>
       <button type="button" onClick={() => onSort(k)} className={`inline-flex items-center gap-1 rounded hover:text-foreground ${active ? "text-foreground" : ""}`}>
         {children}
         {active ? (dir === "asc" ? <ArrowUp className="h-3 w-3" aria-hidden="true" /> : <ArrowDown className="h-3 w-3" aria-hidden="true" />) : <ArrowUpDown className="h-3 w-3 opacity-40" aria-hidden="true" />}

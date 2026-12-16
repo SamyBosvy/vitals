@@ -101,9 +101,9 @@ function Renewals() {
         </TooltipProvider>
       ) : null}
       {columns.length === 0 ? <Empty>{t("No renewals coming up. Renewal dates are set on each account.", "Aucun renouvellement à venir. Les dates se définissent sur chaque compte.")}</Empty> : (
-        <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-4 md:mx-0 md:px-0 xl:grid xl:auto-cols-[minmax(15rem,1fr)] xl:grid-flow-col">
+        <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-4 md:mx-0 md:px-0 lg:grid lg:auto-cols-[minmax(12rem,1fr)] lg:grid-flow-col lg:overflow-x-auto">
           {columns.map((c) => (
-            <section key={c.key} className="w-72 shrink-0 xl:w-auto" aria-label={c.key}>
+            <section key={c.key} className="w-72 shrink-0 lg:w-auto lg:min-w-0" aria-label={c.key}>
               <header className="sticky top-0 z-10 mb-2 rounded-md bg-muted px-3 py-2">
                 <div className="flex items-baseline justify-between">
                   <h2 className="text-sm font-semibold">{c.key === "overdue" ? t("Past due, no outcome", "Échus, sans résultat") : c.key}</h2>

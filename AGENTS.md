@@ -68,3 +68,4 @@ use the editor.
 - Sidebar "Team" group (Workload, Audit log) shows for the CS Lead and in the demo. Workload leaves members whose title contains "Lead" out of the balance and the gap by default.
 - Resolve and snooze save through `saveAlertStates` (`dialogs.tsx`), which offers an 8-second "Undo": new rows are deleted again, existing rows get their previous status, date and note back.
 - Motion stays subtle: `CountUp` on numeric stat tiles and fade-ins use `motion-reduce` so "reduce motion" turns them off.
+- Laptop layout: the sidebar can shrink to icons (`vitals-sidebar` in localStorage). The account page puts "Why this score" in a sticky right rail from `xl`; below `xl` it stays next to the chart. The Accounts table scrolls inside its own box so its header and merchant column stay pinned. Today's "Quick look" (`QuickLook.tsx`, eye button or Space) shows an account in a side sheet without leaving the inbox.

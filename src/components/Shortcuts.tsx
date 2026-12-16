@@ -49,6 +49,7 @@ export function Shortcuts() {
             <Row keys={["o"]} text={t("Open the merchant", "Ouvrir le marchand")} />
             <Row keys={["x"]} text={t("Select or unselect", "Sélectionner ou non")} />
             <Row keys={["e"]} text={t("Resolve its alerts", "Résoudre ses alertes")} />
+            <Row keys={["Space"]} text={t("Quick look at the selected account", "Aperçu du compte sélectionné")} />
             <Row keys={["s"]} text={t("Snooze its alerts 7 days", "Mettre en pause 7 jours")} />
           </ul>
           <h3 className="mb-1 mt-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("Anywhere", "Partout")}</h3>

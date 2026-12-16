@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Activity, BarChart3, Building2, CalendarClock, History, ListChecks, Menu, Scale, Settings, TrendingUp, Undo2 } from "lucide-react";
+import { Activity, BarChart3, Building2, CalendarClock, History, ListChecks, Menu, PanelLeftClose, PanelLeftOpen, Scale, Settings, TrendingUp, Undo2 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
@@ -38,6 +38,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { mode, isDemo, isLead, p } = useWorkspace();
   const showTeam = isDemo || isLead;
   const [more, setMore] = useState(false);
+  // Laptop: the sidebar can shrink to icons to give tables and boards more width; remembered on this device.
+  const [slim, setSlim] = useState(false);
+  useEffect(() => { try { setSlim(localStorage.getItem("vitals-sidebar") === "slim"); } catch { /* storage unavailable */ } }, []);
+  const toggleSlim = () => setSlim((v) => { try { localStorage.setItem("vitals-sidebar", v ? "wide" : "slim"); } catch { /* storage unavailable */ } return !v; });
   const [search, setSearch] = useState(false);
   useSearchShortcut(setSearch);
   const openAlerts = p.active.reduce((n, a) => n + a.alerts.filter((x) => x.state === "open").length, 0);
@@ -74,43 +78,52 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       ) : null}
       <div className="flex min-h-0 flex-1">
-        <aside className="sticky top-0 hidden print:!hidden h-dvh w-56 shrink-0 flex-col border-r bg-sidebar p-3 md:flex">
-          <Link to="/$mode/today" params={{ mode }} className="px-2 py-3 text-lg">
-            <Logo />
+        <aside className={`sticky top-[var(--banner-h,0px)] hidden print:!hidden h-[calc(100dvh-var(--banner-h,0px))] shrink-0 flex-col overflow-y-auto border-r bg-sidebar p-3 transition-[width] duration-200 md:flex ${slim ? "w-[4.25rem]" : "w-56"}`}>
+          <Link to="/$mode/today" params={{ mode }} className={`py-3 text-lg ${slim ? "flex justify-center" : "px-2"}`} aria-label="Vitals">
+            {slim ? <span className="flex h-8 w-8 items-center justify-center rounded-md bg-pulse text-white"><Activity className="h-5 w-5" aria-hidden="true" /></span> : <Logo />}
           </Link>
-          <div className="flex items-center gap-2">
-            <div className="min-w-0 flex-1"><SearchButton onClick={() => setSearch(true)} /></div>
-            <Bell />
-          </div>
+          {slim ? (
+            <div className="flex flex-col items-center">
+              <SearchButton compact onClick={() => setSearch(true)} />
+              <Bell compact />
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <div className="min-w-0 flex-1"><SearchButton onClick={() => setSearch(true)} /></div>
+              <Bell />
+            </div>
+          )}
           <nav className="mt-2 flex flex-1 flex-col gap-1" aria-label={t("Main", "Principal")}>
             {NAV.map((n) => (
               <Link
                 key={n.to}
                 to={n.to}
                 params={{ mode }}
-                className="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent"
+                title={slim ? t(n.en, n.fr) : undefined}
+                className={`relative flex items-center gap-3 rounded-md py-2 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent ${slim ? "justify-center px-0" : "px-3"}`}
                 activeProps={{ className: "bg-sidebar-accent text-sidebar-accent-foreground" }}
               >
                 <n.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="flex-1">{t(n.en, n.fr === "Renouv." ? "Renouvellements" : n.fr === "Tableaux" ? "Tableaux de bord" : n.fr)}</span>
+                <span className={slim ? "sr-only" : "flex-1"}>{t(n.en, n.fr === "Renouv." ? "Renouvellements" : n.fr === "Tableaux" ? "Tableaux de bord" : n.fr)}</span>
                 {n.en === "Today" && openAlerts > 0 ? (
-                  <span className="rounded-full bg-primary px-1.5 text-xs tabular-nums text-primary-foreground">{openAlerts}</span>
+                  slim ? <span className="absolute right-2 top-1.5 h-2 w-2 rounded-full bg-primary" aria-hidden="true" /> : <span className="rounded-full bg-primary px-1.5 text-xs tabular-nums text-primary-foreground">{openAlerts}</span>
                 ) : null}
               </Link>
             ))}
             {showTeam ? (
               <>
-                <p className="mt-4 px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t("Team", "Équipe")}</p>
+                {slim ? <div className="mx-2 my-3 border-t" /> : <p className="mt-4 px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t("Team", "Équipe")}</p>}
                 {TEAM_NAV.map((n) => (
                   <Link
                     key={n.to}
                     to={n.to}
                     params={{ mode }}
-                    className="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent"
+                    title={slim ? t(n.en, n.fr) : undefined}
+                    className={`flex items-center gap-3 rounded-md py-2 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent ${slim ? "justify-center px-0" : "px-3"}`}
                     activeProps={{ className: "bg-sidebar-accent text-sidebar-accent-foreground" }}
                   >
                     <n.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className="flex-1">{t(n.en, n.fr)}</span>
+                    <span className={slim ? "sr-only" : "flex-1"}>{t(n.en, n.fr)}</span>
                   </Link>
                 ))}
               </>
@@ -119,12 +132,17 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link
             to="/$mode/settings"
             params={{ mode }}
-            className="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium hover:bg-sidebar-accent"
+            title={slim ? t("Settings", "Réglages") : undefined}
+            className={`flex items-center gap-3 rounded-md py-2 text-sm font-medium hover:bg-sidebar-accent ${slim ? "justify-center px-0" : "px-3"}`}
             activeProps={{ className: "bg-sidebar-accent text-sidebar-accent-foreground" }}
           >
             <Settings className="h-4 w-4" aria-hidden="true" />
-            {t("Settings", "Réglages")}
+            <span className={slim ? "sr-only" : ""}>{t("Settings", "Réglages")}</span>
           </Link>
+          <button type="button" onClick={toggleSlim} aria-pressed={slim} title={slim ? t("Expand the menu", "Déplier le menu") : t("Collapse the menu", "Replier le menu")} className={`mt-1 flex items-center gap-3 rounded-md py-2 text-sm text-muted-foreground hover:bg-sidebar-accent ${slim ? "justify-center px-0" : "px-3"}`}>
+            {slim ? <PanelLeftOpen className="h-4 w-4" aria-hidden="true" /> : <PanelLeftClose className="h-4 w-4" aria-hidden="true" />}
+            <span className={slim ? "sr-only" : ""}>{slim ? t("Expand the menu", "Déplier le menu") : t("Collapse the menu", "Replier le menu")}</span>
+          </button>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex items-center justify-between border-b px-4 py-2 md:hidden print:hidden">
@@ -142,7 +160,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <TourCard />
           <SearchPalette open={search} onOpenChange={setSearch} />
           <Shortcuts />
-          <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-28 pt-5 md:px-8 md:pb-10 print:max-w-none print:p-0">{children}</main>
+          <main className="mx-auto w-full max-w-[96rem] flex-1 px-4 pb-28 pt-5 md:px-6 md:pb-10 xl:px-8 print:max-w-none print:p-0">{children}</main>
         </div>
       </div>
       <nav

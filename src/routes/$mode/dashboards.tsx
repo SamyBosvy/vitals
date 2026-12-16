@@ -109,7 +109,7 @@ function Dashboards() {
         <Stat label={t("Portfolio revenue", "Revenu du portefeuille")} value={f.eur(p.active.reduce((s, a) => s + a.annual_revenue, 0))} hint={t("Annual, active accounts", "Annuel, comptes actifs")} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2 min-[1700px]:grid-cols-3">
         <Card title={t("Portfolio health distribution", "Répartition de la santé du portefeuille")} csv={{ name: "health-distribution", rows: () => trend.map((x) => ({ day: x.day, green: x.green, amber: x.amber, red: x.red, average_score: Math.round(x.avg) })) }}>
           <div className="flex h-4 overflow-hidden rounded-full" role="img" aria-label={d.byBand.map((b) => `${b.name}: ${b.accounts}`).join(", ")}>
             {d.byBand.map((b) => <div key={b.band} style={{ width: `${(b.accounts / total) * 100}%`, background: FILL[b.band] }} />)}
@@ -206,7 +206,7 @@ function Dashboards() {
           <p className="mt-2 text-xs text-muted-foreground tabular-nums">{t("Revenue up for renewal in the period:", "Revenu à renouveler sur la période :")} {f.eur(d.ret.starting)}</p>
         </Card>
 
-        <Card className="lg:col-span-2" csv={{ name: `retention-by-${dim}`, rows: () => d.split.map((r) => ({ [dim]: groupName(r.key), renewals: r.renewals, up_for_renewal_eur: Math.round(r.starting), grr_pct: r.grr === null ? null : Math.round(r.grr * 10) / 10, nrr_pct: r.nrr === null ? null : Math.round(r.nrr * 10) / 10, churned: r.churned })) }} title={t("Retention breakdown", "Rétention détaillée")} note={t(`Renewals recorded in the last ${months} months (change the period in Revenue retention). Groups with fewer than ${SMALL_SAMPLE} renewals are marked *: too few to read much into.`, `Renouvellements enregistrés sur les ${months} derniers mois (période modifiable dans Rétention du revenu). Les groupes de moins de ${SMALL_SAMPLE} renouvellements sont marqués * : trop peu pour conclure.`)}>
+        <Card className="lg:col-span-2 min-[1700px]:col-span-3" csv={{ name: `retention-by-${dim}`, rows: () => d.split.map((r) => ({ [dim]: groupName(r.key), renewals: r.renewals, up_for_renewal_eur: Math.round(r.starting), grr_pct: r.grr === null ? null : Math.round(r.grr * 10) / 10, nrr_pct: r.nrr === null ? null : Math.round(r.nrr * 10) / 10, churned: r.churned })) }} title={t("Retention breakdown", "Rétention détaillée")} note={t(`Renewals recorded in the last ${months} months (change the period in Revenue retention). Groups with fewer than ${SMALL_SAMPLE} renewals are marked *: too few to read much into.`, `Renouvellements enregistrés sur les ${months} derniers mois (période modifiable dans Rétention du revenu). Les groupes de moins de ${SMALL_SAMPLE} renouvellements sont marqués * : trop peu pour conclure.`)}>
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <div role="group" aria-label={t("Split by", "Répartir par")} className="flex flex-wrap gap-1">
               {(["segment", "country", "sector", "owner"] as Dimension[]).map((k) => (

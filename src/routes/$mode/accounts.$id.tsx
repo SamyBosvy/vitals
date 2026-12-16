@@ -130,6 +130,8 @@ function AccountPage() {
         </div>
       ) : null}
 
+      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_21rem] xl:gap-5">
+      <div className="min-w-0">
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat
           label={t("TPV last month", "TPV du mois dernier")}
@@ -146,7 +148,7 @@ function AccountPage() {
       </div>
 
       {a.health ? (
-        <div className="mb-5 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+        <div className="mb-5 grid gap-4 lg:grid-cols-[1.4fr_1fr] xl:grid-cols-1">
           <div className="rounded-lg border bg-card p-4">
             <h2 className="mb-2 text-sm font-semibold">{t("Health score over time", "Évolution du score de santé")}</h2>
             {history.length > 1 ? (
@@ -172,7 +174,7 @@ function AccountPage() {
               <p className="text-sm text-muted-foreground">{t("The chart fills in as a score is stored each day.", "Le graphique se remplit au fil des scores enregistrés chaque jour.")}</p>
             )}
           </div>
-          <div className="rounded-lg border bg-card p-4">
+          <div className="rounded-lg border bg-card p-4 xl:hidden">
             <h2 className="mb-2 text-sm font-semibold">{t("Why this score", "Pourquoi ce score")}</h2>
             <ScoreExplainer account={a} />
             {openAlerts.length ? (
@@ -351,6 +353,22 @@ function AccountPage() {
           {ws.isLead ? <div className="flex justify-end border-t pt-3"><Button variant="destructive" onClick={() => setDialog("delete")}><Trash2 className="h-4 w-4" aria-hidden="true" />{t("Delete account", "Supprimer le compte")}</Button></div> : null}
         </TabsContent>
       </Tabs>
+      </div>
+      {a.health ? (
+        <aside aria-label={t("Why this score", "Pourquoi ce score")} className="hidden xl:block">
+          <div className="sticky top-[calc(var(--banner-h,0px)+1rem)] max-h-[calc(100dvh-var(--banner-h,0px)-2rem)] overflow-y-auto rounded-lg border bg-card p-4">
+            <h2 className="mb-2 text-sm font-semibold">{t("Why this score", "Pourquoi ce score")}</h2>
+            <ScoreExplainer account={a} />
+            {openAlerts.length ? (
+              <div className="mt-3 border-t pt-3">
+                <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("Open alerts", "Alertes ouvertes")}</h3>
+                <ul className="space-y-1 text-sm">{openAlerts.map((al) => <li key={al.type}>{alertText(t, al, a.health?.band ?? "amber")}</li>)}</ul>
+              </div>
+            ) : null}
+          </div>
+        </aside>
+      ) : null}
+      </div>
       {/* Room so the last content can scroll clear of the phone action bar. */}
       <div className="h-14 md:hidden" aria-hidden="true" />
 

@@ -91,10 +91,10 @@ export function Sparkline({ values, className, label }: { values: number[]; clas
 
 export function PageHeader({ title, subtitle, children }: { title: string; subtitle?: string; children?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between lg:mb-5">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {subtitle ? <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p> : null}
+        <h1 className="text-2xl font-semibold tracking-tight [@media(max-height:800px)]:text-xl">{title}</h1>
+        {subtitle ? <p className="mt-1 text-sm text-muted-foreground [@media(max-height:800px)]:mt-0.5">{subtitle}</p> : null}
       </div>
       {children ? <div className="flex flex-wrap items-center gap-2">{children}</div> : null}
     </div>

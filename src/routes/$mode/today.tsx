@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Check, ListChecks, Mail, Plus } from "lucide-react";
+import { Check, Eye, ListChecks, Mail, Plus } from "lucide-react";
 import { DraftDialog, PlaybookDialog, ResolveDialog, SnoozeUntilDialog, TaskDialog, snoozeAlerts, templateName, type AlertTarget } from "@/components/dialogs";
 import { Empty, HealthBadge, PageHeader, Stat } from "@/components/bits";
+import { QuickLook } from "@/components/QuickLook";
 import { Select } from "@/components/fields";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -59,6 +60,7 @@ function Today() {
   const overdue = tasks.filter((k) => k.due_date < p.today).length;
   // Keyboard: j/k move through the inbox, o opens, x selects, e resolves, s snoozes 7 days (see "?" for the list).
   const [cursor, setCursor] = useState(-1);
+  const [look, setLook] = useState<AccountView | null>(null);
   const navigate = useNavigate();
   useEffect(() => setCursor(-1), [view, csm]);
   useEffect(() => {
@@ -76,6 +78,7 @@ function Today() {
       const g = list[cursor];
       if (!g) return;
       const target = [{ account: g.account, types: g.alerts.map((x) => x.type) }];
+      if (e.key === " ") { e.preventDefault(); setLook(g.account); return; }
       if (e.key === "o" || e.key === "Enter") { e.preventDefault(); void navigate({ to: "/$mode/accounts/$id", params: { mode, id: g.account.id } }); }
       else if (e.key === "x" && view !== "resolved") { e.preventDefault(); setPicked((st) => { const n = new Set(st); if (n.has(g.account.id)) n.delete(g.account.id); else n.add(g.account.id); return n; }); }
       else if (e.key === "e" && view !== "resolved") { e.preventDefault(); setResolve(target); }
@@ -222,6 +225,9 @@ function Today() {
                         {view === "open" ? (
                           <SnoozeSelect onPick={(d) => { if (d === "date") setSnoozeUntil([{ account, types }]); else void snoozeAlerts(ws, [{ account, types }], addDays(p.today, d), t); }} />
                         ) : null}
+                        <Button size="sm" variant="ghost" onClick={() => { setCursor(i); setLook(account); }} title={t("Quick look (space)", "Aperçu (espace)")}>
+                          <Eye className="h-4 w-4" aria-hidden="true" /><span className="sr-only sm:not-sr-only">{t("Quick look", "Aperçu")}</span>
+                        </Button>
                         <Button size="sm" variant="outline" onClick={() => setResolve([{ account, types }])}>
                           <Check className="h-4 w-4" aria-hidden="true" />{alerts.length > 1 ? t(`Resolve all ${alerts.length}`, `Tout résoudre (${alerts.length})`) : t("Resolve", "Résoudre")}
                         </Button>
@@ -275,6 +281,7 @@ function Today() {
 
       <PlaybookDialog open={!!playbook} onOpenChange={(o) => !o && setPlaybook(null)} account={playbook?.account ?? null} {...(playbook ? { suggested: playbook.key } : {})} />
       <DraftDialog open={!!draft} onOpenChange={(o) => !o && setDraft(null)} account={draft?.account ?? null} {...(draft ? { situation: draft.situation, reason: draft.reason } : {})} />
+      <QuickLook account={look} onOpenChange={(o) => { if (!o) setLook(null); }} />
       <TaskDialog open={addTask} onOpenChange={setAddTask} account={null} task={null} />
       <ResolveDialog open={resolve.length > 0} onOpenChange={(o) => { if (!o) { setResolve([]); setPicked(new Set()); } }} targets={resolve} />
       <SnoozeUntilDialog open={snoozeUntil.length > 0} onOpenChange={(o) => { if (!o) { setSnoozeUntil([]); setPicked(new Set()); } }} targets={snoozeUntil} />
