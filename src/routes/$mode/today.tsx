@@ -4,6 +4,7 @@ import { Check, Eye, ListChecks, Mail, Plus } from "lucide-react";
 import { DraftDialog, PlaybookDialog, ResolveDialog, SnoozeUntilDialog, TaskDialog, snoozeAlerts, templateName, type AlertTarget } from "@/components/dialogs";
 import { Empty, HealthBadge, PageHeader, Stat } from "@/components/bits";
 import { QuickLook } from "@/components/QuickLook";
+import { SetupChecklist } from "@/components/SetupChecklist";
 import { Select } from "@/components/fields";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -117,6 +118,8 @@ function Today() {
         <span>{t(`${summary.needAttention} ${summary.needAttention === 1 ? "account needs" : "accounts need"} attention`, `${summary.needAttention} compte${summary.needAttention > 1 ? "s" : ""} à traiter`)}</span>
         <span className={summary.overdueTasks ? "font-medium text-band-red-fg" : "text-muted-foreground"}>{t(`${summary.overdueTasks} ${summary.overdueTasks === 1 ? "task" : "tasks"} overdue`, `${summary.overdueTasks} tâche${summary.overdueTasks > 1 ? "s" : ""} en retard`)}</span>
       </p>
+
+      <SetupChecklist />
 
       {top.length ? (
         <section aria-labelledby="top-h" className="mb-5 rounded-lg border bg-card p-4">
