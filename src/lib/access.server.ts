@@ -9,10 +9,6 @@ export async function sendInviteEmail(input: {
   lang: "en" | "fr";
   role: "csm" | "viewer";
 }): Promise<{ sent: boolean; error?: string }> {
-  const lovableKey = process.env["LOVABLE_API_KEY"];
-  const resendKey = process.env["RESEND_API_KEY"];
-  if (!lovableKey || !resendKey) return { sent: false, error: "Email sending is not set up yet." };
-  const from = process.env["INVITE_FROM_EMAIL"] || "Vitals <onboarding@resend.dev>";
   const fr = input.lang === "fr";
   const roleName = input.role === "viewer" ? (fr ? "lecteur" : "viewer") : "CSM";
   const subject = fr ? "Votre invitation à Vitals" : "Your invitation to Vitals";
@@ -29,6 +25,15 @@ export async function sendInviteEmail(input: {
 <p style="margin:24px 0"><a href="${esc(input.link)}" style="background:#047857;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:bold;display:inline-block">${esc(cta)}</a></p>
 <p style="font-size:13px;line-height:1.5;color:#475569">${esc(input.link)}</p>
 <p style="font-size:13px;line-height:1.5;color:#475569">${esc(foot)}</p></div>`;
+  return sendEmail({ to: input.to, subject, html, text: `${intro}\n${input.link}\n\n${foot}` });
+}
+
+/** Sends one email through Resend (connector gateway). Never throws; returns whether it was accepted. */
+export async function sendEmail(input: { to: string; subject: string; html: string; text: string }): Promise<{ sent: boolean; error?: string }> {
+  const lovableKey = process.env["LOVABLE_API_KEY"];
+  const resendKey = process.env["RESEND_API_KEY"];
+  if (!lovableKey || !resendKey) return { sent: false, error: "Email sending is not set up yet." };
+  const from = process.env["INVITE_FROM_EMAIL"] || "Vitals <onboarding@resend.dev>";
   try {
     const res = await fetch(`${GATEWAY_URL}/emails`, {
       method: "POST",
@@ -37,7 +42,7 @@ export async function sendInviteEmail(input: {
         Authorization: `Bearer ${lovableKey}`,
         "X-Connection-Api-Key": resendKey,
       },
-      body: JSON.stringify({ from, to: [input.to], subject, html, text: `${intro}\n${input.link}\n\n${foot}` }),
+      body: JSON.stringify({ from, to: [input.to], subject: input.subject, html: input.html, text: input.text }),
     });
     if (!res.ok) {
       const body = await res.text();

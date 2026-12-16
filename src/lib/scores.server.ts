@@ -2,6 +2,7 @@
 import { MAIN_WS } from "./constants";
 import { derive, type Raw } from "./derive";
 import { dueDates, planAutomations, type StepLike } from "./automation";
+import { digestEmail, digestFor } from "./digest";
 
 type Res<T> = { data: T[] | null; error: { message: string } | null };
 async function all<T>(build: (from: number, to: number) => PromiseLike<Res<T>>): Promise<T[]> {
@@ -18,7 +19,7 @@ export async function snapshotScores(): Promise<number> {
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
   const ws = MAIN_WS;
   const today = new Date().toISOString().slice(0, 10);
-  const [accounts, products, tpv, signals, settings, templates, runs, tasks] = await Promise.all([
+  const [accounts, products, tpv, signals, settings, templates, runs, tasks, members] = await Promise.all([
     all((f, t) => db.from("accounts").select("*").eq("workspace_id", ws).order("id").range(f, t)),
     all((f, t) => db.from("account_products").select("*").eq("workspace_id", ws).order("id").range(f, t)),
     all((f, t) => db.from("tpv_monthly").select("account_id, month, tpv").eq("workspace_id", ws).order("id").range(f, t)),
@@ -26,11 +27,12 @@ export async function snapshotScores(): Promise<number> {
     db.from("settings").select("*").eq("workspace_id", ws).maybeSingle(),
     all((f, t) => db.from("playbook_templates").select("*").eq("workspace_id", ws).order("id").range(f, t)),
     all((f, t) => db.from("playbook_runs").select("*").eq("workspace_id", ws).order("id").range(f, t)),
-    all((f, t) => db.from("tasks").select("id, run_id, done_at").eq("workspace_id", ws).order("id").range(f, t)),
+    all((f, t) => db.from("tasks").select("id, run_id, done_at, title, due_date, owner_id, account_id").eq("workspace_id", ws).order("id").range(f, t)),
+    all((f, t) => db.from("members").select("*").eq("workspace_id", ws).order("id").range(f, t)),
   ]);
   const raw: Raw = {
     accounts,
-    members: [],
+    members,
     products,
     tpv,
     signals,
@@ -51,6 +53,8 @@ export async function snapshotScores(): Promise<number> {
     if (error) throw new Error(error.message);
   }
   await runAutomations(db, p, runs, tasks, today);
+  // Mondays: the weekly digest to every member with an email (the CS Lead gets the whole workspace).
+  if (new Date(today + "T00:00:00Z").getUTCDay() === 1) await sendDigests(db, p, tasks, today);
   return rows.length;
 }
 
@@ -81,5 +85,28 @@ async function runAutomations(
       dueDates(steps, acc.renewal_date, today).map((s) => ({ workspace_id: MAIN_WS, account_id: acc.id, run_id: runId, title: s.title, title_fr: s.title_fr ?? null, due_date: s.due, owner_id: acc.owner_id })),
     );
     if (e2) throw new Error(e2.message);
+  }
+}
+
+async function sendDigests(
+  db: Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"],
+  p: ReturnType<typeof derive>,
+  tasks: { title: string; due_date: string; owner_id: string | null; done_at: string | null; account_id: string }[],
+  today: string,
+) {
+  const { sendEmail } = await import("./access.server");
+  const { data: roles } = await db.from("user_roles").select("user_id, role");
+  const appUrl = `${process.env["APP_URL"] || "https://vitals-cs.lovable.app"}/app/today`;
+  const accounts = p.active.map((a) => ({ id: a.id, name: a.name, owner_id: a.owner_id, band: a.health?.band ?? null, score: a.health?.score ?? null, renewalInDays: a.renewalInDays, annual_revenue: Number(a.annual_revenue) }));
+  const names = new Map(p.accounts.map((a) => [a.id, a.name]));
+  const list = tasks.map((k) => ({ ...k, account: names.get(k.account_id) ?? "" }));
+  for (const m of p.members) {
+    if (!m.email || !m.user_id) continue;
+    const role = (roles ?? []).find((r) => r.user_id === m.user_id)?.role;
+    if (role === "viewer") continue;
+    const d = digestFor(accounts, list, role === "owner" ? null : m.id, today);
+    const mail = digestEmail(d, m.full_name.split(" ")[0] ?? m.full_name, "en", appUrl);
+    const r = await sendEmail({ to: m.email, ...mail });
+    if (!r.sent) console.error("digest not sent", m.id, r.error);
   }
 }

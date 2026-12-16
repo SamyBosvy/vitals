@@ -22,6 +22,7 @@ import { labels, useLang, useT } from "@/lib/i18n";
 import { refreshScores } from "@/lib/scores.functions";
 import { useWorkspace } from "@/lib/workspace";
 import { AutomationsSection } from "@/components/AutomationsSection";
+import { DigestPreview } from "@/components/DigestPreview";
 
 export const Route = createFileRoute("/$mode/settings")({
   head: () => ({ meta: [{ title: "Settings — Vitals" }, { name: "robots", content: "noindex, nofollow" }] }),
@@ -322,6 +323,9 @@ function SettingsPage() {
 
         <Section title={t("Automations", "Automatisations")} note={t("Start the right playbook on its own when an account meets a condition.", "Lancer automatiquement le bon playbook quand un compte remplit une condition.")}>
           <AutomationsSection />
+        </Section>
+        <Section title={t("Weekly digest email", "E-mail récapitulatif hebdomadaire")}>
+          <DigestPreview />
         </Section>
         <Section title={t("Playbook templates", "Modèles de playbook")}>
           <ul className="divide-y">
