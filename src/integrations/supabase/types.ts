@@ -319,6 +319,55 @@ export type Database = {
         }
         Relationships: []
       }
+      complaints: {
+        Row: {
+          account_id: string
+          category: string
+          channel: string
+          created_at: string
+          created_by: string | null
+          id: string
+          opened_on: string
+          outcome: string
+          redress_eur: number
+          resolved_on: string | null
+          status: string
+          summary: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          category: string
+          channel?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          opened_on?: string
+          outcome?: string
+          redress_eur?: number
+          resolved_on?: string | null
+          status?: string
+          summary?: string
+          workspace_id?: string
+        }
+        Update: {
+          account_id?: string
+          category?: string
+          channel?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          opened_on?: string
+          outcome?: string
+          redress_eur?: number
+          resolved_on?: string | null
+          status?: string
+          summary?: string
+          workspace_id?: string
+        }
+        Relationships: []
+      }
       contacts: {
         Row: {
           account_id: string

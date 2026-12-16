@@ -185,19 +185,21 @@ export async function loadAudit(mode: Mode) {
 export const auditQuery = (mode: Mode) => queryOptions({ queryKey: ["audit", mode], queryFn: () => loadAudit(mode), staleTime: 30_000 });
 
 export async function loadAccountDetail(accountId: string, shiftDays: number) {
-  const [contacts, activities, history, signalHistory] = await Promise.all([
+  const [contacts, activities, history, signalHistory, complaints] = await Promise.all([
     supabase.from("contacts").select("*").eq("account_id", accountId).order("name"),
     supabase.from("activities").select("*").eq("account_id", accountId).order("occurred_on", { ascending: false }),
     supabase.from("score_history").select("day, score").eq("account_id", accountId).order("day").limit(400),
     supabase.from("signal_history").select("*").eq("account_id", accountId).order("as_of").limit(400),
+    supabase.from("complaints").select("*").eq("account_id", accountId).order("opened_on", { ascending: false }),
   ]);
-  const err = contacts.error ?? activities.error ?? history.error ?? signalHistory.error;
+  const err = contacts.error ?? activities.error ?? history.error ?? signalHistory.error ?? complaints.error;
   if (err) throw new Error(err.message);
   return {
     contacts: contacts.data ?? [],
     activities: shiftRows(activities.data ?? [], ["occurred_on"], shiftDays),
     history: shiftRows(history.data ?? [], ["day"], shiftDays),
     signalHistory: shiftRows(signalHistory.data ?? [], ["as_of"], shiftDays),
+    complaints: shiftRows(complaints.data ?? [], ["opened_on", "resolved_on"], shiftDays),
   };
 }
 export const accountDetailQuery = (mode: Mode, accountId: string, shiftDays: number) =>

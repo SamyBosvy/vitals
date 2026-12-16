@@ -33,8 +33,9 @@ import { VALUE_TASK } from "@/lib/value";
 import { useWorkspace } from "@/lib/workspace";
 import { CardsPlaceholder, ListPlaceholder, ChartPlaceholder } from "@/components/Placeholders";
 import { AccountBrief } from "@/components/AccountBrief";
+import { ComplaintsTab } from "@/components/ComplaintsTab";
 
-const TABS = ["signals", "products", "value", "activity", "contacts", "playbooks", "notes"] as const;
+const TABS = ["signals", "products", "value", "activity", "complaints", "contacts", "playbooks", "notes"] as const;
 type Tab = (typeof TABS)[number];
 
 export const Route = createFileRoute("/$mode/accounts/$id")({
@@ -211,6 +212,7 @@ function AccountPage() {
           <TabsTrigger value="products">{t("Products", "Produits")}</TabsTrigger>
           <TabsTrigger value="value">{t("Value", "Valeur")}</TabsTrigger>
           <TabsTrigger value="activity">{t("Timeline", "Chronologie")}</TabsTrigger>
+          <TabsTrigger value="complaints">{t("Complaints", "Réclamations")}{(() => { const n = (detail.data?.complaints ?? []).filter((c) => c.status !== "resolved").length; return n ? <span className="ml-1 rounded-full bg-band-red-bg px-1.5 text-[10px] tabular-nums text-band-red-fg">{n}</span> : null; })()}</TabsTrigger>
           <TabsTrigger value="contacts">{t("Contacts", "Contacts")}</TabsTrigger>
           <TabsTrigger value="playbooks">{t("Playbooks", "Playbooks")}</TabsTrigger>
           <TabsTrigger value="notes">{t("Notes", "Notes")}{(() => { const n = (detail.data?.activities ?? []).filter((x) => x.type === "note").length; return n ? <span className="ml-1 rounded-full bg-muted px-1.5 text-[10px] tabular-nums">{n}</span> : null; })()}</TabsTrigger>
@@ -351,6 +353,9 @@ function AccountPage() {
           })()}
         </TabsContent>
 
+        <TabsContent value="complaints">
+          <ComplaintsTab account={a} complaints={detail.data?.complaints ?? []} loading={detail.isLoading} />
+        </TabsContent>
         <TabsContent value="notes" className="space-y-3">
           <NotesTab account={a} activities={detail.data?.activities ?? []} loading={detail.isLoading} />
           {ws.isLead ? <div className="flex justify-end border-t pt-3"><Button variant="destructive" onClick={() => setDialog("delete")}><Trash2 className="h-4 w-4" aria-hidden="true" />{t("Delete account", "Supprimer le compte")}</Button></div> : null}

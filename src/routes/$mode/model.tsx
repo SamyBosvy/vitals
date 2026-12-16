@@ -6,7 +6,9 @@ import { Empty, HealthBadge, PageHeader, Stat } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { ListPlaceholder } from "@/components/Placeholders";
 import { download, toCsv } from "@/lib/csv";
-import { loadScoresFor } from "@/lib/data";
+import { loadScoresFor, shiftRows } from "@/lib/data";
+import { supabase } from "@/integrations/supabase/client";
+import { churnByComplaints } from "@/lib/complaints";
 import { labels, useFormat, useT } from "@/lib/i18n";
 import { LOOK_BACK, WINDOW, modelCheck, type CheckRow } from "@/lib/modelCheck";
 import { useWorkspace } from "@/lib/workspace";
@@ -24,6 +26,17 @@ function ModelPage() {
   const { mode, p } = useWorkspace();
   const ids = useMemo(() => [...new Set(p.outcomes.map((o) => o.account_id))].sort(), [p.outcomes]);
   const hist = useQuery({ queryKey: ["model-scores", mode, p.shift.days, ids.length], queryFn: () => loadScoresFor(ids, p.shift.days), staleTime: 5 * 60_000 });
+  const comp = useQuery({
+    queryKey: ["model-complaints", mode, p.shift.days, ids.length],
+    queryFn: async () => {
+      if (!ids.length) return [];
+      const { data, error } = await supabase.from("complaints").select("account_id, opened_on").in("account_id", ids);
+      if (error) throw new Error(error.message);
+      return shiftRows(data ?? [], ["opened_on"], p.shift.days);
+    },
+    staleTime: 5 * 60_000,
+  });
+  const byComplaint = useMemo(() => churnByComplaints(p.outcomes, comp.data ?? []), [p.outcomes, comp.data]);
   const names = useMemo(() => new Map(p.accounts.map((a) => [a.id, a.name])), [p.accounts]);
   const r = useMemo(() => modelCheck(p.outcomes, hist.data ?? [], names), [p.outcomes, hist.data, names]);
   const verdict = (v: CheckRow["verdict"]) =>
@@ -64,6 +77,15 @@ function ModelPage() {
                 </li>
               ))}
             </ul>
+          </section>
+
+          <section className="mb-5 rounded-lg border bg-card p-4">
+            <h2 className="text-sm font-semibold">{t("Complaints as a churn signal", "Les réclamations comme signal de perte")}</h2>
+            <p className="mt-1 text-xs text-muted-foreground">{t("Churn and downgrade rate for renewals with a complaint logged in the 90 days before, against those without.", "Taux de perte et de baisse des renouvellements avec une réclamation dans les 90 jours précédents, comparé à ceux sans.")}</p>
+            <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+              <div className="rounded-md border p-3"><dt className="text-xs text-muted-foreground">{t("With a complaint", "Avec réclamation")}</dt><dd className="text-xl font-semibold tabular-nums">{byComplaint.with.rate === null ? "–" : `${f.num(byComplaint.with.rate)}%`}</dd><dd className="text-xs text-muted-foreground">{byComplaint.with.bad}/{byComplaint.with.renewals}</dd></div>
+              <div className="rounded-md border p-3"><dt className="text-xs text-muted-foreground">{t("Without", "Sans")}</dt><dd className="text-xl font-semibold tabular-nums">{byComplaint.without.rate === null ? "–" : `${f.num(byComplaint.without.rate)}%`}</dd><dd className="text-xs text-muted-foreground">{byComplaint.without.bad}/{byComplaint.without.renewals}</dd></div>
+            </dl>
           </section>
 
           <section className="rounded-lg border bg-card">

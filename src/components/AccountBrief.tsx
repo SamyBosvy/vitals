@@ -13,7 +13,7 @@ import { useWorkspace } from "@/lib/workspace";
 import { pointText } from "./pointText";
 
 /** Which account tab holds the data behind a source tag. */
-const TAB_OF: Record<string, string> = { Score: "signals", TPV: "signals", Support: "signals", Billing: "signals", Engagement: "signals", Renewal: "value", Notes: "notes", Tasks: "playbooks", Products: "products" };
+const TAB_OF: Record<string, string> = { Score: "signals", TPV: "signals", Support: "complaints", Billing: "signals", Engagement: "signals", Renewal: "value", Notes: "notes", Tasks: "playbooks", Products: "products" };
 const SOURCE_OF_COMPONENT: Record<string, string> = { tpv: "TPV", adoption: "Products", support: "Support", engagement: "Engagement", billing: "Billing" };
 
 /**
