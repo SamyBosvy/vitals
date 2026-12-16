@@ -17,14 +17,15 @@ export const startGo = (now: number) => { goPendingAt = now; };
 export const isGoPending = (now: number) => now - goPendingAt <= GO_WINDOW_MS;
 export const endGo = () => { goPendingAt = Number.NEGATIVE_INFINITY; };
 
-/** Keys typed into a field, or with Ctrl/Cmd/Alt, are never shortcuts. */
-export function isShortcutEvent(e: { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; target: EventTarget | null }): boolean {
-  if (e.ctrlKey || e.metaKey || e.altKey) return false;
-  const el = e.target as { tagName?: string; isContentEditable?: boolean; getAttribute?: (n: string) => string | null } | null;
+/** Ignore typing, modified/handled keys, and activation keys belonging to focused controls. */
+export function isShortcutEvent(e: { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; defaultPrevented?: boolean; target: EventTarget | null }): boolean {
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return false;
+  const el = e.target as { tagName?: string; isContentEditable?: boolean; getAttribute?: (n: string) => string | null; closest?: (selector: string) => Element | null } | null;
   if (!el) return true;
   const tag = (el.tagName ?? "").toUpperCase();
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable) return false;
   if (el.getAttribute?.("role") === "combobox") return false;
+  if ((e.key === "Enter" || e.key === " ") && el.closest?.('button, a[href], summary, [role="button"], [role="link"], [role="tab"], [role="checkbox"], [role="switch"], [role="radio"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]')) return false;
   return true;
 }
 
