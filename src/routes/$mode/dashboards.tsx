@@ -12,6 +12,7 @@ import { CHURN_REASONS, PRODUCTS } from "@/lib/constants";
 import { addDays, scoreHistoryQuery } from "@/lib/data";
 import { portfolioTrend } from "@/lib/trends";
 import { retention, type Band } from "@/lib/health";
+import { lifecycle, timeToFirstPayment } from "@/lib/lifecycle";
 import { SMALL_SAMPLE, churnByTenure, retentionBy, type BreakdownRow, type Dimension } from "@/lib/retentionBreakdown";
 import { reviewPrepared } from "@/lib/value";
 import { labels, useFormat, useT } from "@/lib/i18n";
@@ -54,6 +55,10 @@ function Dashboards() {
   const [months, setMonths] = useState(12);
   const [dim, setDim] = useState<Dimension>("segment");
   const hist = useQuery(scoreHistoryQuery(mode, p.shift.days));
+  const life = useMemo(() => ({
+    rows: lifecycle(p.accounts.map((a) => ({ stage: a.stage, annual_revenue: Number(a.annual_revenue), contract_start: a.contract_start, band: a.health?.band ?? null }))),
+    ttfp: timeToFirstPayment(p.accounts, p.tpv.map((r) => ({ ...r, tpv: Number(r.tpv) })), addDays(p.today, -365)),
+  }), [p.accounts, p.tpv, p.today]);
   const trend = useMemo(() => portfolioTrend(hist.data ?? [], p.active), [hist.data, p.active]);
 
   const d = useMemo(() => {
@@ -318,6 +323,22 @@ function Dashboards() {
           </>)}
         </Card>
 
+        <Card title={t("Lifecycle", "Cycle de vie")} note={t(`Accounts and annual revenue by stage. New merchants since ${f.date(addDays(p.today, -365))}: median ${life.ttfp.median === null ? "–" : `${life.ttfp.median} days`} from contract start to first payment (${life.ttfp.n} merchants).`, `Comptes et revenu annuel par étape. Nouveaux marchands depuis le ${f.date(addDays(p.today, -365))} : médiane de ${life.ttfp.median === null ? "–" : `${life.ttfp.median} jours`} entre la signature et le premier paiement (${life.ttfp.n} marchands).`)} csv={{ name: "lifecycle", rows: () => life.rows.map((r) => ({ stage: r.stage, accounts: r.accounts, annual_revenue_eur: r.revenue, red_accounts: r.red })) }}>
+          <ul className="mt-3 space-y-2 text-sm">
+            {life.rows.map((r) => {
+              const max = Math.max(1, ...life.rows.map((x) => x.accounts));
+              return (
+                <li key={r.stage}>
+                  <Link to="/$mode/accounts" params={{ mode }} search={{ stage: r.stage }} className="grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-1 py-0.5 hover:bg-accent/40">
+                    <span>{labels.stage(t, r.stage)}</span>
+                    <span className="h-3 rounded-full bg-muted"><span className={`block h-3 rounded-full ${r.stage === "Churned" ? "bg-muted-foreground/50" : r.stage === "At risk" ? "bg-band-red" : "bg-pulse"}`} style={{ width: `${(r.accounts / max) * 100}%` }} /></span>
+                    <span className="text-right tabular-nums">{r.accounts} <span className="text-xs text-muted-foreground">· {f.eur(r.revenue)}{r.red && r.stage !== "At risk" ? ` · ${t(`${r.red} red`, `${r.red} rouges`)}` : ""}</span></span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
         <Card title={t("CSM workload", "Charge par CSM")} csv={{ name: "csm-workload", rows: () => d.workload.map((w) => ({ csm: w.name, accounts: w.accounts, annual_revenue_eur: w.revenue, red_accounts: w.red, open_alerts: w.alerts })) }}>
           <Link to="/$mode/workload" params={{ mode }} className="-mt-1 mb-2 inline-flex min-h-8 items-center text-sm font-medium underline-offset-4 hover:underline">{t("Rebalance accounts →", "Rééquilibrer les comptes →")}</Link>
           <div className="overflow-x-auto">
