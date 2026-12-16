@@ -26,6 +26,7 @@ import { Route as ModeSettingsRouteImport } from './routes/$mode/settings'
 import { Route as ModeTodayRouteImport } from './routes/$mode/today'
 import { Route as ModeWinbackRouteImport } from './routes/$mode/winback'
 import { Route as ModeWorkloadRouteImport } from './routes/$mode/workload'
+import { Route as SurveyIdRouteImport } from './routes/survey.$id'
 import { Route as ModeAccountsIndexRouteImport } from './routes/$mode/accounts.index'
 import { Route as ModeAccountsIdRouteImport } from './routes/$mode/accounts.$id'
 import { Route as ModePrepIdRouteImport } from './routes/$mode/prep.$id'
@@ -116,6 +117,11 @@ const ModeWorkloadRoute = ModeWorkloadRouteImport.update({
   path: '/workload',
   getParentRoute: () => ModeRouteRoute,
 } as any)
+const SurveyIdRoute = SurveyIdRouteImport.update({
+  id: '/survey/$id',
+  path: '/survey/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ModeAccountsIndexRoute = ModeAccountsIndexRouteImport.update({
   id: '/accounts/',
   path: '/accounts/',
@@ -155,6 +161,7 @@ export interface FileRoutesByFullPath {
   '/$mode/today': typeof ModeTodayRoute
   '/$mode/winback': typeof ModeWinbackRoute
   '/$mode/workload': typeof ModeWorkloadRoute
+  '/survey/$id': typeof SurveyIdRoute
   '/$mode/': typeof ModeIndexRoute
   '/$mode/accounts/$id': typeof ModeAccountsIdRoute
   '/$mode/prep/$id': typeof ModePrepIdRoute
@@ -177,6 +184,7 @@ export interface FileRoutesByTo {
   '/$mode/today': typeof ModeTodayRoute
   '/$mode/winback': typeof ModeWinbackRoute
   '/$mode/workload': typeof ModeWorkloadRoute
+  '/survey/$id': typeof SurveyIdRoute
   '/$mode': typeof ModeIndexRoute
   '/$mode/accounts/$id': typeof ModeAccountsIdRoute
   '/$mode/prep/$id': typeof ModePrepIdRoute
@@ -201,6 +209,7 @@ export interface FileRoutesById {
   '/$mode/today': typeof ModeTodayRoute
   '/$mode/winback': typeof ModeWinbackRoute
   '/$mode/workload': typeof ModeWorkloadRoute
+  '/survey/$id': typeof SurveyIdRoute
   '/$mode/': typeof ModeIndexRoute
   '/$mode/accounts/$id': typeof ModeAccountsIdRoute
   '/$mode/prep/$id': typeof ModePrepIdRoute
@@ -226,6 +235,7 @@ export interface FileRouteTypes {
     | '/$mode/today'
     | '/$mode/winback'
     | '/$mode/workload'
+    | '/survey/$id'
     | '/$mode/'
     | '/$mode/accounts/$id'
     | '/$mode/prep/$id'
@@ -248,6 +258,7 @@ export interface FileRouteTypes {
     | '/$mode/today'
     | '/$mode/winback'
     | '/$mode/workload'
+    | '/survey/$id'
     | '/$mode'
     | '/$mode/accounts/$id'
     | '/$mode/prep/$id'
@@ -271,6 +282,7 @@ export interface FileRouteTypes {
     | '/$mode/today'
     | '/$mode/winback'
     | '/$mode/workload'
+    | '/survey/$id'
     | '/$mode/'
     | '/$mode/accounts/$id'
     | '/$mode/prep/$id'
@@ -283,6 +295,7 @@ export interface RootRouteChildren {
   ModeRouteRoute: typeof ModeRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SurveyIdRoute: typeof SurveyIdRoute
   ApiPublicJobsDailyScoresRoute: typeof ApiPublicJobsDailyScoresRoute
 }
 
@@ -407,6 +420,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ModeWorkloadRouteImport
       parentRoute: typeof ModeRouteRoute
     }
+    '/survey/$id': {
+      id: '/survey/$id'
+      path: '/survey/$id'
+      fullPath: '/survey/$id'
+      preLoaderRoute: typeof SurveyIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/$mode/accounts/': {
       id: '/$mode/accounts/'
       path: '/accounts'
@@ -485,6 +505,7 @@ const rootRouteChildren: RootRouteChildren = {
   ModeRouteRoute: ModeRouteRouteWithChildren,
   AboutRoute: AboutRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  SurveyIdRoute: SurveyIdRoute,
   ApiPublicJobsDailyScoresRoute: ApiPublicJobsDailyScoresRoute,
 }
 export const routeTree = rootRouteImport

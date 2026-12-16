@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, ListChecks, Mail, Pencil, PhoneCall, Plus, Printer, Trash2 } from "lucide-react";
+import { ArrowLeft, ListChecks, Mail, MessageSquareHeart, Pencil, PhoneCall, Plus, Printer, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AccountDialog, DraftDialog, PlaybookDialog, TaskDialog, cancelRun } from "@/components/dialogs";
@@ -26,6 +26,7 @@ import type { AccountView, SignalPoint } from "@/lib/derive";
 import { componentLoss, daysBetween, pathToGreen } from "@/lib/health";
 import { alertText, driverLine, labels, useFormat, useLang, useT } from "@/lib/i18n";
 import { refreshScores } from "@/lib/scores.functions";
+import { surveyLink } from "@/lib/survey.functions";
 import { NOTE_MAX, cleanNote } from "@/lib/notes";
 import { UP_IS_GOOD, deltaOf, staleDays, toneOf, type SignalKey, type Tone } from "@/lib/signalStatus";
 import { suggestStage } from "@/lib/stage";
@@ -83,6 +84,19 @@ function AccountPage() {
   const history = [...(detail.data?.history ?? []).filter((h) => h.day < p.today), ...(a.health ? [{ day: p.today, score: a.health.score }] : [])];
   const runs = p.runs.filter((r) => r.account_id === a.id);
   const tasks = p.tasks.filter((k) => k.account_id === a.id);
+  const getSurvey = useServerFn(surveyLink);
+  const copySurvey = async () => {
+    if (!ws.guard(a)) return;
+    try {
+      const r = await getSurvey({ data: { accountId: a.id } });
+      if (!r.token) return void toast.error(t("You can't create a survey link for this account.", "Vous ne pouvez pas créer de lien pour ce compte."));
+      const url = `${window.location.origin}/survey/${a.id}?k=${r.token}`;
+      await navigator.clipboard.writeText(url);
+      toast.success(t("Survey link copied. Answers update CSAT and NPS on this account.", "Lien copié. Les réponses mettent à jour le CSAT et le NPS du compte."));
+    } catch {
+      toast.error(t("The link could not be created.", "Le lien n'a pas pu être créé."));
+    }
+  };
   const onePager = () => {
     if (!openOnePager(a, detail.data?.activities ?? [], tasks, p.today, lang, t, f)) toast.error(t("Allow pop-ups for Vitals to open the one-pager.", "Autorisez les fenêtres pour Vitals afin d'ouvrir la fiche."));
   };
@@ -123,6 +137,7 @@ function AccountPage() {
           <Button variant="outline" onClick={() => open("draft")}><Mail className="h-4 w-4" aria-hidden="true" />{t("Draft email", "Rédiger un e-mail")}</Button>
           <Button variant="outline" onClick={() => open("edit")}><Pencil className="h-4 w-4" aria-hidden="true" />{t("Edit", "Modifier")}</Button>
           <Button variant="outline" onClick={onePager}><Printer className="h-4 w-4" aria-hidden="true" />{t("One-pager", "Fiche")}</Button>
+          <Button variant="outline" onClick={copySurvey} title={t("Copy a one-question CSAT/NPS survey link for this merchant", "Copier un lien d'enquête CSAT/NPS pour ce marchand")}><MessageSquareHeart className="h-4 w-4" aria-hidden="true" />{t("Survey link", "Lien d'enquête")}</Button>
         </div>
       </div>
 
