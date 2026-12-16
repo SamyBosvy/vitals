@@ -76,10 +76,15 @@ export function Sparkline({ values, className, label }: { values: number[]; clas
   const min = Math.min(...values);
   const max = Math.max(...values);
   const span = max - min || 1;
+  // Colour follows direction: down more than 3% red, up more than 3% green, otherwise neutral.
+  const first = values[0] ?? 0;
+  const last = values[values.length - 1] ?? 0;
+  const change = first ? (last - first) / Math.abs(first) : 0;
+  const stroke = change < -0.03 ? "var(--band-red)" : change > 0.03 ? "var(--band-green)" : "var(--muted-foreground)";
   const pts = values.map((v, i) => `${((i / (values.length - 1)) * w).toFixed(1)},${(h - 3 - ((v - min) / span) * (h - 6)).toFixed(1)}`);
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className={cn("h-7 w-24", className)} role="img" aria-label={label ?? "trend"} preserveAspectRatio="none">
-      <polyline points={pts.join(" ")} fill="none" className="stroke-pulse" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <polyline points={pts.join(" ")} fill="none" style={{ stroke }} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
@@ -96,7 +101,7 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
   );
 }
 
-export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
+export function Stat({ label, value, hint }: { label: ReactNode; value: ReactNode; hint?: ReactNode }) {
   return (
     <div className="rounded-lg border bg-card p-4">
       <div className="text-xs font-medium text-muted-foreground">{label}</div>

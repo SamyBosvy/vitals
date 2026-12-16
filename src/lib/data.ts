@@ -44,6 +44,22 @@ async function all<T>(build: (from: number, to: number) => PromiseLike<Res<T>>):
   }
 }
 
+/** Like `all`, but counts first and fetches every page at once (large tables only). */
+async function allParallel<T>(count: () => PromiseLike<{ count: number | null; error: { message: string } | null }>, build: (from: number, to: number) => PromiseLike<Res<T>>): Promise<T[]> {
+  const { count: n, error } = await count();
+  if (error) throw new Error(error.message);
+  const pages = Math.max(1, Math.ceil((n ?? 0) / 1000));
+  const res = await Promise.all(Array.from({ length: pages }, (_, i) => build(i * 1000, i * 1000 + 999)));
+  const out: T[] = [];
+  for (const r of res) {
+    if (r.error) throw new Error(r.error.message);
+    out.push(...(r.data ?? []));
+  }
+  // Rows added between the count and the pages land in a last sequential pass.
+  if ((res.at(-1)?.data?.length ?? 0) === 1000) out.push(...(await all((f, t) => build(pages * 1000 + f, pages * 1000 + t))));
+  return out;
+}
+
 export async function getShift(ws: string): Promise<Shift> {
   if (ws !== DEMO_WS) return { days: 0, months: 0 };
   const { data, error } = await supabase.from("workspaces").select("demo_anchor").eq("id", ws).maybeSingle();
@@ -98,16 +114,51 @@ export async function loadPortfolio(mode: Mode): Promise<Portfolio & { shift: Sh
     goals: shiftRows(goals, ["due_on", "agreed_on"], d),
     scoresBefore,
   };
+  if (mode === "demo") saveDemoCache({ day: today, at: Date.now(), shift, raw });
   return { ...derive(raw, today), shift };
 }
 
+// The demo portfolio is kept in the browser for the same day, so a return visit opens at once
+// while fresh data loads in the background. Demo only: the real workspace is never stored locally.
+const DEMO_CACHE = "vitals-demo-cache-v1";
+type DemoCache = { day: string; at: number; shift: Shift; raw: Raw };
+function saveDemoCache(c: DemoCache) {
+  try {
+    localStorage.setItem(DEMO_CACHE, JSON.stringify(c));
+  } catch {
+    /* storage full or blocked: the cache is optional */
+  }
+}
+function readDemoCache(): DemoCache | null {
+  try {
+    if (typeof window === "undefined") return null;
+    const c = JSON.parse(localStorage.getItem(DEMO_CACHE) ?? "null") as DemoCache | null;
+    return c && c.day === todayIso() && c.raw ? c : null;
+  } catch {
+    return null;
+  }
+}
+
 export const portfolioQuery = (mode: Mode) =>
-  queryOptions({ queryKey: ["portfolio", mode], queryFn: () => loadPortfolio(mode), staleTime: 60_000 });
+  queryOptions({
+    queryKey: ["portfolio", mode],
+    queryFn: () => loadPortfolio(mode),
+    staleTime: 60_000,
+    initialData: () => {
+      if (mode !== "demo") return undefined;
+      const c = readDemoCache();
+      return c ? { ...derive(c.raw, c.day), shift: c.shift } : undefined;
+    },
+    initialDataUpdatedAt: () => (mode === "demo" ? (readDemoCache()?.at ?? 0) : 0),
+  });
 
 /** Every stored daily score of the workspace, for the portfolio trend on Dashboards. */
 export async function loadScoreHistory(mode: Mode, shiftDays: number) {
   const ws = mode === "demo" ? DEMO_WS : MAIN_WS;
-  const rows = await all((f, t) => supabase.from("score_history").select("account_id, day, score").eq("workspace_id", ws).order("day").order("account_id").range(f, t));
+  const rows = await allParallel(
+    () => supabase.from("score_history").select("account_id", { count: "exact", head: true }).eq("workspace_id", ws),
+    (f, t) => supabase.from("score_history").select("account_id, day, score").eq("workspace_id", ws).order("day").order("account_id").range(f, t),
+  );
   return shiftRows(rows, ["day"], shiftDays);
 }
 export const scoreHistoryQuery = (mode: Mode, shiftDays: number) =>

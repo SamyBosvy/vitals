@@ -31,7 +31,7 @@ import { UP_IS_GOOD, deltaOf, toneOf, type SignalKey, type Tone } from "@/lib/si
 import { suggestStage } from "@/lib/stage";
 import { VALUE_TASK } from "@/lib/value";
 import { useWorkspace } from "@/lib/workspace";
-import { CardsPlaceholder, ListPlaceholder } from "@/components/Placeholders";
+import { CardsPlaceholder, ListPlaceholder, ChartPlaceholder } from "@/components/Placeholders";
 
 const TABS = ["signals", "products", "value", "activity", "contacts", "playbooks", "notes"] as const;
 type Tab = (typeof TABS)[number];
@@ -141,7 +141,7 @@ function AccountPage() {
           value={a.stage === "Churned" ? "–" : a.renewalInDays === null ? "–" : a.renewalInDays >= 0 ? t(`${a.renewalInDays} days`, `${a.renewalInDays} jours`) : t(`${-a.renewalInDays} days late`, `${-a.renewalInDays} jours de retard`)}
           hint={a.stage === "Churned" ? `${t("Churned", "Perdu")} ${f.date(a.churned_on)} · ${labels.reason(t, a.churn_reason ?? "Other")}` : f.date(a.renewal_date)}
         />
-        <Stat label={t("Annual revenue", "Revenu annuel")} value={f.eur(a.annual_revenue)} hint={`${t("Contract since", "Contrat depuis le")} ${f.date(a.contract_start)}`} />
+        <Stat label={<span title={t("What this merchant pays us in fees per year. TPV is the payment volume that flows through their account.", "Ce que ce commerçant nous verse en frais par an. Le TPV est le volume de paiements qui transite par son compte.")}>{t("Annual fees (revenue)", "Frais annuels (revenu)")}</span>} value={f.eur(a.annual_revenue)} hint={`${t("Paid to us · contract since", "Versés à nous · contrat depuis le")} ${f.date(a.contract_start)}`} />
         <Stat label={t("Owner", "Responsable")} value={<span className="text-lg">{a.owner?.full_name ?? t("No owner", "Sans responsable")}</span>} hint={a.owner?.title ?? "CSM"} />
       </div>
 
@@ -166,6 +166,8 @@ function AccountPage() {
                   </LineChart>
                 </ResponsiveContainer>
               </div>
+            ) : detail.isLoading ? (
+              <ChartPlaceholder />
             ) : (
               <p className="text-sm text-muted-foreground">{t("The chart fills in as a score is stored each day.", "Le graphique se remplit au fil des scores enregistrés chaque jour.")}</p>
             )}

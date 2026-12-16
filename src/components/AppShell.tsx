@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Activity, BarChart3, Building2, CalendarClock, ListChecks, Menu, Settings, TrendingUp, Undo2 } from "lucide-react";
+import { Activity, BarChart3, Building2, CalendarClock, History, ListChecks, Menu, Scale, Settings, TrendingUp, Undo2 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
@@ -27,9 +27,16 @@ const MORE_NAV = [
   { to: "/$mode/settings", icon: Settings, en: "Settings", fr: "Réglages" },
 ] as const;
 
+// Team pages for the CS Lead (and the demo, where everyone sees the lead's view).
+const TEAM_NAV = [
+  { to: "/$mode/workload", icon: Scale, en: "Workload", fr: "Charge" },
+  { to: "/$mode/audit", icon: History, en: "Audit log", fr: "Journal d'audit" },
+] as const;
+
 export function AppShell({ children }: { children: ReactNode }) {
   const t = useT();
-  const { mode, isDemo, p } = useWorkspace();
+  const { mode, isDemo, isLead, p } = useWorkspace();
+  const showTeam = isDemo || isLead;
   const [more, setMore] = useState(false);
   const [search, setSearch] = useState(false);
   useSearchShortcut(setSearch);
@@ -88,6 +95,23 @@ export function AppShell({ children }: { children: ReactNode }) {
                 ) : null}
               </Link>
             ))}
+            {showTeam ? (
+              <>
+                <p className="mt-4 px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{t("Team", "Équipe")}</p>
+                {TEAM_NAV.map((n) => (
+                  <Link
+                    key={n.to}
+                    to={n.to}
+                    params={{ mode }}
+                    className="flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground hover:bg-sidebar-accent"
+                    activeProps={{ className: "bg-sidebar-accent text-sidebar-accent-foreground" }}
+                  >
+                    <n.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="flex-1">{t(n.en, n.fr)}</span>
+                  </Link>
+                ))}
+              </>
+            ) : null}
           </nav>
           <Link
             to="/$mode/settings"
@@ -143,7 +167,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <SheetContent side="bottom" className="rounded-t-xl pb-[max(1rem,env(safe-area-inset-bottom))]">
             <SheetHeader className="text-left"><SheetTitle>{t("More", "Plus")}</SheetTitle></SheetHeader>
             <ul className="mt-3 grid gap-1">
-              {MORE_NAV.map((n) => (
+              {[...MORE_NAV, ...(showTeam ? TEAM_NAV : [])].map((n) => (
                 <li key={n.to}>
                   <Link to={n.to} params={{ mode }} onClick={() => setMore(false)} className="flex min-h-12 items-center gap-3 rounded-md px-3 text-base font-medium hover:bg-accent" activeProps={{ className: "bg-accent" }}>
                     <n.icon className="h-5 w-5" aria-hidden="true" />{t(n.en, n.fr)}

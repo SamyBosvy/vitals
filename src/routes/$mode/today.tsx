@@ -132,7 +132,7 @@ function Today() {
                     {account.health ? <HealthBadge score={account.health.score} band={account.health.band} /> : null}
                   </div>
                   <div className="mt-1 truncate text-sm font-semibold">{account.name}</div>
-                  <div className="truncate text-xs text-muted-foreground">{alertTitle(t, (alerts[0] as AlertView).type)}{alerts.length > 1 ? ` +${alerts.length - 1}` : ""}</div>
+                  <div className="truncate text-xs text-muted-foreground">{alertTitle(t, (alerts[0] as AlertView).type)}{alerts.length > 1 ? t(` · and ${alerts.length - 1} more`, ` · et ${alerts.length - 1} autre${alerts.length > 2 ? "s" : ""}`) : ""}</div>
                   <div className="mt-1 text-xs tabular-nums">{f.eur(account.annual_revenue)}</div>
                 </Link>
               </li>

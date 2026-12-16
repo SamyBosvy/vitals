@@ -26,7 +26,8 @@ function WorkloadPage() {
   const byId = useMemo(() => new Map(p.active.map((a) => [a.id, a])), [p.active]);
   const name = (id: string | null) => p.members.find((m) => m.id === id)?.full_name ?? t("Unassigned", "Non attribué");
 
-  const [included, setIncluded] = useState<Set<string>>(() => new Set(p.members.map((m) => m.id)));
+  // The CS Lead keeps a small strategic book on purpose, so leads start outside the balance and the gap.
+  const [included, setIncluded] = useState<Set<string>>(() => new Set(p.members.filter((m) => !/\blead\b/i.test(m.title ?? "")).map((m) => m.id)));
   const csmIds = p.members.map((m) => m.id).filter((id) => included.has(id));
   const [moves, setMoves] = useState<Map<string, string>>(new Map());
   const [from, setFrom] = useState(p.members[0]?.id ?? "");
@@ -94,7 +95,7 @@ function WorkloadPage() {
           <table className="w-full text-sm">
             <thead className="text-left text-xs text-muted-foreground">
               <tr>
-                <th className="py-1 pr-3">{t("Balance", "Équilibrer")}</th>
+                <th className="py-1 pr-3">{t("Include", "Inclure")}</th>
                 <th className="py-1 pr-3">CSM</th>
                 <th className="py-1 pr-3">{t("Load points", "Points de charge")}</th>
                 <th className="py-1 pr-3 text-right">{t("Accounts", "Comptes")}</th>
@@ -129,7 +130,7 @@ function WorkloadPage() {
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-sm">{t("Gap between the busiest and least busy CSM:", "Écart entre le CSM le plus chargé et le moins chargé :")} <span className="font-semibold tabular-nums">{spread(before)}</span>{moves.size ? <> <ArrowRight className="inline h-3 w-3" aria-hidden="true" /> <span className="font-semibold tabular-nums">{spread(after)}</span> {t("points", "points")}</> : ` ${t("points", "points")}`}</p>
+        <p className="mt-3 text-sm">{t("Gap between the busiest and least busy included CSM:", "Écart entre le CSM inclus le plus chargé et le moins chargé :")} <span className="font-semibold tabular-nums">{spread(before)}</span>{moves.size ? <> <ArrowRight className="inline h-3 w-3" aria-hidden="true" /> <span className="font-semibold tabular-nums">{spread(after)}</span> {t("points", "points")}</> : ` ${t("points", "points")}`}</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button onClick={suggest} disabled={csmIds.length < 2}><Sparkles className="h-4 w-4" aria-hidden="true" />{t("Suggest a balance", "Suggérer un équilibrage")}</Button>
           {moves.size ? <Button variant="ghost" onClick={() => setMoves(new Map())}>{t("Clear plan", "Effacer le plan")}</Button> : null}
