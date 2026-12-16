@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { Download, Info, ListChecks, Mail } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Download, Info, ListChecks, Mail } from "lucide-react";
 import { DraftDialog, PlaybookDialog } from "@/components/dialogs";
 import { Empty, HealthBadge, PageHeader, Stat } from "@/components/bits";
 import { Button } from "@/components/ui/button";
+import { Select } from "@/components/fields";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { download, toCsv } from "@/lib/csv";
 import type { AccountView } from "@/lib/derive";
@@ -22,11 +23,30 @@ function ExpansionPage() {
   const { mode, p } = useWorkspace();
   const [playbook, setPlaybook] = useState<AccountView | null>(null);
   const [draft, setDraft] = useState<{ account: AccountView; reason: string } | null>(null);
-  const rows = useMemo(() => {
+  type SortKey = "name" | "health" | "tpv" | "estimate";
+  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "estimate", dir: -1 });
+  const [owner, setOwner] = useState("all");
+  const all = useMemo(() => {
     const out: { account: AccountView; e: Expansion }[] = [];
     for (const a of p.active) for (const e of a.expansions) out.push({ account: a, e });
-    return out.sort((x, y) => y.e.estimate - x.e.estimate);
+    return out;
   }, [p.active]);
+  const rows = useMemo(() => {
+    const val = (r: (typeof all)[number]): string | number =>
+      sort.key === "name" ? r.account.name : sort.key === "health" ? (r.account.health?.score ?? -1) : sort.key === "tpv" ? r.account.latestTpv : r.e.estimate;
+    return all
+      .filter((r) => owner === "all" || r.account.owner_id === owner)
+      .sort((x, y) => { const a = val(x), b = val(y); return (typeof a === "string" ? a.localeCompare(String(b)) : a - Number(b)) * sort.dir || y.e.estimate - x.e.estimate; });
+  }, [all, sort, owner]);
+  const toggle = (key: SortKey) => setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: key === "name" ? 1 : -1 }));
+  const Head = ({ k, children, right }: { k: SortKey; children: React.ReactNode; right?: boolean }) => (
+    <th className={`px-3 py-2 ${right ? "text-right" : ""}`} aria-sort={sort.key === k ? (sort.dir === 1 ? "ascending" : "descending") : "none"}>
+      <button type="button" onClick={() => toggle(k)} className={`inline-flex items-center gap-1 hover:text-foreground ${right ? "flex-row-reverse" : ""}`}>
+        {children}
+        {sort.key === k ? (sort.dir === 1 ? <ArrowUp className="h-3 w-3" aria-hidden="true" /> : <ArrowDown className="h-3 w-3" aria-hidden="true" />) : <ArrowUpDown className="h-3 w-3 opacity-40" aria-hidden="true" />}
+      </button>
+    </th>
+  );
   const total = rows.reduce((s, r) => s + r.e.estimate, 0);
   const how = (e: Expansion) =>
     e.rule === "reader_no_checkout"
@@ -44,6 +64,10 @@ function ExpansionPage() {
   return (
     <TooltipProvider>
       <PageHeader title={t("Expansion", "Expansion")} subtitle={t("Green and amber accounts with a clear next step.", "Comptes verts et orange avec une prochaine étape claire.")}>
+        <Select aria-label={t("Owner", "Responsable")} value={owner} onChange={(e) => setOwner(e.target.value)} className="w-44">
+          <option value="all">{t("All CSMs", "Tous les CSM")}</option>
+          {p.members.map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
+        </Select>
         <Button variant="outline" onClick={exportCsv}><Download className="h-4 w-4" aria-hidden="true" />{t("Export CSV", "Exporter en CSV")}</Button>
       </PageHeader>
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-3">
@@ -51,7 +75,52 @@ function ExpansionPage() {
         <Stat label={t("Estimated extra annual revenue", "Revenu annuel supplémentaire estimé")} value={f.eur(total)} />
       </div>
       {rows.length === 0 ? <Empty>{t("No expansion candidates right now. Rules can be adjusted in Settings.", "Aucune opportunité pour l'instant. Les règles se modifient dans Réglages.")}</Empty> : (
-        <ul className="space-y-3">
+        <>
+        <div className="hidden overflow-x-auto rounded-lg border bg-card md:block">
+          <table className="w-full text-sm">
+            <thead className="sticky top-0 bg-muted/60 text-left text-xs font-medium text-muted-foreground">
+              <tr>
+                <Head k="name">{t("Merchant", "Marchand")}</Head>
+                <Head k="health">{t("Health", "Santé")}</Head>
+                <th className="px-3 py-2">{t("Why and next step", "Pourquoi et prochaine étape")}</th>
+                <Head k="tpv" right>{t("TPV / month", "TPV / mois")}</Head>
+                <Head k="estimate" right>{t("Uplift / year", "Gain / an")}</Head>
+                <th className="px-3 py-2 text-right"><span className="sr-only">{t("Actions", "Actions")}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(({ account: a, e }) => {
+                const reason = ruleText(t, e.rule, e, f.eur);
+                return (
+                  <tr key={a.id + e.rule} className="border-t align-top hover:bg-accent/40">
+                    <td className="px-3 py-2.5">
+                      <Link to="/$mode/accounts/$id" params={{ mode, id: a.id }} className="font-semibold underline-offset-4 hover:underline">{a.name}</Link>
+                      <div className="text-xs text-muted-foreground">{a.owner?.full_name ?? "–"}</div>
+                    </td>
+                    <td className="px-3 py-2.5">{a.health ? <HealthBadge score={a.health.score} band={a.health.band} /> : null}</td>
+                    <td className="px-3 py-2.5"><div>{reason}</div><div className="text-xs text-muted-foreground">{t("Next:", "Ensuite :")} <span className="font-medium text-foreground">{labels.product(t, e.next)}</span></div></td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">{f.eur(a.latestTpv)}</td>
+                    <td className="px-3 py-2.5 text-right">
+                      <span className="inline-flex items-center gap-1 font-semibold tabular-nums">+{f.eur(e.estimate)}
+                        <Tooltip>
+                          <TooltipTrigger asChild><button type="button" aria-label={t("How this is estimated", "Mode de calcul de l'estimation")} className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:bg-accent"><Info className="h-3.5 w-3.5" aria-hidden="true" /></button></TooltipTrigger>
+                          <TooltipContent className="max-w-xs">{how(e)}</TooltipContent>
+                        </Tooltip>
+                      </span>
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <div className="flex justify-end gap-1">
+                        <Button size="sm" variant="outline" onClick={() => setPlaybook(a)} title={t("Start expansion playbook", "Lancer le playbook d'expansion")}><ListChecks className="h-4 w-4" aria-hidden="true" /><span className="sr-only">{t("Start expansion playbook", "Lancer le playbook d'expansion")}</span></Button>
+                        <Button size="sm" variant="outline" onClick={() => setDraft({ account: a, reason })} title={t("Draft email", "Rédiger un e-mail")}><Mail className="h-4 w-4" aria-hidden="true" /><span className="sr-only">{t("Draft email", "Rédiger un e-mail")}</span></Button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <ul className="space-y-3 md:hidden">
           {rows.map(({ account: a, e }) => {
             const reason = ruleText(t, e.rule, e, f.eur);
             return (
@@ -82,6 +151,7 @@ function ExpansionPage() {
             );
           })}
         </ul>
+        </>
       )}
       <PlaybookDialog open={!!playbook} onOpenChange={(o) => !o && setPlaybook(null)} account={playbook} suggested="expansion" />
       <DraftDialog open={!!draft} onOpenChange={(o) => !o && setDraft(null)} account={draft?.account ?? null} situation="expansion" {...(draft ? { reason: draft.reason } : {})} />

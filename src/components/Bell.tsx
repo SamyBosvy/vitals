@@ -27,7 +27,16 @@ export function Bell({ compact = false }: { compact?: boolean }) {
   const key = KEY(mode, ws.userId);
   const [seen, setSeen] = useState<Set<string> | null>(null);
   const [open, setOpen] = useState(false);
-  useEffect(() => setSeen(readSeen(key)), [key]);
+  // First visit: today's open alerts become the baseline, so the badge counts only what is new from here on
+  // (plus overdue tasks and renewals entering the window), instead of opening on "99+".
+  useEffect(() => {
+    const saved = readSeen(key);
+    if (saved) { setSeen(saved); return; }
+    const keys = openAlertKeys(p.accounts.map((a) => ({ ...a, annual_revenue: Number(a.annual_revenue) })));
+    try { window.localStorage.setItem(key, JSON.stringify(keys)); } catch { /* storage unavailable */ }
+    setSeen(new Set(keys));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
   // A CSM sees their own book; the CS Lead and demo visitors see everyone's.
   const owner = !ws.isDemo && !ws.isLead ? ws.userId : null;
   const r = useMemo(() => bellItems(p.accounts.map((a) => ({ ...a, annual_revenue: Number(a.annual_revenue) })), p.tasks, p.today, seen, owner), [p.accounts, p.tasks, p.today, seen, owner]);
@@ -46,7 +55,7 @@ export function Bell({ compact = false }: { compact?: boolean }) {
         className={`tap relative flex items-center justify-center rounded-md hover:bg-accent ${compact ? "h-12 w-12" : "h-9 w-9 border"}`}
       >
         <BellIcon className="h-5 w-5" aria-hidden="true" />
-        {r.count ? <span className="absolute -right-0.5 -top-0.5 min-w-5 rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-5 text-primary-foreground tabular-nums">{badge}</span> : null}
+        {r.count ? <span className="absolute right-0.5 top-0.5 min-w-[18px] rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-[18px] text-primary-foreground tabular-nums ring-2 ring-sidebar">{badge}</span> : null}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[min(22rem,calc(100vw-1.5rem))] p-0">
         <div className="flex items-center justify-between gap-2 border-b px-3 py-2">

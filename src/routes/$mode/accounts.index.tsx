@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ArrowDown, ArrowUp, ArrowUpDown, Bookmark, Download, Plus, Search, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Bookmark, ChevronDown, CreditCard, Download, FileText, Globe, Plus, Search, X } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { DEFAULT_DIR, NO_FILTERS, filterAccounts, sortAccounts, type Dir, type Filters, type SavedView, type SortKey } from "@/lib/accountFilter";
@@ -9,11 +9,14 @@ import { AccountDialog } from "@/components/dialogs";
 import { ChurnedTag, Empty, HealthBadge, PageHeader, Sparkline, Trend } from "@/components/bits";
 import { Select } from "@/components/fields";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { COUNTRIES, PRODUCTS, SEGMENTS, STAGES } from "@/lib/constants";
 import { download, toCsv } from "@/lib/csv";
 import { driverLine, labels, useFormat, useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
+
+const PRODUCT_ICON = { card_reader: CreditCard, online_checkout: Globe, invoicing: FileText } as const;
 
 type Search = { band?: string; owner?: string; stage?: string; risk?: "90"; reason?: string };
 const str = (v: unknown) => (typeof v === "string" && v.length <= 60 ? v : undefined);
@@ -159,9 +162,16 @@ function Accounts() {
   return (
     <>
       <PageHeader title={t("Accounts", "Comptes")} subtitle={t(`${rows.length} of ${p.accounts.length} merchants`, `${rows.length} marchands sur ${p.accounts.length}`)}>
-        <Button variant="outline" onClick={exportAccounts}><Download className="h-4 w-4" aria-hidden="true" />{t("Export accounts", "Exporter les comptes")}</Button>
-        <Button variant="outline" onClick={exportScores}><Download className="h-4 w-4" aria-hidden="true" />{t("Export scores", "Exporter les scores")}</Button>
-        <Button variant="outline" onClick={exportGoals}><Download className="h-4 w-4" aria-hidden="true" />{t("Export goals", "Exporter les objectifs")}</Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline"><Download className="h-4 w-4" aria-hidden="true" />{t("Export", "Exporter")}<ChevronDown className="h-3.5 w-3.5 opacity-70" aria-hidden="true" /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={exportAccounts}>{t("Accounts (CSV)", "Comptes (CSV)")}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={exportScores}>{t("Scores (CSV)", "Scores (CSV)")}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={exportGoals}>{t("Success goals (CSV)", "Objectifs (CSV)")}</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <Button onClick={() => { if (ws.guard()) setAdding(true); }}><Plus className="h-4 w-4" aria-hidden="true" />{t("Add account", "Ajouter un compte")}</Button>
       </PageHeader>
 
@@ -263,7 +273,7 @@ function Accounts() {
                   <SortTh k="alerts" cur={sort} dir={dir} onSort={sortBy} right>{t("Open alerts", "Alertes")}</SortTh>
                   <SortTh k="tpv" cur={sort} dir={dir} onSort={sortBy} right>{t("TPV / month", "TPV / mois")}</SortTh>
                   <th className="px-3 py-2">{t("3-month trend", "Tendance 3 mois")}</th>
-                  <th className="px-3 py-2">{t("Products", "Produits")}</th>
+                  <th className="px-3 py-2" title={t("Card reader · Online checkout · Invoicing. Filled = used in the last 30 days, struck = held but unused, dashed = not held.", "Lecteur de carte · Paiement en ligne · Facturation. Plein = utilisé sur 30 jours, barré = détenu mais inutilisé, pointillé = non détenu.")}>{t("Products", "Produits")}</th>
                   <SortTh k="revenue" cur={sort} dir={dir} onSort={sortBy} right>{t("Annual revenue", "Revenu annuel")}</SortTh>
                   <SortTh k="renewal" cur={sort} dir={dir} onSort={sortBy}>{t("Renewal", "Renouvellement")}</SortTh>
                   <th className="px-3 py-2">{t("Owner", "Responsable")}</th>
@@ -281,7 +291,7 @@ function Accounts() {
                     <td className="px-3 py-2 text-right tabular-nums">{(() => { const n = a.alerts.filter((x) => x.state === "open").length; return n ? <span className="font-medium">{n}</span> : <span className="text-muted-foreground">–</span>; })()}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{f.eur(a.latestTpv)}</td>
                     <td className="px-3 py-2"><div className="flex items-center gap-2"><Sparkline values={a.tpv.map((x) => x.tpv)} label={t("TPV, last 12 months", "TPV, 12 derniers mois")} /><Trend pct={a.trend} text={f.pct(a.trend === null ? null : Math.round(a.trend))} /></div></td>
-                    <td className="px-3 py-2"><span className="flex gap-1">{PRODUCTS.map((k) => { const pr = a.products.find((x) => x.product === k); return <span key={k} title={labels.product(t, k)} aria-label={`${labels.product(t, k)}: ${pr ? (pr.active_30d ? t("active", "actif") : t("held, not used", "détenu, inutilisé")) : t("not held", "non détenu")}`} className={`inline-flex h-6 min-w-6 items-center justify-center rounded border px-1 text-[10px] font-semibold ${pr ? (pr.active_30d ? "border-pulse/40 bg-accent text-foreground" : "text-muted-foreground line-through") : "border-dashed text-muted-foreground/50"}`}>{k === "card_reader" ? "CR" : k === "online_checkout" ? "OC" : "INV"}</span>; })}</span></td>
+                    <td className="px-3 py-2"><span className="flex gap-1">{PRODUCTS.map((k) => { const pr = a.products.find((x) => x.product === k); return <span key={k} title={labels.product(t, k)} aria-label={`${labels.product(t, k)}: ${pr ? (pr.active_30d ? t("active", "actif") : t("held, not used", "détenu, inutilisé")) : t("not held", "non détenu")}`} className={`inline-flex h-6 min-w-6 items-center justify-center rounded border px-1 ${pr ? (pr.active_30d ? "border-pulse/40 bg-accent text-foreground" : "text-muted-foreground opacity-60 [background:linear-gradient(to_top_right,transparent_45%,currentColor_47%,currentColor_53%,transparent_55%)]") : "border-dashed text-muted-foreground/40"}`}>{(() => { const I = PRODUCT_ICON[k]; return <I className="h-3.5 w-3.5" aria-hidden="true" />; })()}</span>; })}</span></td>
                     <td className="px-3 py-2 text-right tabular-nums">{f.eur(a.annual_revenue)}</td>
                     <td className="px-3 py-2 tabular-nums">{a.stage === "Churned" ? "–" : f.date(a.renewal_date)}</td>
                     <td className="px-3 py-2">{a.owner?.full_name ?? "–"}</td>

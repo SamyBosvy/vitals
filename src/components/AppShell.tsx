@@ -57,16 +57,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       {isDemo ? (
-        <div ref={banner} role="status" className="sticky top-0 z-40 print:hidden flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-foreground px-3 py-1.5 text-center text-xs font-medium text-background">
-          <span>{t("Demo · fictional data · read-only", "Démo · données fictives · lecture seule")}</span>
+        <div ref={banner} role="status" className="sticky top-0 z-40 print:hidden flex items-center justify-center gap-x-3 whitespace-nowrap bg-foreground px-3 py-1.5 text-center text-xs font-medium text-background">
+          <span className="sm:hidden">{t("Demo · read-only", "Démo · lecture seule")}</span>
+          <span className="hidden sm:inline">{t("Demo · fictional data · read-only", "Démo · données fictives · lecture seule")}</span>
           <button type="button" onClick={startTour} className="underline underline-offset-2">
-            {t("Take the tour", "Faire la visite")}
+            <span className="sm:hidden">{t("Tour", "Visite")}</span>
+            <span className="hidden sm:inline">{t("Take the tour", "Faire la visite")}</span>
           </button>
           <Link to="/about" className="underline underline-offset-2">
             {t("About", "À propos")}
           </Link>
           <Link to="/" className="underline underline-offset-2">
-            {t("Exit demo", "Quitter la démo")}
+            <span className="sm:hidden">{t("Exit", "Quitter")}</span>
+            <span className="hidden sm:inline">{t("Exit demo", "Quitter la démo")}</span>
           </Link>
         </div>
       ) : null}

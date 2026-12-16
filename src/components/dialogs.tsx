@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
+import type { TablesInsert } from "@/integrations/supabase/types";
 import { CHURN_REASONS, COUNTRIES, OUTCOMES, PLANS, SECTORS, SECTOR_MCC, SEGMENTS, SITUATIONS, STAGES, type Situation } from "@/lib/constants";
 import { addDays } from "@/lib/data";
 import type { AccountView, Step, Task, Template } from "@/lib/derive";
@@ -259,6 +260,35 @@ function editableTargets(ws: ReturnType<typeof useWorkspace>, targets: AlertTarg
   return ok;
 }
 
+/**
+ * Saves alert states and offers "Undo" for 8 seconds: rows that did not exist are deleted again,
+ * the others get their previous status, snooze date and note back.
+ */
+async function saveAlertStates(ws: ReturnType<typeof useWorkspace>, rows: TablesInsert<"alert_states">[], message: string, t: (en: string, fr: string) => string) {
+  const before = rows.map((r) => ({ key: r, prev: ws.p.alertStates.find((s) => s.account_id === r.account_id && s.type === r.type) ?? null }));
+  const ok = await ws.save(supabase.from("alert_states").upsert(rows, { onConflict: "account_id,type" }));
+  if (!ok) return false;
+  toast.success(message, {
+    duration: 8000,
+    action: {
+      label: t("Undo", "Annuler"),
+      onClick: () => {
+        const restore = before.filter((b) => b.prev).map((b) => {
+          const pr = b.prev as NonNullable<typeof b.prev>;
+          return { account_id: pr.account_id, type: pr.type, status: pr.status, snoozed_until: pr.snoozed_until, note: pr.note, updated_by: ws.userId, updated_at: new Date().toISOString() };
+        });
+        const fresh = before.filter((b) => !b.prev);
+        const ops = [
+          ...(restore.length ? [supabase.from("alert_states").upsert(restore, { onConflict: "account_id,type" })] : []),
+          ...fresh.map((b) => supabase.from("alert_states").delete().eq("account_id", b.key.account_id).eq("type", b.key.type)),
+        ];
+        void ws.save(ops, t("Undone.", "Annulé."));
+      },
+    },
+  });
+  return true;
+}
+
 export function ResolveDialog({ targets, ...d }: DialogProps & { targets: AlertTarget[] }) {
   const t = useT();
   const ws = useWorkspace();
@@ -271,7 +301,7 @@ export function ResolveDialog({ targets, ...d }: DialogProps & { targets: AlertT
     if (!ok.length) return;
     const now = new Date().toISOString();
     const rows = ok.flatMap((x) => x.types.map((type) => ({ account_id: x.account.id, type, status: "resolved", snoozed_until: null, note: note.trim().slice(0, 1000), updated_by: ws.userId, updated_at: now })));
-    if (await ws.save(supabase.from("alert_states").upsert(rows, { onConflict: "account_id,type" }), rows.length > 1 ? t(`${rows.length} alerts resolved.`, `${rows.length} alertes résolues.`) : t("Alert resolved.", "Alerte résolue."))) d.onOpenChange(false);
+    if (await saveAlertStates(ws, rows, rows.length > 1 ? t(`${rows.length} alerts resolved.`, `${rows.length} alertes résolues.`) : t("Alert resolved.", "Alerte résolue."), t)) d.onOpenChange(false);
   };
   const one = targets.length === 1 ? targets[0] : null;
   return (
@@ -298,7 +328,7 @@ export async function snoozeAlerts(ws: ReturnType<typeof useWorkspace>, targets:
   if (!ok.length) return false;
   const now = new Date().toISOString();
   const rows = ok.flatMap((x) => x.types.map((type) => ({ account_id: x.account.id, type, status: "snoozed", snoozed_until: until, updated_by: ws.userId, updated_at: now })));
-  return ws.save(supabase.from("alert_states").upsert(rows, { onConflict: "account_id,type" }), t(`Snoozed until ${until}.`, `En pause jusqu'au ${until}.`));
+  return saveAlertStates(ws, rows, t(`Snoozed until ${until}.`, `En pause jusqu'au ${until}.`), t);
 }
 
 export function SnoozeUntilDialog({ targets, ...d }: DialogProps & { targets: AlertTarget[] }) {

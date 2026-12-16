@@ -104,16 +104,14 @@ function Today() {
         </Select>
       </PageHeader>
 
-      <p className="-mt-2 mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" aria-label={t("Summary", "Résumé")}>
+      <p className="-mt-2 mb-5 flex flex-wrap items-center gap-2 text-sm [&>*]:rounded-full [&>*]:border [&>*]:bg-card [&>*]:px-3 [&>*]:py-1" aria-label={t("Summary", "Résumé")}>
         {summary.atRiskRenewals ? (
           <Link to="/$mode/accounts" params={{ mode }} search={{ risk: "90", ...(csm !== "all" ? { owner: csm } : {}) }} className="font-semibold underline-offset-4 hover:underline">
             {t(`${summary.atRiskRenewals} at-risk ${summary.atRiskRenewals === 1 ? "account renews" : "accounts renew"} in the next ${SUMMARY_WINDOW_DAYS} days · ${f.eur(summary.atStake)} at stake`, `${summary.atRiskRenewals} ${summary.atRiskRenewals === 1 ? "compte à risque renouvelle" : "comptes à risque renouvellent"} sous ${SUMMARY_WINDOW_DAYS} jours · ${f.eur(summary.atStake)} en jeu`)}
             {summary.redRenewals ? <span className="font-normal text-band-red-fg">{t(` (${summary.redRenewals} red)`, ` (${summary.redRenewals} rouge${summary.redRenewals > 1 ? "s" : ""})`)}</span> : null}
           </Link>
         ) : <span className="font-semibold">{t(`No at-risk renewals in the next ${SUMMARY_WINDOW_DAYS} days`, `Aucun renouvellement à risque sous ${SUMMARY_WINDOW_DAYS} jours`)}</span>}
-        <span aria-hidden="true" className="text-muted-foreground">·</span>
         <span>{t(`${summary.needAttention} ${summary.needAttention === 1 ? "account needs" : "accounts need"} attention`, `${summary.needAttention} compte${summary.needAttention > 1 ? "s" : ""} à traiter`)}</span>
-        <span aria-hidden="true" className="text-muted-foreground">·</span>
         <span className={summary.overdueTasks ? "font-medium text-band-red-fg" : "text-muted-foreground"}>{t(`${summary.overdueTasks} ${summary.overdueTasks === 1 ? "task" : "tasks"} overdue`, `${summary.overdueTasks} tâche${summary.overdueTasks > 1 ? "s" : ""} en retard`)}</span>
       </p>
 
@@ -123,16 +121,16 @@ function Today() {
             <h2 id="top-h" className="text-base font-semibold">{t(`Top ${top.length} to act on today`, `Les ${top.length} priorités du jour`)}</h2>
             <span className="text-xs tabular-nums text-muted-foreground">{t(`${f.eur(atRisk)} of annual revenue · ranked by revenue, alert severity and renewal date`, `${f.eur(atRisk)} de revenu annuel · classés par revenu, gravité et date de renouvellement`)}</span>
           </div>
-          <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          <ol className="-mx-4 flex snap-x snap-mandatory gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-5">
             {top.map(({ account, alerts }, i) => (
-              <li key={account.id}>
+              <li key={account.id} className="w-[72%] shrink-0 snap-start sm:w-auto">
                 <Link to="/$mode/accounts/$id" params={{ mode, id: account.id }} className="block h-full rounded-md border p-3 hover:bg-accent/50">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold tabular-nums text-muted-foreground">#{i + 1}</span>
                     {account.health ? <HealthBadge score={account.health.score} band={account.health.band} /> : null}
                   </div>
-                  <div className="mt-1 truncate text-sm font-semibold">{account.name}</div>
-                  <div className="truncate text-xs text-muted-foreground">{alertTitle(t, (alerts[0] as AlertView).type)}{alerts.length > 1 ? t(` · and ${alerts.length - 1} more`, ` · et ${alerts.length - 1} autre${alerts.length > 2 ? "s" : ""}`) : ""}</div>
+                  <div className="mt-1 line-clamp-2 text-sm font-semibold leading-snug">{account.name}</div>
+                  <div className="line-clamp-2 text-xs text-muted-foreground">{alertTitle(t, (alerts[0] as AlertView).type)}{alerts.length > 1 ? t(` · and ${alerts.length - 1} more`, ` · et ${alerts.length - 1} autre${alerts.length > 2 ? "s" : ""}`) : ""}</div>
                   <div className="mt-1 text-xs tabular-nums">{f.eur(account.annual_revenue)}</div>
                 </Link>
               </li>
@@ -187,7 +185,7 @@ function Today() {
                 const running = p.runs.some((r) => r.account_id === account.id && p.tasks.some((k) => k.run_id === r.id && !k.done_at));
                 const types = alerts.map((x) => x.type);
                 return (
-                  <li key={account.id} id={`alert-${account.id}`} aria-current={cursor === i ? "true" : undefined} className={`scroll-mt-24 rounded-lg border bg-card p-4 ${picked.has(account.id) ? "ring-2 ring-primary/40" : ""} ${cursor === i ? "outline outline-2 outline-offset-2 outline-primary" : ""}`}>
+                  <li key={account.id} id={`alert-${account.id}`} aria-current={cursor === i ? "true" : undefined} className={`scroll-mt-24 rounded-lg border bg-card p-4 animate-in fade-in slide-in-from-bottom-1 duration-300 motion-reduce:animate-none ${picked.has(account.id) ? "ring-2 ring-primary/40" : ""} ${cursor === i ? "outline outline-2 outline-offset-2 outline-primary" : ""}`}>
                     <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3">
                       {view !== "resolved" ? (
                         <Checkbox className="mt-0.5 h-5 w-5" checked={picked.has(account.id)} aria-label={t(`Select ${account.name}`, `Sélectionner ${account.name}`)}

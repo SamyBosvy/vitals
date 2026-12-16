@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import type { Band } from "@/lib/health";
 import { labels, useT } from "@/lib/i18n";
@@ -29,7 +29,7 @@ export function HealthBadge({ score, band, size = "sm" }: { score: number; band:
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border font-medium tabular-nums",
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border font-medium tabular-nums transition-colors duration-500",
         BAND_CLASS[band],
         size === "lg" ? "px-3 py-1 text-base" : "px-2 py-0.5 text-xs",
       )}
@@ -101,11 +101,33 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
   );
 }
 
+/** Counts up to a number on first show (0.6 s); static when the user prefers reduced motion. */
+export function CountUp({ value }: { value: number }) {
+  const [shown, setShown] = useState(value);
+  const from = useRef<number | null>(null);
+  useEffect(() => {
+    const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const start = from.current ?? 0;
+    from.current = value;
+    if (reduce || start === value || !Number.isInteger(value)) { setShown(value); return; }
+    let raf = 0;
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const k = Math.min(1, (now - t0) / 600);
+      setShown(Math.round(start + (value - start) * (1 - (1 - k) ** 3)));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return <>{shown}</>;
+}
+
 export function Stat({ label, value, hint }: { label: ReactNode; value: ReactNode; hint?: ReactNode }) {
   return (
-    <div className="rounded-lg border bg-card p-4">
+    <div className="rounded-lg border bg-card p-4 animate-in fade-in duration-300 motion-reduce:animate-none">
       <div className="text-xs font-medium text-muted-foreground">{label}</div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
+      <div className="mt-1 text-2xl font-semibold tabular-nums">{typeof value === "number" ? <CountUp value={value} /> : value}</div>
       {hint ? <div className="mt-1 text-xs text-muted-foreground">{hint}</div> : null}
     </div>
   );

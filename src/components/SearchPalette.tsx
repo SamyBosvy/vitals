@@ -102,10 +102,10 @@ export function SearchButton({ onClick, compact }: { onClick: () => void; compac
       </button>
     );
   return (
-    <button type="button" onClick={onClick} className="mx-1 mt-2 flex items-center gap-2 rounded-md border bg-background px-3 py-2 text-sm text-muted-foreground hover:bg-sidebar-accent">
+    <button type="button" onClick={onClick} className="mt-2 flex w-full min-w-0 items-center gap-2 rounded-md border bg-background px-2.5 py-2 text-sm text-muted-foreground hover:bg-sidebar-accent">
       <Search className="h-4 w-4" aria-hidden="true" />
       <span className="flex-1 text-left">{t("Search", "Rechercher")}</span>
-      <kbd className="rounded border px-1.5 text-[11px]">{mac ? "⌘K" : "Ctrl K"}</kbd>
+      <kbd className="shrink-0 whitespace-nowrap rounded border px-1.5 text-[11px]">{mac ? "⌘K" : "Ctrl K"}</kbd>
     </button>
   );
 }
