@@ -60,51 +60,6 @@ export type Database = {
           },
         ]
       }
-      audit_log: {
-        Row: {
-          account_id: string | null
-          action: string
-          changed_at: string
-          changed_by: string | null
-          changes: Json
-          entity: string
-          entity_id: string | null
-          id: number
-          workspace_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          account_id?: string | null
-          action: string
-          changed_at?: string
-          changed_by?: string | null
-          changes?: Json
-          entity: string
-          entity_id?: string | null
-          id?: number
-          workspace_id: string
-        }
-        Update: {
-          account_id?: string | null
-          action?: string
-          changed_at?: string
-          changed_by?: string | null
-          changes?: Json
-          entity?: string
-          entity_id?: string | null
-          id?: number
-          workspace_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "audit_log_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "workspaces"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       accounts: {
         Row: {
           annual_revenue: number
@@ -118,7 +73,6 @@ export type Database = {
           mcc: string | null
           name: string
           notes: string
-          value_review_on: string | null
           owner_id: string | null
           parent_id: string | null
           plan: string
@@ -126,6 +80,7 @@ export type Database = {
           sector: string
           segment: string
           stage: string
+          value_review_on: string | null
           workspace_id: string
         }
         ComputedFields: never
@@ -141,7 +96,6 @@ export type Database = {
           mcc?: string | null
           name: string
           notes?: string
-          value_review_on?: string | null
           owner_id?: string | null
           parent_id?: string | null
           plan?: string
@@ -149,6 +103,7 @@ export type Database = {
           sector?: string
           segment?: string
           stage?: string
+          value_review_on?: string | null
           workspace_id?: string
         }
         Update: {
@@ -163,7 +118,6 @@ export type Database = {
           mcc?: string | null
           name?: string
           notes?: string
-          value_review_on?: string | null
           owner_id?: string | null
           parent_id?: string | null
           plan?: string
@@ -171,6 +125,7 @@ export type Database = {
           sector?: string
           segment?: string
           stage?: string
+          value_review_on?: string | null
           workspace_id?: string
         }
         Relationships: [
@@ -179,6 +134,13 @@ export type Database = {
             columns: ["owner_id"]
             isOneToOne: false
             referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "accounts_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
             referencedColumns: ["id"]
           },
           {
@@ -322,6 +284,51 @@ export type Database = {
         }
         Relationships: []
       }
+      audit_log: {
+        Row: {
+          account_id: string | null
+          action: string
+          changed_at: string
+          changed_by: string | null
+          changes: NonNullable<Json>
+          entity: string
+          entity_id: string | null
+          id: number
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id?: string | null
+          action: string
+          changed_at?: string
+          changed_by?: string | null
+          changes?: NonNullable<Json>
+          entity: string
+          entity_id?: string | null
+          id?: number
+          workspace_id: string
+        }
+        Update: {
+          account_id?: string | null
+          action?: string
+          changed_at?: string
+          changed_by?: string | null
+          changes?: NonNullable<Json>
+          entity?: string
+          entity_id?: string | null
+          id?: number
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_log_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       complaints: {
         Row: {
           account_id: string
@@ -369,7 +376,22 @@ export type Database = {
           summary?: string
           workspace_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "complaints_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "complaints_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       contacts: {
         Row: {
