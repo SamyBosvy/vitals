@@ -4,6 +4,8 @@ import { ArrowRight, Lock, Sparkles, X } from "lucide-react";
 import { ChurnedTag, HealthBadge, PageHeader } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Textarea } from "@/components/ui/textarea";
+import { handoverText } from "@/components/dialogs";
 import { Select } from "@/components/fields";
 import { supabase } from "@/integrations/supabase/client";
 import { useFormat, useT } from "@/lib/i18n";
@@ -55,6 +57,7 @@ function WorkloadPage() {
   };
   const drop = (id: string) => { const next = new Map(moves); next.delete(id); setMoves(next); };
 
+  const [handover, setHandover] = useState("");
   const apply = async () => {
     if (!ws.guard()) return;
     if (!ws.isLead) return;
@@ -68,12 +71,13 @@ function WorkloadPage() {
     }
     const ops = [...groups.values()].flatMap((g) => [
       supabase.from("accounts").update({ owner_id: g.to }).in("id", g.ids),
+      supabase.from("activities").insert(g.ids.map((id) => ({ account_id: id, type: "note", summary: handoverText(t, p.members, g.from, g.to, handover), author_id: ws.userId, occurred_on: p.today }))),
       ...(moveTasks && g.from ? [supabase.from("tasks").update({ owner_id: g.to }).in("account_id", g.ids).eq("owner_id", g.from).is("done_at", null)] : []),
     ]);
     setBusy(true);
     const ok = await ws.save(ops, t(`${moves.size} accounts reassigned.`, `${moves.size} comptes réattribués.`));
     setBusy(false);
-    if (ok) setMoves(new Map());
+    if (ok) { setMoves(new Map()); setHandover(""); }
   };
 
   const delta = (n: number, fmt: (x: number) => string = String) => (n === 0 ? null : <span className={`ml-1 text-xs ${n > 0 ? "text-band-red-fg" : "text-band-green-fg"}`}>{n > 0 ? "+" : "−"}{fmt(Math.abs(n))}</span>);
@@ -187,6 +191,8 @@ function WorkloadPage() {
                   );
                 })}
               </ul>
+              <label className="mt-3 block text-sm font-medium" htmlFor="handover">{t("Handover note (added to every moved account)", "Note de passation (ajoutée à chaque compte transféré)")}</label>
+              <Textarea id="handover" className="mt-1" rows={2} maxLength={1500} value={handover} onChange={(e) => setHandover(e.target.value)} placeholder={t("Context the new owner needs…", "Le contexte dont le nouveau responsable a besoin…")} />
               <label className="mt-3 flex items-center gap-2 text-sm"><Checkbox checked={moveTasks} onCheckedChange={(c) => setMoveTasks(c === true)} />{t("Also hand over their open tasks", "Transférer aussi leurs tâches ouvertes")}</label>
               <Button className="mt-3" onClick={apply} disabled={busy || (!ws.isDemo && !ws.isLead)}>{t(`Apply ${moves.size} moves`, `Appliquer ${moves.size} transferts`)}</Button>
             </>

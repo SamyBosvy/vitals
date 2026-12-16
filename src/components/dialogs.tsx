@@ -28,6 +28,13 @@ export function stepsOf(tpl: Template): Step[] {
   return Array.isArray(tpl.steps) ? (tpl.steps as unknown as Step[]) : [];
 }
 
+/** Text of the note saved when an account changes owner ("Handover: A → B. …"). */
+export function handoverText(t: (en: string, fr: string) => string, members: { id: string; full_name: string }[], from: string | null, to: string | null, text: string): string {
+  const name = (id: string | null) => (id ? members.find((m) => m.id === id)?.full_name ?? t("former teammate", "ancien membre") : t("no owner", "sans responsable"));
+  const body = text.trim().slice(0, 1500);
+  return `${t("Handover", "Passation")}: ${name(from)} → ${name(to)}.${body ? ` ${body}` : ""}`;
+}
+
 /* ---------- Start a playbook ---------- */
 export function PlaybookDialog({ account, suggested, ...d }: DialogProps & { account: AccountView | null; suggested?: string }) {
   const t = useT();
@@ -444,6 +451,9 @@ export function AccountDialog({ account, ...d }: DialogProps & { account: Accoun
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d.open, account]);
   const set = (k: keyof typeof blank) => (e: { target: { value: string } }) => setV((p) => ({ ...p, [k]: e.target.value }));
+  const [handover, setHandover] = useState("");
+  useEffect(() => { if (d.open) setHandover(""); }, [d.open]);
+  const ownerChanged = !!account && ws.isLead && (v.owner_id || null) !== (account.owner_id ?? null);
   const valid = v.name.trim().length > 0 && v.name.length <= 120 && Number(v.annual_revenue) >= 0;
 
   const submit = async () => {
@@ -454,8 +464,12 @@ export function AccountDialog({ account, ...d }: DialogProps & { account: Accoun
       annual_revenue: Number(v.annual_revenue) || 0, contract_start: v.contract_start || null, renewal_date: v.renewal_date || null,
       owner_id: ws.isLead ? v.owner_id || null : ws.userId, stage: v.stage,
     };
+    const note = ownerChanged ? handoverText(t, ws.p.members, account?.owner_id ?? null, v.owner_id || null, handover) : null;
     const ok = account
-      ? await ws.save(supabase.from("accounts").update(row).eq("id", account.id), t("Account saved.", "Compte enregistré."))
+      ? await ws.save(
+          [supabase.from("accounts").update(row).eq("id", account.id), ...(note ? [supabase.from("activities").insert({ account_id: account.id, type: "note", summary: note, author_id: ws.userId, occurred_on: ws.p.today })] : [])],
+          t("Account saved.", "Compte enregistré."),
+        )
       : await ws.save(supabase.from("accounts").insert(row), t("Account added.", "Compte ajouté."));
     setBusy(false);
     if (ok) d.onOpenChange(false);
@@ -502,6 +516,11 @@ export function AccountDialog({ account, ...d }: DialogProps & { account: Accoun
             {ws.p.members.map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
           </Select>
         </Field>
+        {ownerChanged ? (
+          <Field label={t("Handover note for the new owner", "Note de passation pour le nouveau responsable")} hint={t("Saved as a note on the account, with who handed over to whom.", "Enregistrée comme note sur le compte, avec qui a transmis à qui.")} className="sm:col-span-2">
+            <Textarea rows={3} maxLength={1500} value={handover} onChange={(e) => setHandover(e.target.value)} placeholder={t("Open issues, promises made, who to call first…", "Sujets en cours, engagements pris, qui appeler en premier…")} />
+          </Field>
+        ) : null}
       </div>
     </Modal>
   );
