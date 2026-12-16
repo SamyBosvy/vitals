@@ -22,6 +22,8 @@ import { labels, useLang, useT } from "@/lib/i18n";
 import { refreshScores } from "@/lib/scores.functions";
 import { useWorkspace } from "@/lib/workspace";
 import { AutomationsSection } from "@/components/AutomationsSection";
+import { TargetsSection } from "@/components/TargetsSection";
+import { rulesJson } from "@/lib/targets";
 import { DigestPreview } from "@/components/DigestPreview";
 
 export const Route = createFileRoute("/$mode/settings")({
@@ -74,7 +76,7 @@ function SettingsPage() {
   };
   const saveRules = async () => {
     if (!leadOnly()) return;
-    await ws.save(supabase.from("settings").update({ expansion_rules: { ...rules, automations: p.automations } as unknown as Json }).eq("workspace_id", ws.wsId), t("Expansion rules saved.", "Règles d'expansion enregistrées."));
+    await ws.save(supabase.from("settings").update({ expansion_rules: rulesJson(p, { rules }) as unknown as Json }).eq("workspace_id", ws.wsId), t("Expansion rules saved.", "Règles d'expansion enregistrées."));
   };
 
   /* ----- templates ----- */
@@ -321,6 +323,9 @@ function SettingsPage() {
           </div>
         </Section>
 
+        <Section title={t("Team targets", "Objectifs d'équipe")} note={t("Shown on Dashboards against the actual figures, for the team and per CSM.", "Affichés dans les tableaux de bord face aux chiffres réels, pour l'équipe et par CSM.")}>
+          <TargetsSection />
+        </Section>
         <Section title={t("Automations", "Automatisations")} note={t("Start the right playbook on its own when an account meets a condition.", "Lancer automatiquement le bon playbook quand un compte remplit une condition.")}>
           <AutomationsSection />
         </Section>

@@ -2,6 +2,7 @@
 import type { Tables } from "@/integrations/supabase/types";
 import { PRODUCTS } from "./constants";
 import { readAutomations, type Automations } from "./automation";
+import { readTargets, type Targets } from "./targets";
 import {
   DEFAULT_RULES,
   DEFAULT_WEIGHTS,
@@ -69,6 +70,7 @@ export type AccountView = Account & {
 export type Portfolio = Omit<Raw, "accounts" | "settings"> & {
   accounts: AccountView[];
   automations: Automations;
+  targets: Targets;
   active: AccountView[];
   weights: Weights;
   rules: ExpansionRules;
@@ -180,6 +182,7 @@ export function derive(raw: Raw, today: string): Portfolio {
     weights,
     rules,
     automations: readAutomations(raw.settings?.expansion_rules),
+    targets: readTargets(raw.settings?.expansion_rules),
     today,
   };
 }

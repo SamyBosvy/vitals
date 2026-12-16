@@ -13,6 +13,7 @@ import { addDays, scoreHistoryQuery } from "@/lib/data";
 import { portfolioTrend } from "@/lib/trends";
 import { retention, type Band } from "@/lib/health";
 import { lifecycle, timeToFirstPayment } from "@/lib/lifecycle";
+import { meets } from "@/lib/targets";
 import { SMALL_SAMPLE, churnByTenure, retentionBy, type BreakdownRow, type Dimension } from "@/lib/retentionBreakdown";
 import { reviewPrepared } from "@/lib/value";
 import { labels, useFormat, useT } from "@/lib/i18n";
@@ -83,6 +84,7 @@ function Dashboards() {
     return {
       byBand, due90, atRisk, ret: retention(period), periodCount: period.length, churn, adoption, workload,
       split: retentionBy(periodRows, p.accounts, dim),
+      byOwner: retentionBy(periodRows, p.accounts, "owner"),
       tenure: churnByTenure(periodRows, p.accounts),
       bySector: retentionBy(periodRows, p.accounts, "sector").sort((x, y) => y.churnRate - x.churnRate || y.renewals - x.renewals),
       pipeline: p.active.reduce((s, a) => s + a.expansions.reduce((x, e) => x + e.estimate, 0), 0),
@@ -323,6 +325,44 @@ function Dashboards() {
           </>)}
         </Card>
 
+        <Card title={t("Targets", "Objectifs")} note={t(`Set by the CS Lead in Settings. Retention covers the last ${months} months.`, `Fixés par le responsable CS dans Réglages. La rétention couvre les ${months} derniers mois.`)}>
+          {(() => {
+            const redShare = p.active.length ? Math.round((d.byBand.find((b) => b.band === "red")?.accounts ?? 0) / p.active.length * 1000) / 10 : null;
+            const row = (label: string, kind: "grr" | "nrr" | "redShare", actual: number | null) => {
+              const ok = meets(kind, actual, p.targets[kind]);
+              return (
+                <tr key={label} className="border-t">
+                  <td className="py-1.5 pr-3">{label}</td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums">{actual === null ? "–" : `${f.num(actual)}%`}</td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums text-muted-foreground">{kind === "redShare" ? "≤" : "≥"} {p.targets[kind]}%</td>
+                  <td className={`py-1.5 text-right font-medium ${ok === null ? "text-muted-foreground" : ok ? "text-band-green-fg" : "text-band-red-fg"}`}>{ok === null ? "–" : ok ? t("On target", "Atteint") : t("Below", "En dessous")}</td>
+                </tr>
+              );
+            };
+            const pct = (x: number | null) => (x === null ? null : Math.round(x * 10) / 10);
+            return (
+              <>
+                <table className="mt-2 w-full text-sm"><tbody>
+                  {row(t("Team GRR", "GRR de l'équipe"), "grr", pct(d.ret.grr))}
+                  {row(t("Team NRR", "NRR de l'équipe"), "nrr", pct(d.ret.nrr))}
+                  {row(t("Red accounts", "Comptes rouges"), "redShare", redShare)}
+                </tbody></table>
+                <h3 className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t("By CSM", "Par CSM")}</h3>
+                <table className="mt-1 w-full text-sm">
+                  <thead className="text-left text-xs text-muted-foreground"><tr><th className="py-1 pr-3 font-medium">{t("CSM", "CSM")}</th><th className="py-1 pr-3 text-right font-medium">GRR</th><th className="py-1 pr-3 text-right font-medium">NRR</th><th className="py-1 text-right font-medium">{t("Red", "Rouges")}</th></tr></thead>
+                  <tbody>
+                    {d.workload.map((w) => {
+                      const r = d.byOwner.find((x) => x.key === w.id);
+                      const red = w.accounts ? Math.round((w.red / w.accounts) * 1000) / 10 : null;
+                      const cell = (kind: "grr" | "nrr" | "redShare", v: number | null) => <td className={`py-1 pr-3 text-right tabular-nums ${meets(kind, v, p.targets[kind]) === false ? "text-band-red-fg" : ""}`}>{v === null ? "–" : `${f.num(v)}%`}</td>;
+                      return <tr key={w.id} className="border-t"><td className="py-1 pr-3">{w.name}</td>{cell("grr", pct(r?.grr ?? null))}{cell("nrr", pct(r?.nrr ?? null))}{cell("redShare", red)}</tr>;
+                    })}
+                  </tbody>
+                </table>
+              </>
+            );
+          })()}
+        </Card>
         <Card title={t("Lifecycle", "Cycle de vie")} note={t(`Accounts and annual revenue by stage. New merchants since ${f.date(addDays(p.today, -365))}: median ${life.ttfp.median === null ? "–" : `${life.ttfp.median} days`} from contract start to first payment (${life.ttfp.n} merchants).`, `Comptes et revenu annuel par étape. Nouveaux marchands depuis le ${f.date(addDays(p.today, -365))} : médiane de ${life.ttfp.median === null ? "–" : `${life.ttfp.median} jours`} entre la signature et le premier paiement (${life.ttfp.n} marchands).`)} csv={{ name: "lifecycle", rows: () => life.rows.map((r) => ({ stage: r.stage, accounts: r.accounts, annual_revenue_eur: r.revenue, red_accounts: r.red })) }}>
           <ul className="mt-3 space-y-2 text-sm">
             {life.rows.map((r) => {

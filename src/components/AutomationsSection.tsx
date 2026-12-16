@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { COOLDOWN_DAYS, RENEWAL_LEAD_DAYS, RULES, dueDates, planAutomations, type Automations, type RuleKey } from "@/lib/automation";
 import { useT } from "@/lib/i18n";
+import { rulesJson } from "@/lib/targets";
 import { useWorkspace } from "@/lib/workspace";
 import { stepsOf, templateName } from "./dialogs";
 
@@ -44,7 +45,7 @@ export function AutomationsSection() {
   };
   const save = async () => {
     if (!leadOnly()) return;
-    await ws.save(supabase.from("settings").update({ expansion_rules: { ...p.rules, automations: rules } as unknown as NonNullable<Json> }).eq("workspace_id", ws.wsId), t("Automations saved. They run every morning.", "Automatisations enregistrées. Elles tournent chaque matin."));
+    await ws.save(supabase.from("settings").update({ expansion_rules: rulesJson(p, { automations: rules }) as unknown as NonNullable<Json> }).eq("workspace_id", ws.wsId), t("Automations saved. They run every morning.", "Automatisations enregistrées. Elles tournent chaque matin."));
   };
   const runNow = async () => {
     if (!leadOnly() || !plan.length) return;
