@@ -6,6 +6,18 @@
 >
 > Invite-only app with a public read-only demo ("Northwind Payments", 150 fictional merchants in France, Belgium, Ireland, the Netherlands and Spain).
 
+## Screens
+
+| Today: what needs you, ranked | Account: why the score is what it is |
+| --- | --- |
+| ![Today screen with Top 5 merchants to act on and the alert inbox](docs/screenshots/today.png) | ![Account page with health score history and the reasons behind the score](docs/screenshots/account.png) |
+| **This week's brief and signals** | **Dashboards: portfolio health and revenue at risk** |
+| ![Account brief with what changed and what to do next, each line tagged with its source](docs/screenshots/account-brief.png) | ![Dashboards with health distribution, accounts per band over 90 days and revenue at risk over time](docs/screenshots/dashboards.png) |
+| **Health model check: does the score predict churn?** | **On a phone** |
+| ![Model check: 86% of churns and downgrades flagged beforehand; churn rate 6% green, 60% amber, 86% red](docs/screenshots/model-check.png) | <img src="docs/screenshots/phone-today.jpg" alt="Today on a phone with the Top 5 as a swipe row and the bottom navigation" width="300"> |
+
+Screens from the public demo (fictional data), 16 Dec 2026.
+
 ## What it does
 
 | Area | What a CSM gets |
@@ -21,7 +33,13 @@
 | **Win-back** | Churned merchants ready to approach again (3 to 18 months after churn), with revenue lost, an opening angle per churn reason, a playbook and a draft. |
 | **Dashboards** | Portfolio trends, revenue at risk over time, GRR and NRR with breakdowns by segment, country, sector and CSM, churn by tenure, product adoption, goals, value reviews prepared, churn reasons and CSM workload. Every card exports to CSV; pages print cleanly. |
 | **CS Lead tools** | Workload balancing (load points per CSM, suggested moves, before and after) and an audit log written by database triggers: who changed owners, revenue, stages, signals or outcomes, and when. |
-| **AI drafts** | Outreach emails in the merchant's language, from the account's own data only, labelled "AI draft, review before sending". Vitals never sends email. |
+| **Health model check** | Tests the score against what happened: each recorded renewal against the score about 60 days before. Hit rate, precision, misses, false alarms and churn rate by band, plus whether a complaint in the 90 days before predicts churn. |
+| **Automations** | Red account → At-risk rescue; 90 days before renewal → Renewal prep; main contact left → Main contact change. Runs every morning, never twice on the same account, with a preview of what would start today. |
+| **Complaints** | A complaint log per merchant with PSD2 response deadlines (15 business days, 35 exceptional), redress paid and outcomes. |
+| **Expansion pipeline** | Identified, pitched, won and lost deals from the Expansion playbook and product activations, with the win rate. |
+| **Team** | Targets for GRR, NRR and red share per CSM, a lifecycle funnel with time to first payment, a calendar with an .ics export, handover notes, @mentions, a Monday digest email and multi-location merchants with roll-up figures. |
+| **Merchant survey** | A signed one-question CSAT/NPS link per merchant; answers update the account's signals. |
+| **AI drafts and brief** | A weekly brief on every account ("what changed, what to do next", each line tagged with its source), written by rules and rewritable with AI. Outreach emails in the merchant's language, from the account's own data only, labelled "AI draft, review before sending". Vitals never sends email. |
 
 ## Built to be trusted
 
@@ -33,7 +51,7 @@
 
 ## Tech
 
-TanStack Start (React, TypeScript), Tailwind CSS, Lovable Cloud (Postgres, auth, edge functions), Resend for invite emails, Lovable AI gateway for drafts. Scoring, alerts, expansion rules, retention and the value review are pure functions with unit tests (`src/lib/health.ts`, `src/lib/value.ts`, `src/test/`).
+TanStack Start (React, TypeScript), Tailwind CSS, Lovable Cloud (Postgres, auth, edge functions), Resend for invite emails, Lovable AI gateway for drafts and briefs. Scoring, alerts, expansion rules, retention and the value review are pure functions with unit tests (`src/lib/health.ts`, `src/lib/value.ts`, `src/test/`).
 
 ## How I built this
 
