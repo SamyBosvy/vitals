@@ -40,7 +40,7 @@ use the editor.
 - UI copy is written inline as `t("English", "Français")`; every new string needs both. Stored demo dates are relative to `workspaces.demo_anchor` and shifted on load.
 - Dialogs use `src/components/Modal.tsx` (scrolling body, pinned footer). Why: the main button must stay visible on every phone.
 - The offline worker is registered only by `src/lib/pwa.ts`, never in previews or dev. Fonts are self-hosted; add no third-party scripts or trackers.
-- AI is limited to `draftOutreach` (`src/lib/draft.functions.ts`), which loads its facts from the database and never writes.
+- AI is limited to `draftOutreach` (`src/lib/draft.functions.ts`) and `accountBrief` (`src/lib/brief.functions.ts`); both load their facts from the database under the user's access rules and never write. The account brief is written from the data by rules first (`AccountBrief.tsx`); "Rewrite with AI" works in the real workspace only, and each line ends with a source tag that opens the matching tab.
 - Value review (`src/lib/value.ts`, `src/components/ValueTab.tsx`) is computed only from account data; missing data shows "Not enough data". The merchant view and PDF use the merchant's language (`makeT`/`makeFormat`) and never show revenue, health or alerts.
 - `signal_history` is written only by the `signals_history` trigger: update `signals` and the history follows. Never write to it from the app.
 - The task titled "Prepare value review" links to the account's Value tab; marking the review prepared sets `accounts.value_review_on` and ticks that task.

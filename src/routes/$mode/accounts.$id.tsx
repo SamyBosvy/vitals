@@ -32,6 +32,7 @@ import { suggestStage } from "@/lib/stage";
 import { VALUE_TASK } from "@/lib/value";
 import { useWorkspace } from "@/lib/workspace";
 import { CardsPlaceholder, ListPlaceholder, ChartPlaceholder } from "@/components/Placeholders";
+import { AccountBrief } from "@/components/AccountBrief";
 
 const TABS = ["signals", "products", "value", "activity", "contacts", "playbooks", "notes"] as const;
 type Tab = (typeof TABS)[number];
@@ -187,6 +188,8 @@ function AccountPage() {
         </div>
       ) : null}
 
+      <AccountBrief account={a} onSource={(tb) => { setTab(tb); document.getElementById("account-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
+
       {/* Phone: one action bar pinned above the bottom navigation, instead of four stacked buttons. */}
       <nav aria-label={t("Account actions", "Actions du compte")} className="print:hidden fixed inset-x-0 bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-30 grid grid-cols-4 border-t bg-background/95 backdrop-blur md:hidden">
         {[
@@ -202,7 +205,7 @@ function AccountPage() {
           ),
         )}
       </nav>
-      <Tabs value={tab} onValueChange={setTab}>
+      <Tabs id="account-tabs" value={tab} onValueChange={setTab} className="scroll-mt-16">
         <TabsList className="sticky top-[var(--banner-h,0px)] z-20 -mx-4 h-auto w-[calc(100%+2rem)] justify-start overflow-x-auto rounded-none border-b bg-background/95 px-4 backdrop-blur [scrollbar-width:none] md:static md:mx-0 md:w-full md:flex-wrap md:rounded-md md:border-b-0 md:bg-muted md:px-1 [&>[data-state=active]]:bg-muted md:[&>[data-state=active]]:bg-background">
           <TabsTrigger value="signals">{t("Signals", "Signaux")}</TabsTrigger>
           <TabsTrigger value="products">{t("Products", "Produits")}</TabsTrigger>
