@@ -60,7 +60,8 @@ function Dashboards() {
     rows: lifecycle(p.accounts.map((a) => ({ stage: a.stage, annual_revenue: Number(a.annual_revenue), contract_start: a.contract_start, band: a.health?.band ?? null }))),
     ttfp: timeToFirstPayment(p.accounts, p.tpv.map((r) => ({ ...r, tpv: Number(r.tpv) })), addDays(p.today, -365)),
   }), [p.accounts, p.tpv, p.today]);
-  const trend = useMemo(() => portfolioTrend(hist.data ?? [], p.active), [hist.data, p.active]);
+  // All accounts, churned included: a merchant lost in October was still at risk in September (no survivorship bias).
+  const trend = useMemo(() => portfolioTrend(hist.data ?? [], p.accounts), [hist.data, p.accounts]);
 
   const d = useMemo(() => {
     const byBand = BANDS.map((b) => {
