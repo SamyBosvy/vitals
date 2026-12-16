@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { Activity, BarChart3, Building2, CalendarClock, History, ListChecks, Menu, PanelLeftClose, PanelLeftOpen, Scale, Settings, TrendingUp, Undo2 } from "lucide-react";
+import { Activity, BarChart3, Building2, CalendarClock, History, ListChecks, Menu, PanelLeftClose, PanelLeftOpen, Scale, Settings, Target, TrendingUp, Undo2 } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
@@ -30,6 +30,7 @@ const MORE_NAV = [
 // Team pages for the CS Lead (and the demo, where everyone sees the lead's view).
 const TEAM_NAV = [
   { to: "/$mode/workload", icon: Scale, en: "Workload", fr: "Charge" },
+  { to: "/$mode/model", icon: Target, en: "Model check", fr: "Vérif. du modèle" },
   { to: "/$mode/audit", icon: History, en: "Audit log", fr: "Journal d'audit" },
 ] as const;
 

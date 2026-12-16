@@ -152,17 +152,28 @@ export const portfolioQuery = (mode: Mode) =>
     initialDataUpdatedAt: () => (mode === "demo" ? (readDemoCache()?.at ?? 0) : 0),
   });
 
-/** Every stored daily score of the workspace, for the portfolio trend on Dashboards. */
+/** The last 90 days of stored daily scores, for the portfolio trend on Dashboards. */
 export async function loadScoreHistory(mode: Mode, shiftDays: number) {
   const ws = mode === "demo" ? DEMO_WS : MAIN_WS;
+  const since = addDays(todayIso(), -90 - shiftDays);
   const rows = await allParallel(
-    () => supabase.from("score_history").select("account_id", { count: "exact", head: true }).eq("workspace_id", ws),
-    (f, t) => supabase.from("score_history").select("account_id, day, score").eq("workspace_id", ws).order("day").order("account_id").range(f, t),
+    () => supabase.from("score_history").select("account_id", { count: "exact", head: true }).eq("workspace_id", ws).gte("day", since),
+    (f, t) => supabase.from("score_history").select("account_id, day, score").eq("workspace_id", ws).gte("day", since).order("day").order("account_id").range(f, t),
   );
   return shiftRows(rows, ["day"], shiftDays);
 }
 export const scoreHistoryQuery = (mode: Mode, shiftDays: number) =>
   queryOptions({ queryKey: ["score-history", mode, shiftDays], queryFn: () => loadScoreHistory(mode, shiftDays), staleTime: 5 * 60_000 });
+
+/** Stored scores of the given accounts (for the health model check), shifted like the rest. */
+export async function loadScoresFor(ids: string[], shiftDays: number) {
+  if (!ids.length) return [];
+  const rows = await allParallel(
+    () => supabase.from("score_history").select("account_id", { count: "exact", head: true }).in("account_id", ids),
+    (f, t) => supabase.from("score_history").select("account_id, day, score").in("account_id", ids).order("account_id").order("day").range(f, t),
+  );
+  return shiftRows(rows, ["day"], shiftDays);
+}
 
 /** The latest audit entries of the workspace (CS Lead only outside the demo; RLS returns nothing to others). */
 export async function loadAudit(mode: Mode) {

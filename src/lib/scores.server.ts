@@ -1,6 +1,7 @@
 // Server-only: stores today's health score for every active account in the real workspace.
 import { MAIN_WS } from "./constants";
 import { derive, type Raw } from "./derive";
+import { dueDates, planAutomations, type StepLike } from "./automation";
 
 type Res<T> = { data: T[] | null; error: { message: string } | null };
 async function all<T>(build: (from: number, to: number) => PromiseLike<Res<T>>): Promise<T[]> {
@@ -17,12 +18,15 @@ export async function snapshotScores(): Promise<number> {
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
   const ws = MAIN_WS;
   const today = new Date().toISOString().slice(0, 10);
-  const [accounts, products, tpv, signals, settings] = await Promise.all([
+  const [accounts, products, tpv, signals, settings, templates, runs, tasks] = await Promise.all([
     all((f, t) => db.from("accounts").select("*").eq("workspace_id", ws).order("id").range(f, t)),
     all((f, t) => db.from("account_products").select("*").eq("workspace_id", ws).order("id").range(f, t)),
     all((f, t) => db.from("tpv_monthly").select("account_id, month, tpv").eq("workspace_id", ws).order("id").range(f, t)),
     all((f, t) => db.from("signals").select("*").eq("workspace_id", ws).order("account_id").range(f, t)),
     db.from("settings").select("*").eq("workspace_id", ws).maybeSingle(),
+    all((f, t) => db.from("playbook_templates").select("*").eq("workspace_id", ws).order("id").range(f, t)),
+    all((f, t) => db.from("playbook_runs").select("*").eq("workspace_id", ws).order("id").range(f, t)),
+    all((f, t) => db.from("tasks").select("id, run_id, done_at").eq("workspace_id", ws).order("id").range(f, t)),
   ]);
   const raw: Raw = {
     accounts,
@@ -32,19 +36,50 @@ export async function snapshotScores(): Promise<number> {
     signals,
     settings: settings.data,
     alertStates: [],
-    templates: [],
-    runs: [],
+    templates,
+    runs,
     tasks: [],
     outcomes: [],
     goals: [],
     scoresBefore: [],
   };
-  const rows = derive(raw, today)
-    .active.filter((a) => a.health)
+  const p = derive(raw, today);
+  const rows = p.active.filter((a) => a.health)
     .map((a) => ({ account_id: a.id, day: today, workspace_id: ws, score: a.health?.score ?? 0 }));
   for (let i = 0; i < rows.length; i += 500) {
     const { error } = await db.from("score_history").upsert(rows.slice(i, i + 500), { onConflict: "account_id,day" });
     if (error) throw new Error(error.message);
   }
+  await runAutomations(db, p, runs, tasks, today);
   return rows.length;
+}
+
+/** Starts the playbooks the enabled automation rules call for (see src/lib/automation.ts). */
+async function runAutomations(
+  db: Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"],
+  p: ReturnType<typeof derive>,
+  runs: { id: string; account_id: string; template_id: string | null; started_on: string; status: string }[],
+  tasks: { run_id: string | null; done_at: string | null }[],
+  today: string,
+) {
+  const plan = planAutomations(
+    p.active.map((a) => ({ id: a.id, name: a.name, stage: a.stage, band: a.health?.band ?? null, renewalInDays: a.renewalInDays, contactLeft: !!a.signals?.main_contact_left })),
+    p.templates,
+    runs.map((r) => ({ ...r, open: tasks.some((k) => k.run_id === r.id && !k.done_at) })),
+    p.automations,
+    today,
+  );
+  for (const x of plan) {
+    const tpl = p.templates.find((y) => y.id === x.templateId);
+    const acc = p.active.find((a) => a.id === x.accountId);
+    if (!tpl || !acc) continue;
+    const runId = crypto.randomUUID();
+    const { error } = await db.from("playbook_runs").insert({ id: runId, workspace_id: MAIN_WS, account_id: acc.id, template_id: tpl.id, name: tpl.name, name_fr: tpl.name_fr, started_on: today, started_by: null });
+    if (error) throw new Error(error.message);
+    const steps = Array.isArray(tpl.steps) ? (tpl.steps as unknown as StepLike[]) : [];
+    const { error: e2 } = await db.from("tasks").insert(
+      dueDates(steps, acc.renewal_date, today).map((s) => ({ workspace_id: MAIN_WS, account_id: acc.id, run_id: runId, title: s.title, title_fr: s.title_fr ?? null, due_date: s.due, owner_id: acc.owner_id })),
+    );
+    if (e2) throw new Error(e2.message);
+  }
 }

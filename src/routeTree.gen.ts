@@ -18,6 +18,7 @@ import { Route as ModeAccessRouteImport } from './routes/$mode/access'
 import { Route as ModeAuditRouteImport } from './routes/$mode/audit'
 import { Route as ModeDashboardsRouteImport } from './routes/$mode/dashboards'
 import { Route as ModeExpansionRouteImport } from './routes/$mode/expansion'
+import { Route as ModeModelRouteImport } from './routes/$mode/model'
 import { Route as ModePlaybooksRouteImport } from './routes/$mode/playbooks'
 import { Route as ModeRenewalsRouteImport } from './routes/$mode/renewals'
 import { Route as ModeSettingsRouteImport } from './routes/$mode/settings'
@@ -72,6 +73,11 @@ const ModeDashboardsRoute = ModeDashboardsRouteImport.update({
 const ModeExpansionRoute = ModeExpansionRouteImport.update({
   id: '/expansion',
   path: '/expansion',
+  getParentRoute: () => ModeRouteRoute,
+} as any)
+const ModeModelRoute = ModeModelRouteImport.update({
+  id: '/model',
+  path: '/model',
   getParentRoute: () => ModeRouteRoute,
 } as any)
 const ModePlaybooksRoute = ModePlaybooksRouteImport.update({
@@ -135,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/$mode/audit': typeof ModeAuditRoute
   '/$mode/dashboards': typeof ModeDashboardsRoute
   '/$mode/expansion': typeof ModeExpansionRoute
+  '/$mode/model': typeof ModeModelRoute
   '/$mode/playbooks': typeof ModePlaybooksRoute
   '/$mode/renewals': typeof ModeRenewalsRoute
   '/$mode/settings': typeof ModeSettingsRoute
@@ -155,6 +162,7 @@ export interface FileRoutesByTo {
   '/$mode/audit': typeof ModeAuditRoute
   '/$mode/dashboards': typeof ModeDashboardsRoute
   '/$mode/expansion': typeof ModeExpansionRoute
+  '/$mode/model': typeof ModeModelRoute
   '/$mode/playbooks': typeof ModePlaybooksRoute
   '/$mode/renewals': typeof ModeRenewalsRoute
   '/$mode/settings': typeof ModeSettingsRoute
@@ -177,6 +185,7 @@ export interface FileRoutesById {
   '/$mode/audit': typeof ModeAuditRoute
   '/$mode/dashboards': typeof ModeDashboardsRoute
   '/$mode/expansion': typeof ModeExpansionRoute
+  '/$mode/model': typeof ModeModelRoute
   '/$mode/playbooks': typeof ModePlaybooksRoute
   '/$mode/renewals': typeof ModeRenewalsRoute
   '/$mode/settings': typeof ModeSettingsRoute
@@ -200,6 +209,7 @@ export interface FileRouteTypes {
     | '/$mode/audit'
     | '/$mode/dashboards'
     | '/$mode/expansion'
+    | '/$mode/model'
     | '/$mode/playbooks'
     | '/$mode/renewals'
     | '/$mode/settings'
@@ -220,6 +230,7 @@ export interface FileRouteTypes {
     | '/$mode/audit'
     | '/$mode/dashboards'
     | '/$mode/expansion'
+    | '/$mode/model'
     | '/$mode/playbooks'
     | '/$mode/renewals'
     | '/$mode/settings'
@@ -241,6 +252,7 @@ export interface FileRouteTypes {
     | '/$mode/audit'
     | '/$mode/dashboards'
     | '/$mode/expansion'
+    | '/$mode/model'
     | '/$mode/playbooks'
     | '/$mode/renewals'
     | '/$mode/settings'
@@ -327,6 +339,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ModeExpansionRouteImport
       parentRoute: typeof ModeRouteRoute
     }
+    '/$mode/model': {
+      id: '/$mode/model'
+      path: '/model'
+      fullPath: '/$mode/model'
+      preLoaderRoute: typeof ModeModelRouteImport
+      parentRoute: typeof ModeRouteRoute
+    }
     '/$mode/playbooks': {
       id: '/$mode/playbooks'
       path: '/playbooks'
@@ -405,6 +424,7 @@ interface ModeRouteRouteChildren {
   ModeAuditRoute: typeof ModeAuditRoute
   ModeDashboardsRoute: typeof ModeDashboardsRoute
   ModeExpansionRoute: typeof ModeExpansionRoute
+  ModeModelRoute: typeof ModeModelRoute
   ModePlaybooksRoute: typeof ModePlaybooksRoute
   ModeRenewalsRoute: typeof ModeRenewalsRoute
   ModeSettingsRoute: typeof ModeSettingsRoute
@@ -422,6 +442,7 @@ const ModeRouteRouteChildren: ModeRouteRouteChildren = {
   ModeAuditRoute: ModeAuditRoute,
   ModeDashboardsRoute: ModeDashboardsRoute,
   ModeExpansionRoute: ModeExpansionRoute,
+  ModeModelRoute: ModeModelRoute,
   ModePlaybooksRoute: ModePlaybooksRoute,
   ModeRenewalsRoute: ModeRenewalsRoute,
   ModeSettingsRoute: ModeSettingsRoute,

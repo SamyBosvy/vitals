@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert } from "@/integrations/supabase/types";
 import { CHURN_REASONS, COUNTRIES, OUTCOMES, PLANS, SECTORS, SECTOR_MCC, SEGMENTS, SITUATIONS, STAGES, type Situation } from "@/lib/constants";
 import { addDays } from "@/lib/data";
+import { dueDates } from "@/lib/automation";
 import type { AccountView, Step, Task, Template } from "@/lib/derive";
 import { draftOutreach } from "@/lib/draft.functions";
 import { computeValue, periodOf } from "@/lib/value";
@@ -44,11 +45,7 @@ export function PlaybookDialog({ account, suggested, ...d }: DialogProps & { acc
   const acc = account ?? ws.p.active.find((a) => a.id === accountId) ?? null;
   const steps = useMemo(() => {
     if (!tpl) return [];
-    return stepsOf(tpl).map((s) => {
-      const base = s.anchor === "renewal" && acc?.renewal_date ? acc.renewal_date : ws.p.today;
-      const due = addDays(base, s.offset);
-      return { ...s, due: due < ws.p.today ? ws.p.today : due };
-    });
+    return dueDates(stepsOf(tpl), acc?.renewal_date ?? null, ws.p.today);
   }, [tpl, acc, ws.p.today]);
 
   const start = async () => {

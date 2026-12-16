@@ -1,6 +1,7 @@
 // Turns raw rows into the portfolio view: scores, alerts and expansion candidates. Pure, used by the app and the daily job.
 import type { Tables } from "@/integrations/supabase/types";
 import { PRODUCTS } from "./constants";
+import { readAutomations, type Automations } from "./automation";
 import {
   DEFAULT_RULES,
   DEFAULT_WEIGHTS,
@@ -67,6 +68,7 @@ export type AccountView = Account & {
 };
 export type Portfolio = Omit<Raw, "accounts" | "settings"> & {
   accounts: AccountView[];
+  automations: Automations;
   active: AccountView[];
   weights: Weights;
   rules: ExpansionRules;
@@ -177,6 +179,7 @@ export function derive(raw: Raw, today: string): Portfolio {
     active: accounts.filter((a) => a.health !== null),
     weights,
     rules,
+    automations: readAutomations(raw.settings?.expansion_rules),
     today,
   };
 }

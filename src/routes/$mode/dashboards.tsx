@@ -159,7 +159,7 @@ function Dashboards() {
           ) : hist.isLoading ? <ChartPlaceholder /> : <p className="text-sm text-muted-foreground">{t("Not enough history yet.", "Pas encore assez d'historique.")}</p>}
           {trend.length > 1 ? (() => {
             const first = trend[0]!; const last = trend[trend.length - 1]!;
-            return <p className="mt-2 text-xs tabular-nums text-muted-foreground">{t(`Average score ${first.avg} → ${last.avg} over the period.`, `Score moyen ${first.avg} → ${last.avg} sur la période.`)}</p>;
+            return <p className="mt-2 text-xs tabular-nums text-muted-foreground">{t(`Average score ${first.avg} → ${last.avg} over the period.`, `Score moyen ${first.avg} → ${last.avg} sur la période.`)} <Link to="/$mode/model" params={{ mode }} className="font-medium text-foreground underline-offset-4 hover:underline">{t("Does the score predict churn? →", "Le score prédit-il les pertes ? →")}</Link></p>;
           })() : null}
         </Card>
 
