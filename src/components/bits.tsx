@@ -136,3 +136,13 @@ export function Stat({ label, value, hint }: { label: ReactNode; value: ReactNod
 export function Empty({ children }: { children: ReactNode }) {
   return <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">{children}</div>;
 }
+
+/** Shown next to the health badge while an account has no signals and no TPV yet: its score is only a starting value. */
+export function NoDataTag() {
+  const t = useT();
+  return (
+    <span title={t("No signals or TPV yet, so the score is only a starting value. Update signals or import data.", "Pas encore de signaux ni de TPV : le score n'est qu'une valeur de départ. Mettez à jour les signaux ou importez des données.")} className="whitespace-nowrap rounded-full border border-dashed px-2 py-0.5 text-xs text-muted-foreground">
+      {t("No data yet", "Pas encore de données")}
+    </span>
+  );
+}

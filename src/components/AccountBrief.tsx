@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,9 @@ export function AccountBrief({ account: a, onSource }: { account: AccountView; o
   const { p } = ws;
   const write = useServerFn(accountBrief);
   const [ai, setAi] = useState<Brief | null>(null);
+  // An AI brief describes the data it was written from; drop it when that data changes.
+  const stamp = `${a.health?.score}|${a.signals?.as_of}|${a.latestTpv}|${a.alerts.length}`;
+  useEffect(() => setAi(null), [stamp]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

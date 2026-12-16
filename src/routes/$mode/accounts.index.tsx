@@ -6,7 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { DEFAULT_DIR, NO_FILTERS, filterAccounts, sortAccounts, type Dir, type Filters, type SavedView, type SortKey } from "@/lib/accountFilter";
 import { AccountDialog } from "@/components/dialogs";
-import { ChurnedTag, Empty, HealthBadge, PageHeader, Sparkline, Trend } from "@/components/bits";
+import { ChurnedTag, Empty, HealthBadge, NoDataTag, PageHeader, Sparkline, Trend } from "@/components/bits";
 import { Select } from "@/components/fields";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -288,7 +288,7 @@ function Accounts() {
                       <Link to="/$mode/accounts/$id" params={{ mode, id: a.id }} className="font-medium underline-offset-4 hover:underline">{a.name}</Link>
                       <div className="text-xs text-muted-foreground">{labels.sector(t, a.sector)} · {labels.country(t, a.country)} · {labels.segment(t, a.segment)}</div>
                     </td>
-                    <td className="px-3 py-2"><span className="inline-flex items-center gap-1">{a.health ? <HealthBadge score={a.health.score} band={a.health.band} /> : <ChurnedTag />}{a.health && staleDays(a.signals?.as_of, p.today) !== null ? <Clock className="h-3.5 w-3.5 text-band-amber-fg" aria-label={t("Signals are over 30 days old", "Signaux de plus de 30 jours")}><title>{t("Signals are over 30 days old", "Signaux de plus de 30 jours")}</title></Clock> : null}</span></td>
+                    <td className="px-3 py-2"><span className="inline-flex items-center gap-1">{a.health ? <HealthBadge score={a.health.score} band={a.health.band} /> : <ChurnedTag />}{a.health && !a.signals && a.tpv.length === 0 ? <NoDataTag /> : null}{a.health && staleDays(a.signals?.as_of, p.today) !== null ? <Clock className="h-3.5 w-3.5 text-band-amber-fg" aria-label={t("Signals are over 30 days old", "Signaux de plus de 30 jours")}><title>{t("Signals are over 30 days old", "Signaux de plus de 30 jours")}</title></Clock> : null}</span></td>
                     <td className="px-3 py-2 text-right tabular-nums">{(() => { const n = a.alerts.filter((x) => x.state === "open").length; return n ? <span className="font-medium">{n}</span> : <span className="text-muted-foreground">–</span>; })()}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{f.eur(a.latestTpv)}</td>
                     <td className="px-3 py-2"><div className="flex items-center gap-2"><Sparkline values={a.tpv.map((x) => x.tpv)} label={t("TPV, last 12 months", "TPV, 12 derniers mois")} /><Trend pct={a.trend} text={f.pct(a.trend === null ? null : Math.round(a.trend))} /></div></td>

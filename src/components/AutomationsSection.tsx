@@ -61,7 +61,7 @@ export function AutomationsSection() {
       return dueDates(stepsOf(tpl), acc.renewal_date, p.today).map((s) => ({ account_id: acc.id, run_id: r.id, title: s.title, title_fr: s.title_fr ?? null, due_date: s.due, owner_id: acc.owner_id ?? ws.userId }));
     });
     const ok = await ws.save(supabase.from("playbook_runs").insert(runRows));
-    if (ok) await ws.save(supabase.from("tasks").insert(taskRows), t(`${runRows.length} playbooks started.`, `${runRows.length} playbooks lancés.`));
+    if (ok) await ws.save(supabase.from("tasks").insert(taskRows), t(`${runRows.length} ${runRows.length === 1 ? "playbook" : "playbooks"} started.`, `${runRows.length} playbook${runRows.length > 1 ? "s" : ""} lancé${runRows.length > 1 ? "s" : ""}.`));
     setBusy(false);
   };
 
@@ -83,7 +83,7 @@ export function AutomationsSection() {
       </ul>
       <p className="text-xs text-muted-foreground">{t(`One playbook per account at a time; the same playbook is not restarted within ${COOLDOWN_DAYS} days. Churned accounts are skipped. Rules run every morning with the daily scores.`, `Un playbook par compte à la fois ; le même playbook n'est pas relancé sous ${COOLDOWN_DAYS} jours. Les comptes perdus sont ignorés. Les règles tournent chaque matin avec les scores.`)}</p>
       <div className="rounded-md border p-3">
-        <div className="text-sm font-medium">{plan.length ? t(`With these rules, ${plan.length} playbooks would start today`, `Avec ces règles, ${plan.length} playbooks démarreraient aujourd'hui`) : t("With these rules, nothing would start today.", "Avec ces règles, rien ne démarrerait aujourd'hui.")}</div>
+        <div className="text-sm font-medium">{plan.length ? t(`With these rules, ${plan.length} ${plan.length === 1 ? "playbook" : "playbooks"} would start today`, `Avec ces règles, ${plan.length} playbook${plan.length > 1 ? "s" : ""} démarrerai${plan.length > 1 ? "ent" : "t"} aujourd'hui`) : t("With these rules, nothing would start today.", "Avec ces règles, rien ne démarrerait aujourd'hui.")}</div>
         {plan.length ? (
           <ul className="mt-2 max-h-48 space-y-1 overflow-y-auto text-sm">
             {plan.map((x) => {

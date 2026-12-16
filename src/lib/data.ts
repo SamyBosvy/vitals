@@ -6,7 +6,11 @@ import { derive, type Portfolio, type Raw } from "./derive";
 
 export type Mode = "demo" | "app";
 export const wsOf = (mode: Mode) => (mode === "demo" ? DEMO_WS : MAIN_WS);
-export const todayIso = () => new Date().toISOString().slice(0, 10);
+/** Today in the user's own time zone (a Sydney morning is already "tomorrow" in UTC). */
+export const todayIso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
 
 export function addDays(date: string, n: number): string {
   const d = new Date(date + "T00:00:00Z");

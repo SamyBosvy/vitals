@@ -6,7 +6,7 @@ import { ArrowLeft, ListChecks, Mail, MessageSquareHeart, Pencil, PhoneCall, Plu
 import { toast } from "sonner";
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AccountDialog, DraftDialog, PlaybookDialog, TaskDialog, cancelRun } from "@/components/dialogs";
-import { ChurnedTag, Empty, HealthBadge, Sparkline, Stat, Trend } from "@/components/bits";
+import { ChurnedTag, Empty, HealthBadge, NoDataTag, Sparkline, Stat, Trend } from "@/components/bits";
 import { Field, Select } from "@/components/fields";
 import { Modal } from "@/components/Modal";
 import { NotesTab } from "@/components/NotesTab";
@@ -85,14 +85,13 @@ function AccountPage() {
   const runs = p.runs.filter((r) => r.account_id === a.id);
   const tasks = p.tasks.filter((k) => k.account_id === a.id);
   const getSurvey = useServerFn(surveyLink);
+  const [survey, setSurvey] = useState<string | null>(null);
   const copySurvey = async () => {
     if (!ws.guard(a)) return;
     try {
       const r = await getSurvey({ data: { accountId: a.id } });
       if (!r.token) return void toast.error(t("You can't create a survey link for this account.", "Vous ne pouvez pas créer de lien pour ce compte."));
-      const url = `${window.location.origin}/survey/${a.id}?k=${r.token}`;
-      await navigator.clipboard.writeText(url);
-      toast.success(t("Survey link copied. Answers update CSAT and NPS on this account.", "Lien copié. Les réponses mettent à jour le CSAT et le NPS du compte."));
+      setSurvey(`${window.location.origin}/survey/${a.id}?k=${r.token}`);
     } catch {
       toast.error(t("The link could not be created.", "Le lien n'a pas pu être créé."));
     }
@@ -121,6 +120,7 @@ function AccountPage() {
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-2xl font-semibold tracking-tight">{a.name}</h1>
             {a.health ? <HealthBadge score={a.health.score} band={a.health.band} size="lg" /> : <ChurnedTag />}
+            {a.health && !a.signals && a.tpv.length === 0 ? <NoDataTag /> : null}
             {a.health && a.scoreBefore !== null ? (
               <span className="text-sm text-muted-foreground tabular-nums">
                 {a.health.score - a.scoreBefore >= 0 ? "+" : "−"}{Math.abs(a.health.score - a.scoreBefore)} {t("in 14 days", "en 14 jours")}
@@ -162,7 +162,7 @@ function AccountPage() {
           hint={a.stage === "Churned" ? `${t("Churned", "Perdu")} ${f.date(a.churned_on)} · ${labels.reason(t, a.churn_reason ?? "Other")}` : f.date(a.renewal_date)}
         />
         <Stat label={<span title={t("What this merchant pays us in fees per year. TPV is the payment volume that flows through their account.", "Ce que ce commerçant nous verse en frais par an. Le TPV est le volume de paiements qui transite par son compte.")}>{t("Annual fees (revenue)", "Frais annuels (revenu)")}</span>} value={f.eur(a.annual_revenue)} hint={`${t("Paid to us · contract since", "Versés à nous · contrat depuis le")} ${f.date(a.contract_start)}`} />
-        <Stat label={t("Owner", "Responsable")} value={<span className="text-lg">{a.owner?.full_name ?? t("No owner", "Sans responsable")}</span>} hint={a.owner?.title ?? "CSM"} />
+        <Stat label={t("Owner", "Responsable")} value={<span className="text-lg">{a.owner?.full_name ?? t("No owner", "Sans responsable")}</span>} hint={a.owner?.title || (a.owner && a.owner.id === ws.userId && ws.isLead ? t("CS Lead", "Responsable CS") : "CSM")} />
       </div>
 
       {a.health ? (
@@ -398,6 +398,20 @@ function AccountPage() {
       <div className="h-14 md:hidden" aria-hidden="true" />
 
       <AccountDialog open={dialog === "edit"} onOpenChange={close} account={a} />
+      <Modal
+        open={!!survey}
+        onOpenChange={(o) => { if (!o) setSurvey(null); }}
+        title={t("Survey link", "Lien d'enquête")}
+        description={t("Send this to the merchant. Answers update CSAT and NPS on this account and add a note.", "Envoyez-le au marchand. Les réponses mettent à jour le CSAT et le NPS du compte et ajoutent une note.")}
+        footer={
+          <>
+            <Button variant="outline" asChild><a href={survey ?? "#"} target="_blank" rel="noreferrer">{t("Open", "Ouvrir")}</a></Button>
+            <Button onClick={() => { if (survey) void navigator.clipboard?.writeText(survey).then(() => toast.success(t("Link copied.", "Lien copié.")), () => toast.error(t("Copy it from the box instead.", "Copiez-le depuis le champ."))); }}>{t("Copy link", "Copier le lien")}</Button>
+          </>
+        }
+      >
+        <Input readOnly value={survey ?? ""} onFocus={(e) => e.currentTarget.select()} aria-label={t("Survey link", "Lien d'enquête")} />
+      </Modal>
       <PlaybookDialog open={dialog === "playbook"} onOpenChange={close} account={a} />
       <DraftDialog open={dialog === "draft"} onOpenChange={close} account={a} {...(a.health?.band === "red" ? { situation: "at_risk" as const } : {})} />
       <SignalsDialog open={dialog === "signals"} onOpenChange={close} account={a} />

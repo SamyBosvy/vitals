@@ -15,10 +15,15 @@ export const Route = createFileRoute("/$mode")({
   beforeLoad: async ({ params }) => {
     if (params.mode !== "demo" && params.mode !== "app") throw notFound();
     if (params.mode === "demo") return { userId: null as string | null };
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/" });
-    return { userId: data.user.id as string | null };
+    // The stored session is enough to route (the database checks every read with RLS anyway);
+    // it avoids a network round trip that left a blank screen on every hard load.
+    const { data } = await supabase.auth.getSession();
+    const user = data.session?.user;
+    if (!user) throw redirect({ to: "/" });
+    return { userId: user.id as string | null };
   },
+  pendingMs: 0,
+  pendingComponent: Splash,
   head: () => ({ meta: [{ title: "Vitals" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: Layout,
 });
@@ -74,23 +79,26 @@ function Layout() {
       </Centered>
     );
   }
-  if (!portfolio.data) {
-    return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-4" role="status">
-        <Logo className="text-xl" />
-        <svg viewBox="0 0 200 40" className="h-10 w-48" aria-hidden="true">
-          <path d="M0 20h60l10-12 12 26 12-32 10 24 6-6h90" fill="none" className="pulse-line stroke-pulse" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        <p className="text-sm text-muted-foreground">{t("Loading the portfolio…", "Chargement du portefeuille…")}</p>
-      </div>
-    );
-  }
+  if (!portfolio.data) return <Splash />;
   return (
     <WorkspaceProvider mode={mode} role={mode === "demo" ? null : (role.data ?? null)} userId={userId} portfolio={portfolio.data}>
       <AppShell>
         <Outlet />
       </AppShell>
     </WorkspaceProvider>
+  );
+}
+
+function Splash() {
+  const t = useT();
+  return (
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-4" role="status">
+      <Logo className="text-xl" />
+      <svg viewBox="0 0 200 40" className="h-10 w-48" aria-hidden="true">
+        <path d="M0 20h60l10-12 12 26 12-32 10 24 6-6h90" fill="none" className="pulse-line stroke-pulse" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <p className="text-sm text-muted-foreground">{t("Loading the portfolio…", "Chargement du portefeuille…")}</p>
+    </div>
   );
 }
 
