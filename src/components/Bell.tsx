@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { addDays } from "@/lib/data";
+import { mentionsOf } from "@/lib/mentions";
 import { Bell as BellIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
@@ -45,17 +49,39 @@ export function Bell({ compact = false }: { compact?: boolean }) {
     try { window.localStorage.setItem(key, JSON.stringify(keys)); } catch { /* storage unavailable: clears for this visit only */ }
     setSeen(new Set(keys));
   };
+  // Notes from the last 30 days that @mention me (real workspace only; the demo has no "me").
+  const me = p.members.find((m) => m.id === ws.userId) ?? null;
+  const mKey = `vitals-mentions-${ws.userId ?? "anon"}`;
+  const [seenMentions, setSeenMentions] = useState<Set<string>>(new Set());
+  useEffect(() => { try { setSeenMentions(new Set(JSON.parse(localStorage.getItem(mKey) ?? "[]") as string[])); } catch { /* storage unavailable */ } }, [mKey]);
+  const notes = useQuery({
+    queryKey: ["mentions", mode, ws.userId],
+    enabled: !ws.isDemo && !!me,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("activities").select("id, account_id, summary, author_id, occurred_on").eq("workspace_id", ws.wsId).eq("type", "note").gte("occurred_on", addDays(p.today, -30)).ilike("summary", `%@${me?.full_name ?? ""}%`).order("occurred_on", { ascending: false }).limit(30);
+      if (error) throw new Error(error.message);
+      return data ?? [];
+    },
+  });
+  const mentions = (notes.data ?? []).filter((n) => n.author_id !== ws.userId && me && mentionsOf(n.summary, [me]).length && !seenMentions.has(n.id));
+  const count = r.count + mentions.length;
+  const markMentions = () => {
+    const ids = [...seenMentions, ...mentions.map((n) => n.id)];
+    try { localStorage.setItem(mKey, JSON.stringify(ids.slice(-200))); } catch { /* storage unavailable */ }
+    setSeenMentions(new Set(ids));
+  };
   const close = () => setOpen(false);
-  const badge = r.count > 99 ? "99+" : String(r.count);
+  const badge = count > 99 ? "99+" : String(count);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
-        aria-label={t(`Notifications, ${r.count} new`, `Notifications, ${r.count} nouvelles`)}
+        aria-label={t(`Notifications, ${count} new`, `Notifications, ${count} nouvelles`)}
         className={`tap relative flex items-center justify-center rounded-md hover:bg-accent ${compact ? "h-12 w-12" : "h-9 w-9 border"}`}
       >
         <BellIcon className="h-5 w-5" aria-hidden="true" />
-        {r.count ? <span className="absolute right-0.5 top-0.5 min-w-[18px] rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-[18px] text-primary-foreground tabular-nums ring-2 ring-sidebar">{badge}</span> : null}
+        {count ? <span className="absolute right-0.5 top-0.5 min-w-[18px] rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-[18px] text-primary-foreground tabular-nums ring-2 ring-sidebar">{badge}</span> : null}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[min(22rem,calc(100vw-1.5rem))] p-0">
         <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
@@ -63,7 +89,12 @@ export function Bell({ compact = false }: { compact?: boolean }) {
           {r.newAlerts.length ? <Button size="sm" variant="ghost" onClick={markSeen}>{t("Mark alerts as seen", "Marquer les alertes comme vues")}</Button> : null}
         </div>
         <div className="max-h-[60vh] overflow-y-auto text-sm">
-          {r.count === 0 ? <p className="p-4 text-muted-foreground">{t("You're all caught up.", "Vous êtes à jour.")}</p> : null}
+          {count === 0 ? <p className="p-4 text-muted-foreground">{t("You're all caught up.", "Vous êtes à jour.")}</p> : null}
+          <Section title={t(`Mentions (${mentions.length})`, `Mentions (${mentions.length})`)} show={mentions.length > 0}>
+            {mentions.slice(0, 6).map((n) => (
+              <Item key={n.id} to={n.account_id} mode={mode} onClick={() => { markMentions(); close(); }} title={`${p.members.find((m) => m.id === n.author_id)?.full_name ?? t("A teammate", "Un collègue")} · ${p.accounts.find((a) => a.id === n.account_id)?.name ?? ""}`} detail={n.summary} />
+            ))}
+          </Section>
           <Section title={t(`New alerts (${r.newAlerts.length})`, `Nouvelles alertes (${r.newAlerts.length})`)} show={r.newAlerts.length > 0}>
             {r.newAlerts.slice(0, 8).map((x) => (
               <Item key={`${x.accountId}:${x.type}`} to={x.accountId} mode={mode} onClick={close} title={x.name} detail={alertTitle(t, x.type as AlertType)} />

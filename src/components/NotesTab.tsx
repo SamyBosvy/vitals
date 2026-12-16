@@ -62,6 +62,14 @@ export function NotesTab({ account: a, activities, loading }: { account: Account
       <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); void add(); }}>
         <Textarea aria-label={t("New note", "Nouvelle note")} rows={3} maxLength={NOTE_MAX} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t("What happened, what you agreed, what to watch. Saved with your name and today's date.", "Ce qui s'est passé, ce qui est convenu, à surveiller. Enregistré avec votre nom et la date du jour.")}
           onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void add(); } }} />
+        {ws.p.members.length > 1 ? (
+          <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+            <span>{t("Mention:", "Mentionner :")}</span>
+            {ws.p.members.filter((m) => m.id !== ws.userId).map((m) => (
+              <button key={m.id} type="button" onClick={() => setDraft((d) => `${d}${d && !d.endsWith(" ") ? " " : ""}@${m.full_name} `)} className="rounded-full border px-2 py-0.5 hover:bg-accent">@{m.full_name}</button>
+            ))}
+          </div>
+        ) : null}
         <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
           <span>{draft.length > NOTE_MAX - 200 ? `${draft.length} / ${NOTE_MAX}` : t("Ctrl/Cmd + Enter to add", "Ctrl/Cmd + Entrée pour ajouter")}</span>
           <Button type="submit" disabled={!draft.trim()}>{t("Add note", "Ajouter la note")}</Button>
