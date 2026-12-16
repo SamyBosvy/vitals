@@ -51,7 +51,11 @@ function Today() {
     for (const a of accounts) for (const al of a.alerts) c[al.state]++;
     return c;
   }, [accounts]);
-  const groups = useMemo(() => groupAlerts(accounts.map((a) => ({ account: a, alerts: a.alerts })), view), [accounts, view]);
+  const [kind, setKind] = useState<"all" | AlertType>("all");
+  const groups = useMemo(
+    () => groupAlerts(accounts.map((a) => ({ account: a, alerts: kind === "all" ? a.alerts : a.alerts.filter((x) => x.type === kind) })), view),
+    [accounts, view, kind],
+  );
   const top = useMemo(() => groupAlerts(accounts.map((a) => ({ account: a, alerts: a.alerts })), "open").slice(0, 5), [accounts]);
   const atRisk = top.reduce((s, g) => s + g.account.annual_revenue, 0);
   const targetsOf = (ids: Set<string>): AlertTarget[] => groups.filter((g) => ids.has(g.account.id)).map((g) => ({ account: g.account, types: g.alerts.map((x) => x.type) }));
@@ -156,12 +160,18 @@ function Today() {
         <section aria-labelledby="alerts-h">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 id="alerts-h" className="text-lg font-semibold">{t("Alert inbox", "Boîte d'alertes")}</h2>
+            <div className="flex flex-wrap items-center gap-2">
+            <Select aria-label={t("Alert type", "Type d'alerte")} value={kind} onChange={(e) => { setKind(e.target.value as "all" | AlertType); setShown(25); setPicked(new Set()); }} className="h-9 w-48">
+              <option value="all">{t("All alert types", "Tous les types")}</option>
+              {(Object.keys(ALERT_PLAYBOOK) as AlertType[]).map((k) => <option key={k} value={k}>{alertTitle(t, k)}</option>)}
+            </Select>
             <div className="flex gap-1 rounded-md border p-1" role="tablist">
               {(["open", "snoozed", "resolved"] as const).map((s) => (
                 <button key={s} role="tab" aria-selected={view === s} onClick={() => { setView(s); setShown(25); setPicked(new Set()); }} className={`rounded px-3 py-1 text-sm font-medium ${view === s ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}>
                   {s === "open" ? t("Open", "Ouvertes") : s === "snoozed" ? t("Snoozed", "En pause") : t("Resolved", "Résolues")} <span className="tabular-nums">({counts[s]})</span>
                 </button>
               ))}
+            </div>
             </div>
           </div>
           {view !== "resolved" && groups.length ? (
