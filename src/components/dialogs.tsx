@@ -10,6 +10,7 @@ import type { TablesInsert } from "@/integrations/supabase/types";
 import { CHURN_REASONS, COUNTRIES, OUTCOMES, PLANS, SECTORS, SECTOR_MCC, SEGMENTS, SITUATIONS, STAGES, type Situation } from "@/lib/constants";
 import { addDays } from "@/lib/data";
 import { dueDates } from "@/lib/automation";
+import { parentChoices } from "@/lib/groups";
 import type { AccountView, Step, Task, Template } from "@/lib/derive";
 import { draftOutreach } from "@/lib/draft.functions";
 import { computeValue, periodOf } from "@/lib/value";
@@ -438,20 +439,21 @@ export function OutcomeDialog({ account, ...d }: DialogProps & { account: Accoun
 export function AccountDialog({ account, ...d }: DialogProps & { account: AccountView | null }) {
   const t = useT();
   const ws = useWorkspace();
-  const blank = { name: "", sector: "retail", segment: "SMB", country: "FR", language: "EN", plan: "Starter", annual_revenue: "0", contract_start: ws.p.today, renewal_date: addDays(ws.p.today, 365), owner_id: ws.userId ?? "", stage: "Onboarding" };
+  const blank = { name: "", sector: "retail", segment: "SMB", country: "FR", language: "EN", plan: "Starter", annual_revenue: "0", contract_start: ws.p.today, renewal_date: addDays(ws.p.today, 365), owner_id: ws.userId ?? "", stage: "Onboarding", parent_id: "" };
   const [v, setV] = useState(blank);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!d.open) return;
     setV(
       account
-        ? { name: account.name, sector: account.sector, segment: account.segment, country: account.country, language: account.language, plan: account.plan, annual_revenue: String(account.annual_revenue), contract_start: account.contract_start ?? "", renewal_date: account.renewal_date ?? "", owner_id: account.owner_id ?? "", stage: account.stage }
+        ? { name: account.name, sector: account.sector, segment: account.segment, country: account.country, language: account.language, plan: account.plan, annual_revenue: String(account.annual_revenue), contract_start: account.contract_start ?? "", renewal_date: account.renewal_date ?? "", owner_id: account.owner_id ?? "", stage: account.stage, parent_id: account.parent_id ?? "" }
         : blank,
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d.open, account]);
   const set = (k: keyof typeof blank) => (e: { target: { value: string } }) => setV((p) => ({ ...p, [k]: e.target.value }));
   const [handover, setHandover] = useState("");
+  const hasLocations = !!account && ws.p.accounts.some((x) => x.parent_id === account.id);
   useEffect(() => { if (d.open) setHandover(""); }, [d.open]);
   const ownerChanged = !!account && ws.isLead && (v.owner_id || null) !== (account.owner_id ?? null);
   const valid = v.name.trim().length > 0 && v.name.length <= 120 && Number(v.annual_revenue) >= 0;
@@ -462,7 +464,7 @@ export function AccountDialog({ account, ...d }: DialogProps & { account: Accoun
     const row = {
       name: v.name.trim(), sector: v.sector, mcc: SECTOR_MCC[v.sector] ?? null, segment: v.segment, country: v.country, language: v.language, plan: v.plan,
       annual_revenue: Number(v.annual_revenue) || 0, contract_start: v.contract_start || null, renewal_date: v.renewal_date || null,
-      owner_id: ws.isLead ? v.owner_id || null : ws.userId, stage: v.stage,
+      owner_id: ws.isLead ? v.owner_id || null : ws.userId, stage: v.stage, parent_id: v.parent_id || null,
     };
     const note = ownerChanged ? handoverText(t, ws.p.members, account?.owner_id ?? null, v.owner_id || null, handover) : null;
     const ok = account
@@ -514,6 +516,12 @@ export function AccountDialog({ account, ...d }: DialogProps & { account: Accoun
           <Select value={ws.isLead ? v.owner_id : (ws.userId ?? "")} onChange={set("owner_id")} disabled={!ws.isLead}>
             <option value="">{t("No owner", "Sans responsable")}</option>
             {ws.p.members.map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
+          </Select>
+        </Field>
+        <Field label={t("Part of a group", "Fait partie d'un groupe")} hint={hasLocations ? t("This account is a group with its own locations.", "Ce compte est un groupe avec ses propres sites.") : t("For chains and franchises: pick the group account.", "Pour les chaînes et franchises : choisissez le compte du groupe.")}>
+          <Select value={v.parent_id} onChange={set("parent_id")} disabled={hasLocations}>
+            <option value="">{t("No group (stands alone)", "Aucun groupe (indépendant)")}</option>
+            {parentChoices(account?.id ?? null, ws.p.accounts).map((id) => <option key={id} value={id}>{ws.p.accounts.find((x) => x.id === id)?.name}</option>)}
           </Select>
         </Field>
         {ownerChanged ? (

@@ -120,6 +120,7 @@ export type Database = {
           notes: string
           value_review_on: string | null
           owner_id: string | null
+          parent_id: string | null
           plan: string
           renewal_date: string | null
           sector: string
@@ -142,6 +143,7 @@ export type Database = {
           notes?: string
           value_review_on?: string | null
           owner_id?: string | null
+          parent_id?: string | null
           plan?: string
           renewal_date?: string | null
           sector?: string
@@ -163,6 +165,7 @@ export type Database = {
           notes?: string
           value_review_on?: string | null
           owner_id?: string | null
+          parent_id?: string | null
           plan?: string
           renewal_date?: string | null
           sector?: string

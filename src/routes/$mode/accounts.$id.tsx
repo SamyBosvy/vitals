@@ -34,6 +34,7 @@ import { useWorkspace } from "@/lib/workspace";
 import { CardsPlaceholder, ListPlaceholder, ChartPlaceholder } from "@/components/Placeholders";
 import { AccountBrief } from "@/components/AccountBrief";
 import { ComplaintsTab } from "@/components/ComplaintsTab";
+import { GroupCard } from "@/components/GroupCard";
 
 const TABS = ["signals", "products", "value", "activity", "complaints", "contacts", "playbooks", "notes"] as const;
 type Tab = (typeof TABS)[number];
@@ -189,6 +190,7 @@ function AccountPage() {
         </div>
       ) : null}
 
+      <GroupCard account={a} />
       <AccountBrief account={a} onSource={(tb) => { setTab(tb); document.getElementById("account-tabs")?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
 
       {/* Phone: one action bar pinned above the bottom navigation, instead of four stacked buttons. */}
