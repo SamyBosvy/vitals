@@ -20,3 +20,13 @@ describe("portfolio trend", () => {
     ]);
   });
 });
+
+import { portfolioTrend as trendOf } from "@/lib/trends";
+describe("portfolio trend snapshots", () => {
+  it("skips days that only hold a few accounts", () => {
+    const accounts = ["a", "b", "c", "d", "e"].map((id) => ({ id, annual_revenue: 1, renewal_date: null }));
+    const full = accounts.map((a) => ({ account_id: a.id, day: "2026-12-02", score: 80 }));
+    const sparse = [{ account_id: "a", day: "2026-12-01", score: 20 }];
+    expect(trendOf([...sparse, ...full], accounts).map((p) => p.day)).toEqual(["2026-12-02"]);
+  });
+});

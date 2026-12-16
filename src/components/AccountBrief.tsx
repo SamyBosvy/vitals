@@ -55,7 +55,9 @@ export function AccountBrief({ account: a, onSource }: { account: AccountView; o
     return { changed, next };
   }, [a, p.goals, p.today, t, f.date]);
 
-  const brief = ai ?? ruled;
+  const cap = (x: string) => (x ? x[0]!.toUpperCase() + x.slice(1) : x);
+  const brief0 = ai ?? ruled;
+  const brief = { changed: brief0.changed.map((l) => ({ ...l, text: cap(l.text) })), next: brief0.next.map((l) => ({ ...l, text: cap(l.text) })) };
   const rewrite = async () => {
     if (ws.isDemo) return void ws.guard();
     setBusy(true);

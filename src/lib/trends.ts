@@ -1,6 +1,9 @@
 // Portfolio trend from daily stored scores. Pure.
 import { bandOf } from "./health";
 
+/** A day counts once it holds scores for at least this share of the busiest day's accounts. */
+export const FULL_SNAPSHOT = 0.8;
+
 export type TrendPoint = { day: string; green: number; amber: number; red: number; avg: number; atRisk: number };
 
 /**
@@ -24,7 +27,11 @@ export function portfolioTrend(
     x.setUTCDate(x.getUTCDate() + 90);
     return x.toISOString().slice(0, 10);
   };
+  // Only days with a full snapshot: a day where only a few accounts have a stored score
+  // (for example back-filled history of a merchant who later churned) would distort the averages.
+  const most = Math.max(0, ...[...byDay.values()].map((l) => l.length));
   return [...byDay.entries()]
+    .filter(([, list]) => list.length >= most * FULL_SNAPSHOT)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([day, list]) => {
       const p: TrendPoint = { day, green: 0, amber: 0, red: 0, avg: 0, atRisk: 0 };

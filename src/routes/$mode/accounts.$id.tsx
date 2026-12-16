@@ -166,7 +166,7 @@ function AccountPage() {
       </div>
 
       {a.health ? (
-        <div className="mb-5 grid gap-4 lg:grid-cols-[1.4fr_1fr] xl:grid-cols-1">
+        <div className="mb-5 grid items-start gap-4 lg:grid-cols-[1.4fr_1fr] xl:grid-cols-1">
           <div className="rounded-lg border bg-card p-4">
             <h2 className="mb-2 text-sm font-semibold">{t("Health score over time", "Évolution du score de santé")}</h2>
             {history.length > 1 ? (
