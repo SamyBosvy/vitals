@@ -27,7 +27,7 @@ import { componentLoss, daysBetween, pathToGreen } from "@/lib/health";
 import { alertText, driverLine, labels, useFormat, useLang, useT } from "@/lib/i18n";
 import { refreshScores } from "@/lib/scores.functions";
 import { NOTE_MAX, cleanNote } from "@/lib/notes";
-import { UP_IS_GOOD, deltaOf, toneOf, type SignalKey, type Tone } from "@/lib/signalStatus";
+import { UP_IS_GOOD, deltaOf, staleDays, toneOf, type SignalKey, type Tone } from "@/lib/signalStatus";
 import { suggestStage } from "@/lib/stage";
 import { VALUE_TASK } from "@/lib/value";
 import { useWorkspace } from "@/lib/workspace";
@@ -703,7 +703,13 @@ function SignalTiles({ account: a, history }: { account: AccountView; history: S
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="signals-h" className="text-sm font-semibold">{problems ? t(`${problems} ${problems === 1 ? "signal needs" : "signals need"} attention`, `${problems} signa${problems === 1 ? "l" : "ux"} à traiter`) : t("All scored signals are healthy", "Tous les signaux notés sont sains")}</h2>
         <span className="text-xs text-muted-foreground">{t("As of", "Au")} {f.date(s.as_of)}{prev ? ` · ${t("changes since", "évolution depuis le")} ${f.date(prev.as_of)}` : ""}</span>
+
       </div>
+      {staleDays(s.as_of, p.today) !== null ? (
+        <p role="status" className="mb-3 rounded-md border border-band-amber/40 bg-band-amber-bg px-3 py-2 text-sm text-band-amber-fg">
+          {t(`These signals are ${staleDays(s.as_of, p.today)} days old. The score may look healthier than the merchant is: update them before relying on it.`, `Ces signaux datent de ${staleDays(s.as_of, p.today)} jours. Le score peut paraître meilleur que la réalité : mettez-les à jour avant de vous y fier.`)}
+        </p>
+      ) : null}
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {sorted.map((x) => {
           const d = x.num === undefined ? null : deltaOf(x.num ?? null, x.prevNum);

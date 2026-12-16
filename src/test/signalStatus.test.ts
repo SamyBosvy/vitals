@@ -30,3 +30,12 @@ describe("signal tiles", () => {
     expect(deltaOf(3, undefined)).toBeNull();
   });
 });
+
+import { staleDays } from "@/lib/signalStatus";
+describe("signal freshness", () => {
+  it("flags data older than 30 days", () => {
+    expect(staleDays("2026-11-16", "2026-12-16")).toBeNull();
+    expect(staleDays("2026-11-15", "2026-12-16")).toBe(31);
+    expect(staleDays(null, "2026-12-16")).toBeNull();
+  });
+});

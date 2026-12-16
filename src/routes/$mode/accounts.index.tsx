@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ArrowDown, ArrowUp, ArrowUpDown, Bookmark, ChevronDown, CreditCard, Download, FileText, Globe, Plus, Search, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Bookmark, ChevronDown, Clock, CreditCard, Download, FileText, Globe, Plus, Search, X } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { DEFAULT_DIR, NO_FILTERS, filterAccounts, sortAccounts, type Dir, type Filters, type SavedView, type SortKey } from "@/lib/accountFilter";
@@ -15,6 +15,7 @@ import { COUNTRIES, PRODUCTS, SEGMENTS, STAGES } from "@/lib/constants";
 import { download, toCsv } from "@/lib/csv";
 import { driverLine, labels, useFormat, useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
+import { staleDays } from "@/lib/signalStatus";
 
 const PRODUCT_ICON = { card_reader: CreditCard, online_checkout: Globe, invoicing: FileText } as const;
 
@@ -287,7 +288,7 @@ function Accounts() {
                       <Link to="/$mode/accounts/$id" params={{ mode, id: a.id }} className="font-medium underline-offset-4 hover:underline">{a.name}</Link>
                       <div className="text-xs text-muted-foreground">{labels.sector(t, a.sector)} · {labels.country(t, a.country)} · {labels.segment(t, a.segment)}</div>
                     </td>
-                    <td className="px-3 py-2">{a.health ? <HealthBadge score={a.health.score} band={a.health.band} /> : <ChurnedTag />}</td>
+                    <td className="px-3 py-2"><span className="inline-flex items-center gap-1">{a.health ? <HealthBadge score={a.health.score} band={a.health.band} /> : <ChurnedTag />}{a.health && staleDays(a.signals?.as_of, p.today) !== null ? <Clock className="h-3.5 w-3.5 text-band-amber-fg" aria-label={t("Signals are over 30 days old", "Signaux de plus de 30 jours")}><title>{t("Signals are over 30 days old", "Signaux de plus de 30 jours")}</title></Clock> : null}</span></td>
                     <td className="px-3 py-2 text-right tabular-nums">{(() => { const n = a.alerts.filter((x) => x.state === "open").length; return n ? <span className="font-medium">{n}</span> : <span className="text-muted-foreground">–</span>; })()}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{f.eur(a.latestTpv)}</td>
                     <td className="px-3 py-2"><div className="flex items-center gap-2"><Sparkline values={a.tpv.map((x) => x.tpv)} label={t("TPV, last 12 months", "TPV, 12 derniers mois")} /><Trend pct={a.trend} text={f.pct(a.trend === null ? null : Math.round(a.trend))} /></div></td>

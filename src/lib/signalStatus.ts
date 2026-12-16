@@ -43,3 +43,11 @@ export function deltaOf(now: number | null, before: number | null | undefined): 
 export const UP_IS_GOOD: Partial<Record<SignalKey, boolean | null>> = {
   logins_per_week: true, csat: true, nps: true, tickets_opened: false, tickets_escalated: false, complaints: false, chargeback_rate: false,
 };
+
+/** Signals older than this are flagged: a score built on old data can look healthier than the merchant is. */
+export const STALE_AFTER_DAYS = 30;
+export function staleDays(asOf: string | null | undefined, today: string): number | null {
+  if (!asOf) return null;
+  const d = Math.round((Date.parse(today) - Date.parse(asOf.slice(0, 10))) / 86_400_000);
+  return d > STALE_AFTER_DAYS ? d : null;
+}
