@@ -9,6 +9,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { download, toCsv } from "@/lib/csv";
 import type { AccountView } from "@/lib/derive";
 import { ESTIMATE, type Expansion } from "@/lib/health";
+import { WIN_WINDOW_DAYS, dealsOf, pipelineOf } from "@/lib/pipeline";
 import { labels, ruleText, useFormat, useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
 
@@ -48,6 +49,19 @@ function ExpansionPage() {
     </th>
   );
   const total = rows.reduce((s, r) => s + r.e.estimate, 0);
+  const expTpl = p.templates.find((x) => x.key === "expansion");
+  const deals = useMemo(
+    () => dealsOf(p.runs.filter((r) => r.template_id === expTpl?.id).map((r) => ({ ...r, open: p.tasks.some((k) => k.run_id === r.id && !k.done_at) })), p.products, p.today),
+    [p.runs, p.tasks, p.products, p.today, expTpl],
+  );
+  const pipe = useMemo(() => pipelineOf(all.map((r) => ({ accountId: r.account.id, estimate: r.e.estimate })), deals, p.today), [all, deals, p.today]);
+  const recentWins = deals.filter((d) => d.stage === "won").sort((a, b) => (b.closed ?? "").localeCompare(a.closed ?? "")).slice(0, 5);
+  const stageChip = (id: string) => {
+    const st = pipe.stageOf.get(id);
+    return st === "pitched"
+      ? <span className="rounded-full border border-pulse/40 bg-accent px-2 py-0.5 text-[11px] font-medium">{t("Pitched", "Proposé")}</span>
+      : <span className="rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground">{t("Identified", "Identifié")}</span>;
+  };
   const how = (e: Expansion) =>
     e.rule === "reader_no_checkout"
       ? t(`Assumes online sales add ${ESTIMATE.onlineShareOfReaderTpv * 100}% of card-reader TPV, at a ${(ESTIMATE.onlineFee * 100).toFixed(1)}% fee.`, `Hypothèse : les ventes en ligne ajoutent ${ESTIMATE.onlineShareOfReaderTpv * 100} % du TPV terminal, avec des frais de ${(ESTIMATE.onlineFee * 100).toFixed(1)} %.`)
@@ -70,10 +84,20 @@ function ExpansionPage() {
         </Select>
         <Button variant="outline" onClick={exportCsv}><Download className="h-4 w-4" aria-hidden="true" />{t("Export CSV", "Exporter en CSV")}</Button>
       </PageHeader>
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <Stat label={t("Candidates", "Opportunités")} value={rows.length} />
-        <Stat label={t("Estimated extra annual revenue", "Revenu annuel supplémentaire estimé")} value={f.eur(total)} />
-      </div>
+      <section aria-label={t("Pipeline", "Pipeline")} className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label={t("Identified", "Identifiées")} value={pipe.identified} hint={t(`${f.eur(pipe.identifiedValue)} a year, estimated`, `${f.eur(pipe.identifiedValue)} par an, estimé`)} />
+        <Stat label={t("Pitched (playbook running)", "Proposées (playbook en cours)")} value={pipe.pitched} hint={t(`${f.eur(pipe.pitchedValue)} a year, estimated`, `${f.eur(pipe.pitchedValue)} par an, estimé`)} />
+        <Stat label={t("Won, last 12 months", "Gagnées, 12 derniers mois")} value={pipe.won} hint={t(`${pipe.lost} lost · a product went live within ${WIN_WINDOW_DAYS} days`, `${pipe.lost} perdues · un produit activé sous ${WIN_WINDOW_DAYS} jours`)} />
+        <Stat label={t("Win rate", "Taux de succès")} value={pipe.winRate === null ? "–" : `${f.num(pipe.winRate)}%`} hint={t(`All candidates: ${f.eur(total)} a year`, `Toutes opportunités : ${f.eur(total)} par an`)} />
+      </section>
+      {recentWins.length ? (
+        <p className="-mt-2 mb-5 text-sm text-muted-foreground">
+          {t("Recently won:", "Gagnées récemment :")}{" "}
+          {recentWins.map((d, i) => (
+            <span key={d.accountId + d.started}>{i ? " · " : ""}<Link to="/$mode/accounts/$id" params={{ mode, id: d.accountId }} className="font-medium text-foreground underline-offset-4 hover:underline">{p.accounts.find((a) => a.id === d.accountId)?.name}</Link> ({d.product ? labels.product(t, d.product) : ""}, {f.date(d.closed)})</span>
+          ))}
+        </p>
+      ) : null}
       {rows.length === 0 ? <Empty>{t("No expansion candidates right now. Rules can be adjusted in Settings.", "Aucune opportunité pour l'instant. Les règles se modifient dans Réglages.")}</Empty> : (
         <>
         <div className="hidden overflow-x-auto rounded-lg border bg-card md:block">
@@ -95,7 +119,7 @@ function ExpansionPage() {
                   <tr key={a.id + e.rule} className="border-t align-top hover:bg-accent/40">
                     <td className="px-3 py-2.5">
                       <Link to="/$mode/accounts/$id" params={{ mode, id: a.id }} className="font-semibold underline-offset-4 hover:underline">{a.name}</Link>
-                      <div className="text-xs text-muted-foreground">{a.owner?.full_name ?? "–"}</div>
+                      <div className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">{stageChip(a.id)}{a.owner?.full_name ?? "–"}</div>
                     </td>
                     <td className="px-3 py-2.5">{a.health ? <HealthBadge score={a.health.score} band={a.health.band} /> : null}</td>
                     <td className="px-3 py-2.5"><div>{reason}</div><div className="text-xs text-muted-foreground">{t("Next:", "Ensuite :")} <span className="font-medium text-foreground">{labels.product(t, e.next)}</span></div></td>
