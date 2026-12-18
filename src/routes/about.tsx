@@ -56,7 +56,7 @@ function About() {
             <Button size="lg" variant="secondary" className="min-h-12" asChild><Link to="/$mode/today" params={{ mode: "demo" }}>{t("Explore the demo", "Explorer la démo")}</Link></Button>
           </div>
           <p className="mt-3 text-sm opacity-70">{t("Read-only demo with 150 fictional merchants. No account needed.", "Démo en lecture seule avec 150 marchands fictifs. Aucun compte nécessaire.")}</p>
-          <a href="https://www.loom.com/share/19a3df8e54e74a529558b1e9c4f861f2" target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium underline underline-offset-4"><PlayCircle className="h-5 w-5" aria-hidden="true" />{t("Or watch the 3-minute video", "Ou regardez la vidéo de 3 minutes")}</a>
+          <a href="https://www.loom.com/share/19a3df8e54e74a529558b1e9c4f861f2" target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium underline underline-offset-4"><PlayCircle className="h-5 w-5" aria-hidden="true" />{t("Or watch the 4-minute video", "Ou regardez la vidéo de 4 minutes")}</a>
           </div>
           <Preview />
         </div>
