@@ -1,5 +1,5 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Activity, BellRing, PlayCircle, FileText, Gauge, ListChecks, ShieldCheck, TrendingUp, Users } from "lucide-react";
+import { Activity, BellRing, Linkedin, PlayCircle, FileText, Gauge, ListChecks, ShieldCheck, TrendingUp, Users } from "lucide-react";
 import { HealthBadge, Logo } from "@/components/bits";
 import { startTour } from "@/components/Tour";
 import { Button } from "@/components/ui/button";
@@ -69,6 +69,9 @@ function About() {
           </div>
           <p className="mt-3 text-sm opacity-70">{t("Read-only demo with 150 fictional merchants. No account needed.", "Démo en lecture seule avec 150 marchands fictifs. Aucun compte nécessaire.")}</p>
           <a href="https://www.loom.com/share/19a3df8e54e74a529558b1e9c4f861f2" target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium underline underline-offset-4"><PlayCircle className="h-5 w-5" aria-hidden="true" />{t("Or watch the 4-minute video", "Ou regardez la vidéo de 4 minutes")}</a>
+          <div className="mt-3">
+            <Button size="sm" variant="secondary" asChild><a href="https://www.linkedin.com/in/samy-bosvy" target="_blank" rel="noopener noreferrer"><Linkedin className="h-4 w-4" aria-hidden="true" />{t("Samy Bosvy on LinkedIn", "Samy Bosvy sur LinkedIn")}</a></Button>
+          </div>
           </div>
           <Preview />
         </div>
