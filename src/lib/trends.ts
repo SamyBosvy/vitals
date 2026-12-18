@@ -9,12 +9,25 @@ export type TrendPoint = { day: string; green: number; amber: number; red: numbe
 /**
  * One point per stored day: accounts per band, average score, and revenue at risk
  * (amber or red accounts whose renewal falls in the 90 days after that day).
+ * Past renewals come from the recorded outcomes: an account's renewal_date has already moved
+ * to next year once it renewed, so without them every past day would look calmer than it was.
  */
 export function portfolioTrend(
   rows: { account_id: string; day: string; score: number }[],
   accounts: { id: string; annual_revenue: number; renewal_date: string | null }[],
+  outcomes: { account_id: string; renewal_date: string | null; previous_revenue: number }[] = [],
 ): TrendPoint[] {
   const acc = new Map(accounts.map((a) => [a.id, a]));
+  // Every renewal per account, with the revenue that was up for renewal at the time.
+  const renewals = new Map<string, { date: string; revenue: number }[]>();
+  const addRenewal = (id: string, date: string | null, revenue: number) => {
+    if (!date) return;
+    const list = renewals.get(id);
+    if (list) list.push({ date, revenue });
+    else renewals.set(id, [{ date, revenue }]);
+  };
+  for (const a of accounts) addRenewal(a.id, a.renewal_date, Number(a.annual_revenue));
+  for (const o of outcomes) addRenewal(o.account_id, o.renewal_date, Number(o.previous_revenue));
   const byDay = new Map<string, { account_id: string; score: number }[]>();
   for (const r of rows) {
     if (!acc.has(r.account_id)) continue;
@@ -41,8 +54,9 @@ export function portfolioTrend(
         const band = bandOf(r.score);
         p[band]++;
         sum += r.score;
-        const a = acc.get(r.account_id);
-        if (band !== "green" && a?.renewal_date && a.renewal_date >= day && a.renewal_date <= end) p.atRisk += a.annual_revenue;
+        if (band === "green") continue;
+        const due = (renewals.get(r.account_id) ?? []).filter((x) => x.date >= day && x.date <= end).sort((x, y) => x.date.localeCompare(y.date))[0];
+        if (due) p.atRisk += due.revenue;
       }
       p.avg = list.length ? Math.round((sum / list.length) * 10) / 10 : 0;
       return p;

@@ -140,7 +140,7 @@ function About() {
 function Preview() {
   const t = useT();
   const rows: [string, number, "green" | "amber" | "red", string, string][] = [
-    ["Liffey Bakery", 57, "amber", t("Health score dropped · renewal in 85 days", "Score en baisse · renouvellement dans 85 jours"), "€62,550"],
+    ["Liffey Bakery", 57, "amber", t("Health score dropped · renewal in 54 days", "Score en baisse · renouvellement dans 54 jours"), "€62,550"],
     ["Buitensport Dommel", 30, "red", t("TPV down 46% over 3 months", "TPV en baisse de 46 % sur 3 mois"), "€47,280"],
     ["Montmartre Tea Company", 37, "red", t("Main contact left the merchant", "Le contact principal est parti"), "€53,960"],
   ];

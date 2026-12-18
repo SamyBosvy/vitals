@@ -61,7 +61,7 @@ function Dashboards() {
     ttfp: timeToFirstPayment(p.accounts, p.tpv.map((r) => ({ ...r, tpv: Number(r.tpv) })), addDays(p.today, -365)),
   }), [p.accounts, p.tpv, p.today]);
   // All accounts, churned included: a merchant lost in October was still at risk in September (no survivorship bias).
-  const trend = useMemo(() => portfolioTrend(hist.data ?? [], p.accounts), [hist.data, p.accounts]);
+  const trend = useMemo(() => portfolioTrend(hist.data ?? [], p.accounts, p.outcomes), [hist.data, p.accounts, p.outcomes]);
 
   const d = useMemo(() => {
     const byBand = BANDS.map((b) => {

@@ -30,3 +30,17 @@ describe("portfolio trend snapshots", () => {
     expect(trendOf([...sparse, ...full], accounts).map((p) => p.day)).toEqual(["2026-12-02"]);
   });
 });
+
+describe("revenue at risk with past renewals", () => {
+  it("counts a renewal that has since happened, at the revenue it had then", () => {
+    // "a" renewed on 1 Dec 2026 (outcome recorded), so its renewal_date has moved to next year.
+    const accounts = [{ id: "a", annual_revenue: 1200, renewal_date: "2027-12-01" }];
+    const rows = [
+      { account_id: "a", day: "2026-10-01", score: 50 },
+      { account_id: "a", day: "2026-12-10", score: 50 },
+    ];
+    const outcomes = [{ account_id: "a", renewal_date: "2026-12-01", previous_revenue: 1000 }];
+    expect(trendOf(rows, accounts, outcomes).map((p) => p.atRisk)).toEqual([1000, 0]);
+    expect(trendOf(rows, accounts).map((p) => p.atRisk)).toEqual([0, 0]);
+  });
+});
