@@ -18,6 +18,21 @@
 
 Screens from the public demo (fictional data), 16 Dec 2026.
 
+<details lang="fr">
+<summary><strong>Écrans en français</strong> (interface en Français, mêmes écrans)</summary>
+
+| Aujourd'hui : ce qui demande votre attention, par ordre de priorité | Compte : pourquoi le score est ce qu'il est |
+| --- | --- |
+| ![Écran Aujourd'hui avec les 5 priorités du jour et la boîte d'alertes](docs/screenshots/today-fr.png) | ![Page compte avec l'évolution du score de santé et les raisons du score](docs/screenshots/account-fr.png) |
+| **Le point de la semaine et les signaux** | **Tableaux de bord : santé du portefeuille et revenu à risque** |
+| ![Le point de la semaine avec ce qui a changé et ce qu'il faut faire, chaque ligne avec sa source](docs/screenshots/account-brief-fr.png) | ![Tableaux de bord avec la répartition de la santé, les comptes par niveau sur 90 jours et le revenu à risque dans le temps](docs/screenshots/dashboards-fr.png) |
+| **Vérification du modèle de santé : le score prédit-il les pertes ?** | **Sur téléphone** |
+| ![Vérification du modèle : 85,7 % des pertes et baisses signalées à l'avance ; taux de perte 6,3 % vert, 60 % orange, 85,7 % rouge](docs/screenshots/model-check-fr.png) | <img src="docs/screenshots/phone-today-fr.jpg" alt="Aujourd'hui sur téléphone avec les 5 priorités en rangée à faire défiler et la barre de navigation" width="300"> |
+
+Écrans de la démo publique (données fictives), 16 déc. 2026.
+
+</details>
+
 ## What it does
 
 | Area | What a CSM gets |
