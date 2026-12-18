@@ -29,17 +29,17 @@ function WinbackPage() {
   const ready = rows.filter((r) => r.status === "ready");
 
   const angle = (k: Angle) => ({
-    price: t("Left on price. Check whether today's plans fit their volume better, and lead with total cost, not the rate.", "Parti pour le prix. Vérifier si les offres actuelles conviennent mieux à leur volume, et parler coût total plutôt que taux."),
-    feature: t("Left for a missing feature. Check whether it has shipped since; if so, that is the reason to call.", "Parti pour une fonctionnalité manquante. Vérifier si elle existe maintenant ; si oui, c'est la raison d'appeler."),
-    adoption: t("Never got value from the product. Offer a guided restart with a named CSM and a 30-day check.", "N'a jamais tiré parti du produit. Proposer un redémarrage accompagné, avec un CSM dédié et un point à 30 jours."),
-    support: t("Left over support. Acknowledge it, say what changed, and offer a direct line to their CSM.", "Parti à cause du support. Le reconnaître, dire ce qui a changé, proposer une ligne directe avec son CSM."),
-    competitor: t("Moved to a competitor. Ask how the switch went; the first contract renewal there is the opening.", "Parti chez un concurrent. Demander comment s'est passée la transition ; leur premier renouvellement là-bas est l'ouverture."),
-    other: t("Reason unclear. Ask what would have made them stay before proposing anything.", "Raison floue. Demander ce qui les aurait fait rester avant de proposer quoi que ce soit."),
+    price: t("Left on price. Check whether today's plans fit their volume better, and lead with total cost, not the rate.", "Parti pour une question de prix. Vérifiez si les offres actuelles conviennent mieux à son volume, et parlez coût total plutôt que taux."),
+    feature: t("Left for a missing feature. Check whether it has shipped since; if so, that is the reason to call.", "Parti faute d'une fonctionnalité. Vérifiez si elle est disponible depuis ; si oui, c'est une bonne raison d'appeler."),
+    adoption: t("Never got value from the product. Offer a guided restart with a named CSM and a 30-day check.", "N'a jamais tiré parti du produit. Proposez un redémarrage accompagné, avec un CSM dédié et un point à 30 jours."),
+    support: t("Left over support. Acknowledge it, say what changed, and offer a direct line to their CSM.", "Parti à cause du support. Reconnaissez-le, expliquez ce qui a changé et proposez une ligne directe avec son CSM."),
+    competitor: t("Moved to a competitor. Ask how the switch went; the first contract renewal there is the opening.", "Parti chez un concurrent. Demandez comment s'est passée la transition ; son premier renouvellement chez ce concurrent est une bonne occasion."),
+    other: t("Reason unclear. Ask what would have made them stay before proposing anything.", "Motif incertain. Demandez ce qui l'aurait fait rester avant de proposer quoi que ce soit."),
   })[k];
   const statusText = (s: WinbackStatus) => ({
     ready: t("Ready to approach", "Prêts à recontacter"),
     too_soon: t(`Too soon (under ${WINBACK.minMonths} months)`, `Trop tôt (moins de ${WINBACK.minMonths} mois)`),
-    cold: t(`Gone cold (over ${WINBACK.maxMonths} months)`, `Refroidis (plus de ${WINBACK.maxMonths} mois)`),
+    cold: t(`Gone cold (over ${WINBACK.maxMonths} months)`, `Trop anciens (plus de ${WINBACK.maxMonths} mois)`),
     not_winnable: t("Nothing to win back (closed or acquired)", "Rien à reconquérir (fermés ou rachetés)"),
   })[s];
 
@@ -71,7 +71,7 @@ function WinbackPage() {
         </div>
         {r.status !== "not_winnable" ? (
           <div className="mt-3 flex flex-wrap gap-2">
-            {!r.running && winTpl ? <Button size="sm" variant={r.status === "ready" ? "default" : "outline"} onClick={() => setPlaybook(a)}><ListChecks className="h-4 w-4" aria-hidden="true" />{t("Start win-back playbook", "Lancer le playbook de reconquête")}</Button> : null}
+            {!r.running && winTpl ? <Button size="sm" variant={r.status === "ready" ? "default" : "outline"} onClick={() => setPlaybook(a)}><ListChecks className="h-4 w-4" aria-hidden="true" />{t("Start win-back playbook", "Lancer le plan d'action de reconquête")}</Button> : null}
             <Button size="sm" variant="outline" onClick={() => setDraft({ account: a, reason: `${why}. ${angle(angleOf(r.reason))}` })}><Mail className="h-4 w-4" aria-hidden="true" />{t("Draft win-back email", "Rédiger l'e-mail de reconquête")}</Button>
           </div>
         ) : null}
@@ -82,17 +82,17 @@ function WinbackPage() {
   const groups: WinbackStatus[] = ["ready", "too_soon", "cold", "not_winnable"];
   return (
     <>
-      <PageHeader title={t("Win-back", "Reconquête")} subtitle={t(`Churned merchants worth approaching again. The window opens ${WINBACK.minMonths} months after churn.`, `Marchands perdus à recontacter. La fenêtre s'ouvre ${WINBACK.minMonths} mois après le départ.`)}>
+      <PageHeader title={t("Win-back", "Reconquête")} subtitle={t(`Churned merchants worth approaching again. The window opens ${WINBACK.minMonths} months after churn.`, `Commerçants perdus à recontacter. La fenêtre s'ouvre ${WINBACK.minMonths} mois après le départ.`)}>
         <Button variant="outline" onClick={exportCsv} disabled={!rows.length}><Download className="h-4 w-4" aria-hidden="true" />{t("Export CSV", "Exporter en CSV")}</Button>
       </PageHeader>
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label={t("Ready to approach", "Prêts à recontacter")} value={ready.length} />
         <Stat label={t("Revenue to win back", "Revenu à reconquérir")} value={f.eur(ready.reduce((s, r) => s + r.lost, 0))} hint={t("Annual, ready accounts", "Annuel, comptes prêts")} />
         <Stat label={t("Win-backs running", "Reconquêtes en cours")} value={rows.filter((r) => r.running).length} />
-        <Stat label={t("Churned merchants", "Marchands perdus")} value={rows.length} />
+        <Stat label={t("Churned merchants", "Commerçants perdus")} value={rows.length} />
       </div>
-      {!winTpl ? <p className="mb-4 rounded-md border border-band-amber/40 bg-band-amber-bg px-3 py-2 text-sm text-band-amber-fg">{t("This workspace has no Win-back playbook yet, so only drafts are available.", "Cet espace n'a pas encore de playbook de reconquête : seuls les brouillons sont disponibles.")}</p> : null}
-      {rows.length === 0 ? <Empty>{t("No churned merchants. Nothing to win back.", "Aucun marchand perdu. Rien à reconquérir.")}</Empty> : (
+      {!winTpl ? <p className="mb-4 rounded-md border border-band-amber/40 bg-band-amber-bg px-3 py-2 text-sm text-band-amber-fg">{t("This workspace has no Win-back playbook yet, so only drafts are available.", "Cet espace n'a pas encore de plan d'action de reconquête : seuls les brouillons sont disponibles.")}</p> : null}
+      {rows.length === 0 ? <Empty>{t("No churned merchants. Nothing to win back.", "Aucun commerçant perdu. Rien à reconquérir.")}</Empty> : (
         <div className="space-y-6">
           {groups.map((g) => {
             const list = rows.filter((r) => r.status === g);

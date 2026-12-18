@@ -106,7 +106,7 @@ declare
   demo constant uuid := '00000000-0000-0000-0000-0000000000de';
   r record; k int; drift numeric; n int := 0; lang text;
   g_en text[] := array['Accept online payments by June','Grow monthly payment volume by 15%','Keep chargebacks under 0.5%','Move B2B customers to invoicing','Train all staff on the dashboard'];
-  g_fr text[] := array['Accepter les paiements en ligne d''ici juin','Augmenter le volume mensuel de paiements de 15 %','Maintenir les rétrofacturations sous 0,5 %','Passer les clients B2B à la facturation','Former toute l''équipe au tableau de bord'];
+  g_fr text[] := array['Accepter les paiements en ligne d''ici juin','Augmenter le volume mensuel de paiements de 15 %','Maintenir le taux d''impayés sous 0,5 %','Faire passer les clients B2B à la facturation','Former toute l''équipe au tableau de bord'];
   metrics text[] := array['online_share','tpv','chargeback_rate','invoices_paid','none'];
   sources text[] := array['Onboarding','QBR','Call'];
   gi int; st text;

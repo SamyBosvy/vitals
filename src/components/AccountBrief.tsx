@@ -79,7 +79,7 @@ export function AccountBrief({ account: a, onSource }: { account: AccountView; o
     const label: Record<string, [string, string]> = { Score: ["score", "score"], TPV: ["TPV", "TPV"], Support: ["support", "support"], Billing: ["billing", "facturation"], Engagement: ["engagement", "engagement"], Renewal: ["renewal", "renouvellement"], Notes: ["notes", "notes"], Tasks: ["tasks", "tâches"], Products: ["products", "produits"] };
     const [en, fr] = label[s] ?? [s, s];
     return (
-      <button type="button" onClick={() => onSource(TAB_OF[s] ?? "signals")} className="ml-1 rounded border px-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground hover:bg-accent" title={t("Open the data behind this line", "Ouvrir les données derrière cette ligne")}>
+      <button type="button" onClick={() => onSource(TAB_OF[s] ?? "signals")} className="ml-1 rounded border px-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground hover:bg-accent" title={t("Open the data behind this line", "Ouvrir les données à l'origine de cette ligne")}>
         {t(en, fr)}
       </button>
     );
@@ -95,7 +95,7 @@ export function AccountBrief({ account: a, onSource }: { account: AccountView; o
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="brief-h" className="text-sm font-semibold">{t("This week's brief", "Le point de la semaine")}</h2>
         <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">{ai ? t("Written by AI from this account's data", "Rédigé par l'IA à partir des données du compte") : t("Written from the data by rules", "Rédigé à partir des données, par règles")}</span>
+          <span className="text-xs text-muted-foreground">{ai ? t("Written by AI from this account's data", "Rédigé par l'IA à partir des données du compte") : t("Written from the data by rules", "Rédigé à partir des données, selon des règles")}</span>
           {a.health ? <Button size="sm" variant="outline" onClick={rewrite} disabled={busy}><Sparkles className="h-4 w-4" aria-hidden="true" />{busy ? t("Writing…", "Rédaction…") : t("Rewrite with AI", "Réécrire avec l'IA")}</Button> : null}
         </div>
       </div>

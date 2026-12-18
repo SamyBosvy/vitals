@@ -13,7 +13,7 @@ export function openOnePager(a: AccountView, activities: Tables<"activities">[],
   const html = onePagerHtml({
     lang,
     title: a.name,
-    internal: t("Internal · not for the merchant", "Interne · ne pas transmettre au marchand"),
+    internal: t("Internal · not for the merchant", "Interne · ne pas transmettre au commerçant"),
     subtitle: [labels.sector(t, a.sector), labels.segment(t, a.segment), labels.country(t, a.country), a.plan, labels.stage(t, a.stage)].join(" · "),
     facts: [
       [t("Owner", "Responsable"), a.owner?.full_name ?? t("No owner", "Sans responsable")],
@@ -27,16 +27,16 @@ export function openOnePager(a: AccountView, activities: Tables<"activities">[],
       ? { value: String(a.health.score), band: a.health.band, label: `${t("Health", "Santé")} · ${labels.band(t, a.health.band)}` }
       : { value: "–", band: null, label: t("Churned", "Perdu") },
     sections: [
-      { heading: t("What is costing points", "Ce qui coûte des points"), rows: (a.health?.drivers ?? []).slice(0, 6).map((d) => [`−${Math.abs(Math.round(d.points))}`, driverText(t, d), "bad"]), empty: t("Nothing: full marks on every component.", "Rien : note maximale partout.") },
+      { heading: t("What is costing points", "Ce qui coûte des points"), rows: (a.health?.drivers ?? []).slice(0, 6).map((d) => [`−${Math.abs(Math.round(d.points))}`, driverText(t, d), "bad"]), empty: t("Nothing: full marks on every component.", "Rien : note maximale sur chaque composante.") },
       {
         heading: t("Signals", "Signaux"),
         rows: s
           ? [
               ["CSAT", s.csat !== null ? `${f.num(Number(s.csat))} / 5` : "–", tone("csat")],
               [t("Billing", "Facturation"), labels.billing(t, s.billing_status), tone("billing_status")],
-              [t("Chargeback rate", "Taux de rétrofacturation"), `${f.num(Number(s.chargeback_rate))}%`, tone("chargeback_rate")],
+              [t("Chargeback rate", "Taux d'impayés"), `${f.num(Number(s.chargeback_rate))}%`, tone("chargeback_rate")],
               [t("Complaints (30 days)", "Réclamations (30 jours)"), String(s.complaints), tone("complaints")],
-              [t("Tickets opened / escalated", "Tickets ouverts / escaladés"), `${s.tickets_opened} / ${s.tickets_escalated}`, tone("tickets_opened")],
+              [t("Tickets opened / escalated", "Tickets ouverts / remontés"), `${s.tickets_opened} / ${s.tickets_escalated}`, tone("tickets_opened")],
               [t("Last meaningful contact", "Dernier contact utile"), s.last_contact ? f.date(s.last_contact) : "–", tone("last_contact")],
               [t("Main contact left", "Contact principal parti"), s.main_contact_left ? t("Yes", "Oui") : t("No", "Non"), tone("main_contact_left")],
             ]

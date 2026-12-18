@@ -103,8 +103,8 @@ function Dashboards() {
 
   return (
     <TooltipProvider>
-      <PageHeader title={t("Dashboards", "Tableaux de bord")} subtitle={t(`${p.active.length} active merchants · ${f.date(p.today)}`, `${p.active.length} marchands actifs · ${f.date(p.today)}`)}>
-        <Button variant="outline" onClick={() => window.print()} className="print:hidden"><Printer className="h-4 w-4" aria-hidden="true" />{t("Print or save as PDF", "Imprimer ou PDF")}</Button>
+      <PageHeader title={t("Dashboards", "Tableaux de bord")} subtitle={t(`${p.active.length} active merchants · ${f.date(p.today)}`, `${p.active.length} commerçants actifs · ${f.date(p.today)}`)}>
+        <Button variant="outline" onClick={() => window.print()} className="print:hidden"><Printer className="h-4 w-4" aria-hidden="true" />{t("Print or save as PDF", "Imprimer ou enregistrer en PDF")}</Button>
       </PageHeader>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Link to="/$mode/accounts" params={{ mode }} search={{ risk: "90" }} className="rounded-lg outline-offset-2 transition-shadow hover:shadow-md" aria-label={t("Open the accounts at risk", "Ouvrir les comptes à risque")}>
@@ -113,7 +113,7 @@ function Dashboards() {
         <Link to="/$mode/renewals" params={{ mode }} className="rounded-lg outline-offset-2 transition-shadow hover:shadow-md">
           <Stat label={t("Renewals due in 90 days", "Renouvellements sous 90 jours")} value={d.due90.length} hint={`${f.eur(d.due90.reduce((s, a) => s + a.annual_revenue, 0))} →`} />
         </Link>
-        <Stat label={t("Expansion pipeline", "Pipeline d'expansion")} value={f.eur(d.pipeline)} hint={t(`${d.candidates} candidates, estimated per year`, `${d.candidates} opportunités, estimation annuelle`)} />
+        <Stat label={t("Expansion pipeline", "Opportunités de développement")} value={f.eur(d.pipeline)} hint={t(`${d.candidates} candidates, estimated per year`, `${d.candidates} opportunités, estimation annuelle`)} />
         <Stat label={t("Portfolio revenue", "Revenu du portefeuille")} value={f.eur(p.active.reduce((s, a) => s + a.annual_revenue, 0))} hint={t("Annual, active accounts", "Annuel, comptes actifs")} />
       </div>
 
@@ -151,7 +151,7 @@ function Dashboards() {
           </div>
         </Card>
 
-        <Card csv={{ name: "revenue-at-risk", rows: () => trend.map((x) => ({ day: x.day, revenue_at_risk_eur: Math.round(x.atRisk) })) }} title={t("Revenue at risk over time", "Revenu à risque dans le temps")} note={t("Amber and red accounts renewing within 90 days of each day, at today's revenue", "Comptes orange et rouges à renouveler dans les 90 jours suivant chaque jour, au revenu actuel")}>
+        <Card csv={{ name: "revenue-at-risk", rows: () => trend.map((x) => ({ day: x.day, revenue_at_risk_eur: Math.round(x.atRisk) })) }} title={t("Revenue at risk over time", "Revenu à risque dans le temps")} note={t("Amber and red accounts renewing within 90 days of each day, at today's revenue", "Comptes orange et rouges dont le renouvellement tombe dans les 90 jours suivant chaque date, au revenu actuel")}>
           {trend.length > 1 ? (
             <div className="h-48">
               <ResponsiveContainer width="100%" height="100%">
@@ -196,8 +196,8 @@ function Dashboards() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             {[
-              { k: "GRR", name: t("Gross revenue retention", "Rétention brute du revenu"), v: d.ret.grr, formula: t("GRR = revenue kept from renewing accounts, without counting upsell ÷ their revenue before renewal. Sum of min(new, previous) ÷ sum of previous.", "GRR = revenu conservé sur les comptes à renouveler, hors ventes additionnelles ÷ leur revenu avant renouvellement. Somme de min(nouveau, précédent) ÷ somme du précédent.") },
-              { k: "NRR", name: t("Net revenue retention", "Rétention nette du revenu"), v: d.ret.nrr, formula: t("NRR = revenue after renewal, including upsell and downgrades ÷ revenue before renewal. Sum of new ÷ sum of previous.", "NRR = revenu après renouvellement, ventes additionnelles et réductions comprises ÷ revenu avant renouvellement. Somme du nouveau ÷ somme du précédent.") },
+              { k: "GRR", name: t("Gross revenue retention", "Rétention brute du revenu"), v: d.ret.grr, formula: t("GRR = revenue kept from renewing accounts, without counting upsell ÷ their revenue before renewal. Sum of min(new, previous) ÷ sum of previous.", "GRR = revenu conservé sur les comptes arrivés à renouvellement, hors ventes additionnelles ÷ leur revenu avant renouvellement. Somme de min(nouveau, précédent) ÷ somme du précédent.") },
+              { k: "NRR", name: t("Net revenue retention", "Rétention nette du revenu"), v: d.ret.nrr, formula: t("NRR = revenue after renewal, including upsell and downgrades ÷ revenue before renewal. Sum of new ÷ sum of previous.", "NRR = revenu après renouvellement, ventes additionnelles et révisions à la baisse comprises ÷ revenu avant renouvellement. Somme du nouveau ÷ somme du précédent.") },
             ].map((x) => (
               <div key={x.k} className="rounded-md border p-3">
                 <div className="flex items-center justify-between gap-1 text-xs text-muted-foreground">
@@ -262,7 +262,7 @@ function Dashboards() {
                   })}
                 </tbody>
               </table>
-              <p className="mt-2 text-xs text-muted-foreground">{t("GRR in red: more than 5 points below the portfolio.", "GRR en rouge : plus de 5 points sous le portefeuille.")}</p>
+              <p className="mt-2 text-xs text-muted-foreground">{t("GRR in red: more than 5 points below the portfolio.", "GRR en rouge : plus de 5 points en dessous du portefeuille.")}</p>
             </div>
           )}
           <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -271,7 +271,7 @@ function Dashboards() {
           </div>
         </Card>
 
-        <Card csv={{ name: "product-adoption", rows: () => d.adoption.map((x) => ({ product: x.name, merchants_holding: x.held, used_last_30_days: x.active })) }} title={t("Product adoption", "Adoption des produits")} note={t("Active merchants holding each product, and using it in the last 30 days", "Marchands actifs ayant chaque produit, et l'utilisant depuis 30 jours")}>
+        <Card csv={{ name: "product-adoption", rows: () => d.adoption.map((x) => ({ product: x.name, merchants_holding: x.held, used_last_30_days: x.active })) }} title={t("Product adoption", "Adoption des produits")} note={t("Active merchants holding each product, and using it in the last 30 days", "Commerçants actifs ayant souscrit chaque produit, et l'ayant utilisé au cours des 30 derniers jours")}>
           <ul className="space-y-3">
             {d.adoption.map((a) => (
               <li key={a.name}>
@@ -307,7 +307,7 @@ function Dashboards() {
           {(() => { const met = d.goals[0]?.count ?? 0; const missed = d.goals[2]?.count ?? 0; return met + missed ? <p className="mt-2 text-xs tabular-nums text-muted-foreground">{t(`${f.num((met / (met + missed)) * 100)}% of closed goals were met.`, `${f.num((met / (met + missed)) * 100)} % des objectifs clos ont été atteints.`)}</p> : null; })()}
         </Card>
 
-        <Card csv={{ name: "churn-reasons", rows: () => d.churn.map((c) => ({ reason: c.name, churned_renewals: c.count })) }} title={t("Churn reasons", "Raisons de perte")} note={t("All recorded churned renewals", "Toutes les pertes enregistrées")}>
+        <Card csv={{ name: "churn-reasons", rows: () => d.churn.map((c) => ({ reason: c.name, churned_renewals: c.count })) }} title={t("Churn reasons", "Motifs de perte")} note={t("All recorded churned renewals", "Toutes les pertes enregistrées")}>
           <Link to="/$mode/winback" params={{ mode }} className="-mt-1 mb-2 inline-flex min-h-8 items-center text-sm font-medium underline-offset-4 hover:underline">{t("Open the win-back list →", "Ouvrir la liste de reconquête →")}</Link>
           {d.churn.length === 0 ? <p className="text-sm text-muted-foreground">{t("No churn recorded.", "Aucune perte enregistrée.")}</p> : (<>
             <div style={{ height: Math.max(120, d.churn.length * 36) }}>
@@ -315,7 +315,7 @@ function Dashboards() {
                 <BarChart data={d.churn} layout="vertical" margin={{ top: 0, right: 16, bottom: 0, left: 8 }}>
                   <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11 }} />
                   <YAxis type="category" dataKey="name" width={150} tick={{ fontSize: 12 }} />
-                  <ChartTooltip formatter={(v) => [String(v), t("Merchants", "Marchands")]} contentStyle={tip} cursor={{ fill: "var(--muted)" }} />
+                  <ChartTooltip formatter={(v) => [String(v), t("Merchants", "Commerçants")]} contentStyle={tip} cursor={{ fill: "var(--muted)" }} />
                   <Bar dataKey="count" fill="var(--chart-3)" isAnimationActive={false} radius={[0, 4, 4, 0]} cursor="pointer" onClick={(_: unknown, i: number) => { const key = d.churn[i]?.key; if (key) void navigate({ to: "/$mode/accounts", params: { mode }, search: { reason: key } }); }} />
                 </BarChart>
               </ResponsiveContainer>
@@ -326,7 +326,7 @@ function Dashboards() {
           </>)}
         </Card>
 
-        <Card title={t("Targets", "Objectifs")} note={t(`Set by the CS Lead in Settings. Retention covers the last ${months} months.`, `Fixés par le responsable CS dans Réglages. La rétention couvre les ${months} derniers mois.`)}>
+        <Card title={t("Targets", "Objectifs")} note={t(`Set by the CS Lead in Settings. Retention covers the last ${months} months.`, `Fixés par le responsable CS dans Paramètres. La rétention couvre les ${months} derniers mois.`)}>
           {(() => {
             const redShare = p.active.length ? Math.round((d.byBand.find((b) => b.band === "red")?.accounts ?? 0) / p.active.length * 1000) / 10 : null;
             const row = (label: string, kind: "grr" | "nrr" | "redShare", actual: number | null) => {
@@ -364,7 +364,7 @@ function Dashboards() {
             );
           })()}
         </Card>
-        <Card title={t("Lifecycle", "Cycle de vie")} note={t(`Accounts and annual revenue by stage. New merchants since ${f.date(addDays(p.today, -365))}: median ${life.ttfp.median === null ? "–" : `${life.ttfp.median} days`} from contract start to first payment (${life.ttfp.n} merchants).`, `Comptes et revenu annuel par étape. Nouveaux marchands depuis le ${f.date(addDays(p.today, -365))} : médiane de ${life.ttfp.median === null ? "–" : `${life.ttfp.median} jours`} entre la signature et le premier paiement (${life.ttfp.n} marchands).`)} csv={{ name: "lifecycle", rows: () => life.rows.map((r) => ({ stage: r.stage, accounts: r.accounts, annual_revenue_eur: r.revenue, red_accounts: r.red })) }}>
+        <Card title={t("Lifecycle", "Cycle de vie")} note={t(`Accounts and annual revenue by stage. New merchants since ${f.date(addDays(p.today, -365))}: median ${life.ttfp.median === null ? "–" : `${life.ttfp.median} days`} from contract start to first payment (${life.ttfp.n} merchants).`, `Comptes et revenu annuel par étape. Nouveaux commerçants depuis le ${f.date(addDays(p.today, -365))} : médiane de ${life.ttfp.median === null ? "–" : `${life.ttfp.median} jours`} entre le début du contrat et le premier paiement (${life.ttfp.n} commerçants).`)} csv={{ name: "lifecycle", rows: () => life.rows.map((r) => ({ stage: r.stage, accounts: r.accounts, annual_revenue_eur: r.revenue, red_accounts: r.red })) }}>
           <ul className="mt-3 space-y-2 text-sm">
             {life.rows.map((r) => {
               const max = Math.max(1, ...life.rows.map((x) => x.accounts));

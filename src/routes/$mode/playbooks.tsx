@@ -31,12 +31,12 @@ function Playbooks() {
 
   return (
     <>
-      <PageHeader title={t("Playbooks", "Playbooks")} subtitle={t("Task sequences to rescue or grow an account.", "Des séquences de tâches pour redresser ou développer un compte.")}>
-        <Button onClick={() => { if (ws.guard()) setStart(""); }}><Plus className="h-4 w-4" aria-hidden="true" />{t("Start a playbook", "Lancer un playbook")}</Button>
+      <PageHeader title={t("Playbooks", "Plans d'action")} subtitle={t("Task sequences to rescue or grow an account.", "Des séquences de tâches pour redresser ou développer un compte.")}>
+        <Button onClick={() => { if (ws.guard()) setStart(""); }}><Plus className="h-4 w-4" aria-hidden="true" />{t("Start a playbook", "Lancer un plan d'action")}</Button>
       </PageHeader>
 
       <h2 className="mb-2 text-lg font-semibold">{t("In progress", "En cours")} <span className="text-sm font-normal tabular-nums text-muted-foreground">({runs.length})</span></h2>
-      {runs.length === 0 ? <Empty>{t("No playbook in progress.", "Aucun playbook en cours.")}</Empty> : (
+      {runs.length === 0 ? <Empty>{t("No playbook in progress.", "Aucun plan d'action en cours.")}</Empty> : (
         <ul className="grid gap-3 lg:grid-cols-2">
           {runs.map(({ r, total, done, next, account }) => (
             <li key={r.id} className="rounded-lg border bg-card p-4">
@@ -92,7 +92,7 @@ function Playbooks() {
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-sm text-muted-foreground">{t("The CS Lead can edit templates in Settings.", "Le responsable CS peut modifier les modèles dans Réglages.")}</p>
+      <p className="mt-3 text-sm text-muted-foreground">{t("The CS Lead can edit templates in Settings.", "Le responsable CS peut modifier les modèles dans Paramètres.")}</p>
       <PlaybookDialog open={start !== null} onOpenChange={(o) => !o && setStart(null)} account={null} {...(start ? { suggested: start } : {})} />
     </>
   );

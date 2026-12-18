@@ -97,7 +97,7 @@ function AccountPage() {
     }
   };
   const onePager = () => {
-    if (!openOnePager(a, detail.data?.activities ?? [], tasks, p.today, lang, t, f)) toast.error(t("Allow pop-ups for Vitals to open the one-pager.", "Autorisez les fenêtres pour Vitals afin d'ouvrir la fiche."));
+    if (!openOnePager(a, detail.data?.activities ?? [], tasks, p.today, lang, t, f)) toast.error(t("Allow pop-ups for Vitals to open the one-pager.", "Autorisez les fenêtres pop-up pour Vitals afin d'ouvrir la fiche."));
   };
   const s = a.signals;
   const openAlerts = a.alerts.filter((x) => x.state === "open");
@@ -133,11 +133,11 @@ function AccountPage() {
         </div>
         <div className="hidden flex-wrap gap-2 md:flex print:!hidden">
           <Button asChild variant="outline"><Link to="/$mode/prep/$id" params={{ mode, id: a.id }}><PhoneCall className="h-4 w-4" aria-hidden="true" />{t("Call prep", "Préparer l'appel")}</Link></Button>
-          <Button onClick={() => open("playbook")}><ListChecks className="h-4 w-4" aria-hidden="true" />{t("Start playbook", "Lancer un playbook")}</Button>
+          <Button onClick={() => open("playbook")}><ListChecks className="h-4 w-4" aria-hidden="true" />{t("Start playbook", "Lancer un plan d'action")}</Button>
           <Button variant="outline" onClick={() => open("draft")}><Mail className="h-4 w-4" aria-hidden="true" />{t("Draft email", "Rédiger un e-mail")}</Button>
           <Button variant="outline" onClick={() => open("edit")}><Pencil className="h-4 w-4" aria-hidden="true" />{t("Edit", "Modifier")}</Button>
           <Button variant="outline" onClick={onePager}><Printer className="h-4 w-4" aria-hidden="true" />{t("One-pager", "Fiche")}</Button>
-          <Button variant="outline" onClick={copySurvey} title={t("Copy a one-question CSAT/NPS survey link for this merchant", "Copier un lien d'enquête CSAT/NPS pour ce marchand")}><MessageSquareHeart className="h-4 w-4" aria-hidden="true" />{t("Survey link", "Lien d'enquête")}</Button>
+          <Button variant="outline" onClick={copySurvey} title={t("Copy a one-question CSAT/NPS survey link for this merchant", "Copier un lien d'enquête CSAT/NPS pour ce commerçant")}><MessageSquareHeart className="h-4 w-4" aria-hidden="true" />{t("Survey link", "Lien d'enquête")}</Button>
         </div>
       </div>
 
@@ -161,7 +161,7 @@ function AccountPage() {
           value={a.stage === "Churned" ? "–" : a.renewalInDays === null ? "–" : a.renewalInDays >= 0 ? t(`${a.renewalInDays} days`, `${a.renewalInDays} jours`) : t(`${-a.renewalInDays} days late`, `${-a.renewalInDays} jours de retard`)}
           hint={a.stage === "Churned" ? `${t("Churned", "Perdu")} ${f.date(a.churned_on)} · ${labels.reason(t, a.churn_reason ?? "Other")}` : f.date(a.renewal_date)}
         />
-        <Stat label={<span title={t("What this merchant pays us in fees per year. TPV is the payment volume that flows through their account.", "Ce que ce commerçant nous verse en frais par an. Le TPV est le volume de paiements qui transite par son compte.")}>{t("Annual fees (revenue)", "Frais annuels (revenu)")}</span>} value={f.eur(a.annual_revenue)} hint={`${t("Paid to us · contract since", "Versés à nous · contrat depuis le")} ${f.date(a.contract_start)}`} />
+        <Stat label={<span title={t("What this merchant pays us in fees per year. TPV is the payment volume that flows through their account.", "Ce que ce commerçant nous verse en frais par an. Le TPV est le volume de paiements qui transite par son compte.")}>{t("Annual fees (revenue)", "Frais annuels (revenu)")}</span>} value={f.eur(a.annual_revenue)} hint={`${t("Paid to us · contract since", "Perçus · contrat depuis le")} ${f.date(a.contract_start)}`} />
         <Stat label={t("Owner", "Responsable")} value={<span className="text-lg">{a.owner?.full_name ?? t("No owner", "Sans responsable")}</span>} hint={a.owner?.title || (a.owner && a.owner.id === ws.userId && ws.isLead ? t("CS Lead", "Responsable CS") : "CSM")} />
       </div>
 
@@ -212,7 +212,7 @@ function AccountPage() {
       <nav aria-label={t("Account actions", "Actions du compte")} className="print:hidden fixed inset-x-0 bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] z-30 grid grid-cols-4 border-t bg-background/95 backdrop-blur md:hidden">
         {[
           { key: "prep", icon: PhoneCall, label: t("Call prep", "Appel") },
-          { key: "playbook", icon: ListChecks, label: t("Playbook", "Playbook") },
+          { key: "playbook", icon: ListChecks, label: t("Playbook", "Plan d'action") },
           { key: "draft", icon: Mail, label: t("Email", "E-mail") },
           { key: "edit", icon: Pencil, label: t("Edit", "Modifier") },
         ].map((x) =>
@@ -231,7 +231,7 @@ function AccountPage() {
           <TabsTrigger value="activity">{t("Timeline", "Chronologie")}</TabsTrigger>
           <TabsTrigger value="complaints">{t("Complaints", "Réclamations")}{(() => { const n = (detail.data?.complaints ?? []).filter((c) => c.status !== "resolved").length; return n ? <span className="ml-1 rounded-full bg-band-red-bg px-1.5 text-[10px] tabular-nums text-band-red-fg">{n}</span> : null; })()}</TabsTrigger>
           <TabsTrigger value="contacts">{t("Contacts", "Contacts")}</TabsTrigger>
-          <TabsTrigger value="playbooks">{t("Playbooks", "Playbooks")}</TabsTrigger>
+          <TabsTrigger value="playbooks">{t("Playbooks", "Plans d'action")}</TabsTrigger>
           <TabsTrigger value="notes">{t("Notes", "Notes")}{(() => { const n = (detail.data?.activities ?? []).filter((x) => x.type === "note").length; return n ? <span className="ml-1 rounded-full bg-muted px-1.5 text-[10px] tabular-nums">{n}</span> : null; })()}</TabsTrigger>
         </TabsList>
 
@@ -307,7 +307,7 @@ function AccountPage() {
         <TabsContent value="playbooks" className="space-y-3">
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" onClick={() => { if (ws.guard(a)) { setEditTask(null); setTaskOpen(true); } }}><Plus className="h-4 w-4" aria-hidden="true" />{t("Add task", "Ajouter une tâche")}</Button>
-            <Button onClick={() => open("playbook")}><ListChecks className="h-4 w-4" aria-hidden="true" />{t("Start playbook", "Lancer un playbook")}</Button>
+            <Button onClick={() => open("playbook")}><ListChecks className="h-4 w-4" aria-hidden="true" />{t("Start playbook", "Lancer un plan d'action")}</Button>
           </div>
           {(() => {
             const loose = tasks.filter((k) => k.run_id === null).sort((x, y) => Number(!!x.done_at) - Number(!!y.done_at) || x.due_date.localeCompare(y.due_date));
@@ -336,14 +336,14 @@ function AccountPage() {
                     <ul className="mt-3 space-y-2">{loose.map(taskRow)}</ul>
                   </div>
                 ) : null}
-                {live.length === 0 && loose.length === 0 ? <Empty>{t("No playbook or task on this account.", "Aucun playbook ni tâche sur ce compte.")}</Empty> : null}
+                {live.length === 0 && loose.length === 0 ? <Empty>{t("No playbook or task on this account.", "Aucun plan d'action ni tâche sur ce compte.")}</Empty> : null}
                 {live.map((r) => (
                   <div key={r.id} className="rounded-lg border bg-card p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="font-medium">{t(r.name, r.name_fr || r.name)}</h3>
                       <span className="flex items-center gap-2 text-xs text-muted-foreground">
                         {t("Started", "Lancé le")} {f.date(r.started_on)}
-                        <Button size="sm" variant="ghost" onClick={() => setCancelling(r.id)}>{t("Cancel playbook", "Annuler le playbook")}</Button>
+                        <Button size="sm" variant="ghost" onClick={() => setCancelling(r.id)}>{t("Cancel playbook", "Annuler le plan d'action")}</Button>
                       </span>
                     </div>
                     <ul className="mt-3 space-y-2">{tasks.filter((k) => k.run_id === r.id).map(taskRow)}</ul>
@@ -402,7 +402,7 @@ function AccountPage() {
         open={!!survey}
         onOpenChange={(o) => { if (!o) setSurvey(null); }}
         title={t("Survey link", "Lien d'enquête")}
-        description={t("Send this to the merchant. Answers update CSAT and NPS on this account and add a note.", "Envoyez-le au marchand. Les réponses mettent à jour le CSAT et le NPS du compte et ajoutent une note.")}
+        description={t("Send this to the merchant. Answers update CSAT and NPS on this account and add a note.", "Envoyez-le au commerçant. Les réponses mettent à jour le CSAT et le NPS du compte et ajoutent une note.")}
         footer={
           <>
             <Button variant="outline" asChild><a href={survey ?? "#"} target="_blank" rel="noreferrer">{t("Open", "Ouvrir")}</a></Button>
@@ -417,8 +417,8 @@ function AccountPage() {
       <SignalsDialog open={dialog === "signals"} onOpenChange={close} account={a} />
       <ActivityDialog open={dialog === "activity"} onOpenChange={close} account={a} item={editActivity} />
       <TaskDialog open={taskOpen} onOpenChange={setTaskOpen} account={a} task={editTask} />
-      <Modal open={cancelling !== null} onOpenChange={(o) => !o && setCancelling(null)} title={t("Cancel this playbook?", "Annuler ce playbook ?")} description={t("Finished tasks stay in the history; open tasks are removed.", "Les tâches terminées restent dans l'historique ; les tâches ouvertes sont supprimées.")}
-        footer={<><Button variant="outline" onClick={() => setCancelling(null)}>{t("Keep it", "Le garder")}</Button><Button variant="destructive" onClick={async () => { if (cancelling && (await cancelRun(ws, a, cancelling, t("Playbook cancelled.", "Playbook annulé.")))) setCancelling(null); }}>{t("Cancel playbook", "Annuler le playbook")}</Button></>}>
+      <Modal open={cancelling !== null} onOpenChange={(o) => !o && setCancelling(null)} title={t("Cancel this playbook?", "Annuler ce plan d'action ?")} description={t("Finished tasks stay in the history; open tasks are removed.", "Les tâches terminées restent dans l'historique ; les tâches ouvertes sont supprimées.")}
+        footer={<><Button variant="outline" onClick={() => setCancelling(null)}>{t("Keep it", "Conserver")}</Button><Button variant="destructive" onClick={async () => { if (cancelling && (await cancelRun(ws, a, cancelling, t("Playbook cancelled.", "Plan d'action annulé.")))) setCancelling(null); }}>{t("Cancel playbook", "Annuler le plan d'action")}</Button></>}>
         <span />
       </Modal>
       <ContactDialog open={dialog === "contact"} onOpenChange={close} account={a} item={editContact} />
@@ -427,7 +427,7 @@ function AccountPage() {
         open={dialog === "delete"}
         onOpenChange={close}
         title={t("Delete this account?", "Supprimer ce compte ?")}
-        description={t("This removes the account and everything linked to it: contacts, signals and their history, activity, goals, playbooks and renewals. It cannot be undone.", "Cela supprime le compte et tout ce qui y est lié : contacts, signaux et leur historique, activité, objectifs, playbooks et renouvellements. Cette action est définitive.")}
+        description={t("This removes the account and everything linked to it: contacts, signals and their history, activity, goals, playbooks and renewals. It cannot be undone.", "Cela supprime le compte et tout ce qui y est lié : contacts, signaux et leur historique, activité, objectifs, plans d'action et renouvellements. Cette action est définitive.")}
         footer={<><Button variant="outline" onClick={() => setDialog(null)}>{t("Keep account", "Conserver le compte")}</Button><Button variant="destructive" onClick={remove}>{t("Delete account", "Supprimer le compte")}</Button></>}
       >
         <p className="text-sm font-medium">{a.name}</p>
@@ -473,12 +473,12 @@ function SignalsDialog({ account: a, ...d }: DP) {
         <Field label={t("Dashboard logins per week", "Connexions par semaine")}><Input type="number" min={0} inputMode="decimal" value={v.logins_per_week} onChange={set("logins_per_week")} /></Field>
         <Field label={t("Last login", "Dernière connexion")}><Input type="date" value={v.last_login} onChange={set("last_login")} /></Field>
         <Field label={t("Tickets opened (30 days)", "Tickets ouverts (30 jours)")}><Input type="number" min={0} inputMode="numeric" value={v.tickets_opened} onChange={set("tickets_opened")} /></Field>
-        <Field label={t("Tickets escalated (30 days)", "Tickets escaladés (30 jours)")}><Input type="number" min={0} inputMode="numeric" value={v.tickets_escalated} onChange={set("tickets_escalated")} /></Field>
+        <Field label={t("Tickets escalated (30 days)", "Tickets remontés au niveau 2 (30 jours)")}><Input type="number" min={0} inputMode="numeric" value={v.tickets_escalated} onChange={set("tickets_escalated")} /></Field>
         <Field label={t("Complaints (30 days)", "Réclamations (30 jours)")}><Input type="number" min={0} inputMode="numeric" value={v.complaints} onChange={set("complaints")} /></Field>
         <Field label={t("CSAT (1 to 5)", "CSAT (1 à 5)")}><Input type="number" min={1} max={5} step="0.1" inputMode="decimal" value={v.csat} onChange={set("csat")} /></Field>
         <Field label={t("NPS (−100 to 100)", "NPS (−100 à 100)")}><Input type="number" min={-100} max={100} inputMode="numeric" value={v.nps} onChange={set("nps")} /></Field>
         <Field label={t("Billing status", "Facturation")}><Select value={v.billing_status} onChange={set("billing_status")}><option value="Paid">{labels.billing(t, "Paid")}</option><option value="Overdue">{labels.billing(t, "Overdue")}</option></Select></Field>
-        <Field label={t("Chargeback rate (%)", "Taux de rétrofacturation (%)")}><Input type="number" min={0} step="0.01" inputMode="decimal" value={v.chargeback_rate} onChange={set("chargeback_rate")} /></Field>
+        <Field label={t("Chargeback rate (%)", "Taux d'impayés (%)")}><Input type="number" min={0} step="0.01" inputMode="decimal" value={v.chargeback_rate} onChange={set("chargeback_rate")} /></Field>
         <Field label={t("Last meaningful contact", "Dernier contact utile")}><Input type="date" value={v.last_contact} onChange={set("last_contact")} /></Field>
         <label className="flex items-center gap-3 text-sm font-medium sm:col-span-2"><Checkbox className="h-5 w-5" checked={v.main_contact_left} onCheckedChange={(c) => setV((p) => ({ ...p, main_contact_left: c === true }))} />{t("Main contact has left", "Le contact principal est parti")}</label>
         <div className="grid gap-4 border-t pt-4 sm:col-span-2 sm:grid-cols-2">
@@ -603,7 +603,7 @@ function SignalHistoryChart({ points }: { points: SignalPoint[] }) {
   const [k, setK] = useState<HistoryKey>("csat");
   const names: Record<HistoryKey, string> = {
     csat: "CSAT", nps: "NPS", tickets_opened: t("Tickets opened (30 days)", "Tickets ouverts (30 jours)"), complaints: t("Complaints (30 days)", "Réclamations (30 jours)"),
-    chargeback_rate: t("Chargeback rate (%)", "Taux de rétrofacturation (%)"), logins_per_week: t("Dashboard logins per week", "Connexions par semaine"),
+    chargeback_rate: t("Chargeback rate (%)", "Taux d'impayés (%)"), logins_per_week: t("Dashboard logins per week", "Connexions par semaine"),
   };
   const data = points.map((x) => ({ day: x.as_of, v: x[k] === null ? null : Number(x[k]) }));
   return (
@@ -640,7 +640,7 @@ function ScoreExplainer({ account: a }: { account: AccountView }) {
   if (!a.health) return null;
   const names: Record<string, string> = {
     tpv: t("TPV trend", "Tendance du TPV"), adoption: t("Product adoption", "Adoption des produits"), support: t("Support and complaints", "Support et réclamations"),
-    engagement: t("Engagement", "Engagement"), billing: t("Billing and chargebacks", "Facturation et rétrofacturations"),
+    engagement: t("Engagement", "Engagement"), billing: t("Billing and chargebacks", "Facturation et impayés"),
   };
   const parts = componentLoss(a.health.drivers, p.weights);
   const steps = whatIf && a.healthInput ? pathToGreen(a.healthInput, p.weights) : [];
@@ -685,7 +685,7 @@ function ScoreExplainer({ account: a }: { account: AccountView }) {
                   })}
                 </ol>
               ) : <p className="text-sm text-muted-foreground">{t("No single signal change gets this account to green.", "Aucun changement de signal ne fait passer ce compte au vert.")}</p>}
-              <p className="mt-1 text-xs text-muted-foreground">{t("Each step recalculates the full score with that signal back to normal; the biggest gain comes first.", "Chaque étape recalcule le score avec ce signal revenu à la normale ; le plus grand gain d'abord.")}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{t("Each step recalculates the full score with that signal back to normal; the biggest gain comes first.", "Chaque étape recalcule le score avec ce signal revenu à la normale ; le gain le plus important en premier.")}</p>
             </>
           )}
         </div>
@@ -706,7 +706,7 @@ function SignalTiles({ account: a, history }: { account: AccountView; history: S
   const f = useFormat();
   const { p } = useWorkspace();
   const s = a.signals;
-  if (!s) return <p className="rounded-lg border p-4 text-sm text-muted-foreground">{t("No signals yet. Use Update signals or import a CSV in Settings.", "Pas encore de signaux. Utilisez « Mettre à jour les signaux » ou importez un CSV dans Réglages.")}</p>;
+  if (!s) return <p className="rounded-lg border p-4 text-sm text-muted-foreground">{t("No signals yet. Use Update signals or import a CSV in Settings.", "Pas encore de signaux. Utilisez « Mettre à jour les signaux » ou importez un CSV dans Paramètres.")}</p>;
   const values = { ...s, logins_per_week: Number(s.logins_per_week), csat: s.csat === null ? null : Number(s.csat), chargeback_rate: Number(s.chargeback_rate) };
   const prev = [...history].filter((h) => h.as_of < s.as_of).sort((x, y) => y.as_of.localeCompare(x.as_of))[0];
   const toneWord: Record<Tone, string> = { good: t("Healthy", "Sain"), watch: t("Watch", "À surveiller"), bad: t("Problem", "Problème"), neutral: t("Not scored", "Hors score") };
@@ -714,15 +714,15 @@ function SignalTiles({ account: a, history }: { account: AccountView; history: S
   const tiles: { key: SignalKey; label: string; value: string; hint: string; num?: number | null; prevNum?: number | null }[] = [
     { key: "csat", label: "CSAT", value: values.csat !== null ? `${f.num(values.csat)} / 5` : "–", hint: t("Watch below 3.5, problem below 3", "À surveiller sous 3,5, problème sous 3"), num: values.csat, prevNum: prev?.csat === undefined || prev?.csat === null ? null : Number(prev.csat) },
     { key: "billing_status", label: t("Billing status", "Facturation"), value: labels.billing(t, s.billing_status), hint: t("Problem when an invoice is overdue", "Problème si une facture est en retard") },
-    { key: "chargeback_rate", label: t("Chargeback rate", "Taux de rétrofacturation"), value: `${f.num(values.chargeback_rate)}%`, hint: t("Watch above 0.5%, problem above 1%", "À surveiller au-dessus de 0,5 %, problème au-dessus de 1 %"), num: values.chargeback_rate, prevNum: prev ? Number(prev.chargeback_rate) : null },
+    { key: "chargeback_rate", label: t("Chargeback rate", "Taux d'impayés"), value: `${f.num(values.chargeback_rate)}%`, hint: t("Watch above 0.5%, problem above 1%", "À surveiller au-dessus de 0,5 %, problème au-dessus de 1 %"), num: values.chargeback_rate, prevNum: prev ? Number(prev.chargeback_rate) : null },
     { key: "complaints", label: t("Complaints (30 days)", "Réclamations (30 jours)"), value: String(s.complaints), hint: t("Watch at 1, problem from 2", "À surveiller à 1, problème dès 2"), num: s.complaints, prevNum: prev?.complaints ?? null },
     { key: "tickets_opened", label: t("Tickets opened (30 days)", "Tickets ouverts (30 jours)"), value: String(s.tickets_opened), hint: t("Watch above 2, problem from 6", "À surveiller au-delà de 2, problème dès 6"), num: s.tickets_opened, prevNum: prev?.tickets_opened ?? null },
-    { key: "tickets_escalated", label: t("Tickets escalated (30 days)", "Tickets escaladés (30 jours)"), value: String(s.tickets_escalated), hint: t("Watch at 1, problem from 2", "À surveiller à 1, problème dès 2") },
+    { key: "tickets_escalated", label: t("Tickets escalated (30 days)", "Tickets remontés au niveau 2 (30 jours)"), value: String(s.tickets_escalated), hint: t("Watch at 1, problem from 2", "À surveiller à 1, problème dès 2") },
     { key: "last_contact", label: t("Last meaningful contact", "Dernier contact utile"), value: s.last_contact ? f.date(s.last_contact) : "–", hint: s.last_contact ? `${days(s.last_contact)} · ${t("watch after 30, problem after 60", "à surveiller après 30, problème après 60")}` : t("No contact recorded", "Aucun contact enregistré") },
     { key: "last_login", label: t("Last dashboard login", "Dernière connexion"), value: s.last_login ? f.date(s.last_login) : "–", hint: s.last_login ? `${days(s.last_login)} · ${t("watch after 14, problem after 30", "à surveiller après 14, problème après 30")}` : t("Never logged in", "Jamais connecté") },
     { key: "main_contact_left", label: t("Main contact left", "Contact principal parti"), value: s.main_contact_left ? t("Yes", "Oui") : t("No", "Non"), hint: t("Problem until a new contact is in place", "Problème tant qu'aucun nouveau contact n'est en place") },
-    { key: "nps", label: "NPS", value: s.nps !== null ? String(s.nps) : "–", hint: t("Shown for context, not part of the score", "Affiché pour contexte, hors score"), num: s.nps, prevNum: prev?.nps ?? null },
-    { key: "logins_per_week", label: t("Dashboard logins per week", "Connexions par semaine"), value: f.num(values.logins_per_week), hint: t("Shown for context; the score uses the last login date", "Pour contexte ; le score utilise la date de dernière connexion"), num: values.logins_per_week, prevNum: prev ? Number(prev.logins_per_week) : null },
+    { key: "nps", label: "NPS", value: s.nps !== null ? String(s.nps) : "–", hint: t("Shown for context, not part of the score", "Affiché à titre indicatif, hors score"), num: s.nps, prevNum: prev?.nps ?? null },
+    { key: "logins_per_week", label: t("Dashboard logins per week", "Connexions par semaine"), value: f.num(values.logins_per_week), hint: t("Shown for context; the score uses the last login date", "À titre indicatif ; le score utilise la date de dernière connexion"), num: values.logins_per_week, prevNum: prev ? Number(prev.logins_per_week) : null },
   ];
   const order: Record<Tone, number> = { bad: 0, watch: 1, good: 2, neutral: 3 };
   const sorted = tiles.map((x) => ({ ...x, tone: toneOf(x.key, values, p.today) })).sort((x, y) => order[x.tone] - order[y.tone]);
@@ -766,14 +766,14 @@ function SignalTiles({ account: a, history }: { account: AccountView; history: S
 function TpvChart({ months }: { months: { month: string; tpv: number }[] }) {
   const t = useT();
   const f = useFormat();
-  if (months.length === 0) return <p className="rounded-lg border p-4 text-sm text-muted-foreground">{t("No TPV yet. Add a month under Update signals or import a CSV in Settings.", "Pas encore de TPV. Ajoutez un mois via « Mettre à jour les signaux » ou importez un CSV dans Réglages.")}</p>;
+  if (months.length === 0) return <p className="rounded-lg border p-4 text-sm text-muted-foreground">{t("No TPV yet. Add a month under Update signals or import a CSV in Settings.", "Pas encore de TPV. Ajoutez un mois via « Mettre à jour les signaux » ou importez un CSV dans Paramètres.")}</p>;
   const avg = months.reduce((s, m) => s + m.tpv, 0) / months.length;
   const data = months.map((m, i) => ({ ...m, drop: i > 0 && (months[i - 1]?.tpv ?? 0) > 0 && m.tpv < (months[i - 1]?.tpv ?? 0) * 0.85 }));
   return (
     <section aria-labelledby="tpv-h" className="rounded-lg border bg-card p-4">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="tpv-h" className="text-sm font-semibold">{t("Payment volume by month", "Volume de paiements par mois")}</h2>
-        <span className="text-xs text-muted-foreground">{t(`Dashed line: ${months.length}-month average ${f.eur(Math.round(avg))}. Red bars fell 15% or more on the month before.`, `Ligne pointillée : moyenne sur ${months.length} mois ${f.eur(Math.round(avg))}. Barres rouges : baisse de 15 % ou plus sur le mois précédent.`)}</span>
+        <span className="text-xs text-muted-foreground">{t(`Dashed line: ${months.length}-month average ${f.eur(Math.round(avg))}. Red bars fell 15% or more on the month before.`, `Ligne pointillée : moyenne sur ${months.length} mois ${f.eur(Math.round(avg))}. Barres rouges : baisse de 15 % ou plus par rapport au mois précédent.`)}</span>
       </div>
       <div className="h-48">
         <ResponsiveContainer width="100%" height="100%">

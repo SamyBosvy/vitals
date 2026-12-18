@@ -68,7 +68,7 @@ export function Timeline({ account: a, activities, scores, loading, onEditActivi
           : { title: t(`Alert resolved: ${alertTitle(t, d.type as AlertType)}`, `Alerte résolue : ${alertTitle(t, d.type as AlertType)}`), detail: d.note ? String(d.note) : undefined };
       case "playbook": {
         const name = t(String(d.name), String(d.name_fr || d.name));
-        return { title: d.event === "finished" ? t(`Playbook finished: ${name}`, `Playbook terminé : ${name}`) : t(`Playbook started: ${name}`, `Playbook lancé : ${name}`) };
+        return { title: d.event === "finished" ? t(`Playbook finished: ${name}`, `Plan d'action terminé : ${name}`) : t(`Playbook started: ${name}`, `Plan d'action lancé : ${name}`) };
       }
       case "renewal":
         return {
@@ -91,7 +91,7 @@ export function Timeline({ account: a, activities, scores, loading, onEditActivi
       <div role="group" aria-label={t("Show", "Afficher")} className="flex flex-wrap gap-1">
         {(Object.keys(FILTERS) as Filter[]).map((k) => (
           <Button key={k} size="sm" variant={filter === k ? "default" : "outline"} aria-pressed={filter === k} onClick={() => setFilter(k)}>
-            {{ all: t("Everything", "Tout"), contact: t("Contact", "Contacts"), alerts: t("Alerts, playbooks and score", "Alertes, playbooks et score"), commercial: t("Renewals, products and goals", "Renouvellements, produits et objectifs") }[k]}
+            {{ all: t("Everything", "Tout"), contact: t("Contact", "Contacts"), alerts: t("Alerts, playbooks and score", "Alertes, plans d'action et score"), commercial: t("Renewals, products and goals", "Renouvellements, produits et objectifs") }[k]}
           </Button>
         ))}
       </div>

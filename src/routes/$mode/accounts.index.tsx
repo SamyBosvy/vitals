@@ -117,7 +117,7 @@ function Accounts() {
   const presets: SavedView[] = [
     ...(ws.userId && p.members.some((m) => m.id === ws.userId) ? [{ name: t("My red accounts renewing this quarter", "Mes comptes rouges à renouveler ce trimestre"), filters: { ...NO_FILTERS, owner: ws.userId, band: "red", renew: "quarter" as const }, sort: "renewal" as SortKey, dir: "asc" as Dir }] : []),
     { name: t("At risk, renewing in 90 days", "À risque, renouvellement sous 90 jours"), filters: { ...NO_FILTERS, band: "red", renew: "90" }, sort: "revenue", dir: "desc" },
-    { name: t("Expansion candidates", "Opportunités d'expansion"), filters: { ...NO_FILTERS, expansion: true }, sort: "revenue", dir: "desc" },
+    { name: t("Expansion candidates", "Opportunités de développement"), filters: { ...NO_FILTERS, expansion: true }, sort: "revenue", dir: "desc" },
     { name: t("Card reader only", "Terminal uniquement"), filters: { ...NO_FILTERS, product: "no:online_checkout" }, sort: "tpv", dir: "desc" },
   ];
   const applyView = (v: SavedView) => { setFl(v.filters); setSort(v.sort); setDir(v.dir); setShown(50); };
@@ -162,7 +162,7 @@ function Accounts() {
 
   return (
     <>
-      <PageHeader title={t("Accounts", "Comptes")} subtitle={t(`${rows.length} of ${p.accounts.length} merchants`, `${rows.length} marchands sur ${p.accounts.length}`)}>
+      <PageHeader title={t("Accounts", "Comptes")} subtitle={t(`${rows.length} of ${p.accounts.length} merchants`, `${rows.length} commerçants sur ${p.accounts.length}`)}>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline"><Download className="h-4 w-4" aria-hidden="true" />{t("Export", "Exporter")}<ChevronDown className="h-3.5 w-3.5 opacity-70" aria-hidden="true" /></Button>
@@ -199,7 +199,7 @@ function Accounts() {
       <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
         <div className="relative sm:col-span-2 lg:col-span-2">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input aria-label={t("Search merchants or contacts", "Rechercher marchands ou contacts")} placeholder={t("Search merchants or contacts", "Marchands ou contacts")} value={q} onChange={(e) => { setQ(e.target.value); setShown(50); }} className="pl-9" />
+          <Input aria-label={t("Search merchants or contacts", "Rechercher un commerçant ou un contact")} placeholder={t("Search merchants or contacts", "Commerçant ou contact")} value={q} onChange={(e) => { setQ(e.target.value); setShown(50); }} className="pl-9" />
         </div>
         <Select aria-label={t("Health band", "Niveau de santé")} value={fl.band} onChange={(e) => set("band", e.target.value)}>
           <option value="all">{t("All health bands", "Tous les niveaux")}</option>
@@ -235,12 +235,12 @@ function Accounts() {
           <option value="90">{t("Renewing in 90 days", "Sous 90 jours")}</option>
         </Select>
         <Select aria-label={t("Sort", "Tri")} value={sort} onChange={(e) => { const k = e.target.value as SortKey; setSort(k); setDir(DEFAULT_DIR[k]); }} className="md:hidden">
-          <option value="score">{t("Sort: lowest health first", "Tri : santé la plus basse")}</option>
+          <option value="score">{t("Sort: lowest health first", "Tri : santé la plus faible")}</option>
           <option value="name">{t("Sort: name", "Tri : nom")}</option>
           <option value="tpv">{t("Sort: highest TPV", "Tri : TPV le plus élevé")}</option>
           <option value="revenue">{t("Sort: highest revenue", "Tri : revenu le plus élevé")}</option>
           <option value="renewal">{t("Sort: next renewal", "Tri : prochain renouvellement")}</option>
-          <option value="alerts">{t("Sort: most open alerts", "Tri : plus d'alertes")}</option>
+          <option value="alerts">{t("Sort: most open alerts", "Tri : le plus d'alertes")}</option>
         </Select>
         <label className="flex min-h-10 items-center gap-2 rounded-md border px-3 text-sm">
           <Checkbox checked={fl.expansion} onCheckedChange={(c) => set("expansion", c === true)} />{t("Expansion candidates", "Opportunités")}
@@ -251,7 +251,7 @@ function Accounts() {
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-accent/50 px-3 py-2 text-sm">
           <span>
             {risk ? t("Showing amber and red accounts renewing in the next 90 days.", "Comptes orange et rouges à renouveler sous 90 jours.") : null}
-            {reason ? t(`Showing merchants lost for: ${labels.reason(t, reason)}.`, `Marchands perdus pour : ${labels.reason(t, reason)}.`) : null}
+            {reason ? t(`Showing merchants lost for: ${labels.reason(t, reason)}.`, `Commerçants perdus, motif : ${labels.reason(t, reason)}.`) : null}
           </span>
           <Button size="sm" variant="outline" onClick={clearPreset}>{t("Clear", "Effacer")}</Button>
         </div>
@@ -260,7 +260,7 @@ function Accounts() {
       {rows.length === 0 ? (
         <Empty>
           {p.accounts.length === 0
-            ? <>{t("No accounts yet. Add your first merchant, or import your book from a CSV in ", "Aucun compte pour l'instant. Ajoutez votre premier marchand, ou importez votre portefeuille depuis un CSV dans ")}<Link to="/$mode/settings" params={{ mode }} className="font-medium underline">{t("Settings", "Réglages")}</Link>.</>
+            ? <>{t("No accounts yet. Add your first merchant, or import your book from a CSV in ", "Aucun compte pour l'instant. Ajoutez votre premier commerçant, ou importez votre portefeuille depuis un CSV dans ")}<Link to="/$mode/settings" params={{ mode }} className="font-medium underline">{t("Settings", "Paramètres")}</Link>.</>
             : t("No accounts match these filters.", "Aucun compte ne correspond à ces filtres.")}
         </Empty>
       ) : (
@@ -269,12 +269,12 @@ function Accounts() {
             <table className="w-full text-sm">
               <thead className="sticky top-0 z-10 bg-muted text-left text-xs font-medium text-muted-foreground shadow-[0_1px_0_var(--border)]">
                 <tr>
-                  <SortTh k="name" cur={sort} dir={dir} onSort={sortBy} sticky>{t("Merchant", "Marchand")}</SortTh>
+                  <SortTh k="name" cur={sort} dir={dir} onSort={sortBy} sticky>{t("Merchant", "Commerçant")}</SortTh>
                   <SortTh k="score" cur={sort} dir={dir} onSort={sortBy}>{t("Health", "Santé")}</SortTh>
                   <SortTh k="alerts" cur={sort} dir={dir} onSort={sortBy} right>{t("Open alerts", "Alertes")}</SortTh>
                   <SortTh k="tpv" cur={sort} dir={dir} onSort={sortBy} right>{t("TPV / month", "TPV / mois")}</SortTh>
                   <th className="px-3 py-2">{t("3-month trend", "Tendance 3 mois")}</th>
-                  <th className="px-3 py-2" title={t("Card reader · Online checkout · Invoicing. Filled = used in the last 30 days, struck = held but unused, dashed = not held.", "Lecteur de carte · Paiement en ligne · Facturation. Plein = utilisé sur 30 jours, barré = détenu mais inutilisé, pointillé = non détenu.")}>{t("Products", "Produits")}</th>
+                  <th className="px-3 py-2" title={t("Card reader · Online checkout · Invoicing. Filled = used in the last 30 days, struck = held but unused, dashed = not held.", "Terminal de paiement · Paiement en ligne · Facturation. Plein = utilisé sur 30 jours, barré = souscrit mais inutilisé, pointillé = non souscrit.")}>{t("Products", "Produits")}</th>
                   <SortTh k="revenue" cur={sort} dir={dir} onSort={sortBy} right>{t("Fees / year", "Frais / an")}</SortTh>
                   <SortTh k="renewal" cur={sort} dir={dir} onSort={sortBy}>{t("Renewal", "Renouvellement")}</SortTh>
                   <th className="px-3 py-2">{t("Owner", "Responsable")}</th>
@@ -292,7 +292,7 @@ function Accounts() {
                     <td className="px-3 py-2 text-right tabular-nums">{(() => { const n = a.alerts.filter((x) => x.state === "open").length; return n ? <span className="font-medium">{n}</span> : <span className="text-muted-foreground">–</span>; })()}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{f.eur(a.latestTpv)}</td>
                     <td className="px-3 py-2"><div className="flex items-center gap-2"><Sparkline values={a.tpv.map((x) => x.tpv)} label={t("TPV, last 12 months", "TPV, 12 derniers mois")} /><Trend pct={a.trend} text={f.pct(a.trend === null ? null : Math.round(a.trend))} /></div></td>
-                    <td className="px-3 py-2"><span className="flex gap-1">{PRODUCTS.map((k) => { const pr = a.products.find((x) => x.product === k); return <span key={k} title={labels.product(t, k)} aria-label={`${labels.product(t, k)}: ${pr ? (pr.active_30d ? t("active", "actif") : t("held, not used", "détenu, inutilisé")) : t("not held", "non détenu")}`} className={`inline-flex h-6 min-w-6 items-center justify-center rounded border px-1 ${pr ? (pr.active_30d ? "border-pulse/40 bg-accent text-foreground" : "text-muted-foreground opacity-60 [background:linear-gradient(to_top_right,transparent_45%,currentColor_47%,currentColor_53%,transparent_55%)]") : "border-dashed text-muted-foreground/40"}`}>{(() => { const I = PRODUCT_ICON[k]; return <I className="h-3.5 w-3.5" aria-hidden="true" />; })()}</span>; })}</span></td>
+                    <td className="px-3 py-2"><span className="flex gap-1">{PRODUCTS.map((k) => { const pr = a.products.find((x) => x.product === k); return <span key={k} title={labels.product(t, k)} aria-label={`${labels.product(t, k)}: ${pr ? (pr.active_30d ? t("active", "actif") : t("held, not used", "souscrit, inutilisé")) : t("not held", "non souscrit")}`} className={`inline-flex h-6 min-w-6 items-center justify-center rounded border px-1 ${pr ? (pr.active_30d ? "border-pulse/40 bg-accent text-foreground" : "text-muted-foreground opacity-60 [background:linear-gradient(to_top_right,transparent_45%,currentColor_47%,currentColor_53%,transparent_55%)]") : "border-dashed text-muted-foreground/40"}`}>{(() => { const I = PRODUCT_ICON[k]; return <I className="h-3.5 w-3.5" aria-hidden="true" />; })()}</span>; })}</span></td>
                     <td className="px-3 py-2 text-right tabular-nums">{f.eur(a.annual_revenue)}</td>
                     <td className="px-3 py-2 tabular-nums">{a.stage === "Churned" ? "–" : f.date(a.renewal_date)}</td>
                     <td className="px-3 py-2">{a.owner?.full_name ?? "–"}</td>

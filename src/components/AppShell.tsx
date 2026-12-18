@@ -13,11 +13,11 @@ import { SearchButton, SearchPalette, useSearchShortcut } from "./SearchPalette"
 const NAV = [
   { to: "/$mode/today", icon: Activity, en: "Today", fr: "Aujourd'hui" },
   { to: "/$mode/accounts", icon: Building2, en: "Accounts", fr: "Comptes" },
-  { to: "/$mode/expansion", icon: TrendingUp, en: "Expansion", fr: "Expansion" },
+  { to: "/$mode/expansion", icon: TrendingUp, en: "Expansion", fr: "Opportunités" },
   { to: "/$mode/winback", icon: Undo2, en: "Win-back", fr: "Reconquête" },
   { to: "/$mode/renewals", icon: CalendarClock, en: "Renewals", fr: "Renouv." },
   { to: "/$mode/calendar", icon: CalendarDays, en: "Calendar", fr: "Calendrier" },
-  { to: "/$mode/playbooks", icon: ListChecks, en: "Playbooks", fr: "Playbooks" },
+  { to: "/$mode/playbooks", icon: ListChecks, en: "Playbooks", fr: "Plans d'action" },
   { to: "/$mode/dashboards", icon: BarChart3, en: "Dashboards", fr: "Tableaux" },
 ] as const;
 const PHONE_NAV = NAV.filter((n) => ["Today", "Accounts", "Renewals", "Expansion"].includes(n.en)).sort(
@@ -25,7 +25,7 @@ const PHONE_NAV = NAV.filter((n) => ["Today", "Accounts", "Renewals", "Expansion
 );
 const MORE_NAV = [
   ...NAV.filter((n) => n.en === "Win-back" || n.en === "Calendar" || n.en === "Playbooks" || n.en === "Dashboards").map((n) => ({ ...n, fr: n.fr === "Tableaux" ? "Tableaux de bord" : n.fr })),
-  { to: "/$mode/settings", icon: Settings, en: "Settings", fr: "Réglages" },
+  { to: "/$mode/settings", icon: Settings, en: "Settings", fr: "Paramètres" },
 ] as const;
 
 // Team pages for the CS Lead (and the demo, where everyone sees the lead's view).
@@ -68,7 +68,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="hidden sm:inline">{t("Demo · fictional data · read-only", "Démo · données fictives · lecture seule")}</span>
           <button type="button" onClick={startTour} className="underline underline-offset-2">
             <span className="sm:hidden">{t("Tour", "Visite")}</span>
-            <span className="hidden sm:inline">{t("Take the tour", "Faire la visite")}</span>
+            <span className="hidden sm:inline">{t("Take the tour", "Visite guidée")}</span>
           </button>
           <Link to="/about" className="underline underline-offset-2">
             {t("About", "À propos")}
@@ -134,12 +134,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Link
             to="/$mode/settings"
             params={{ mode }}
-            title={slim ? t("Settings", "Réglages") : undefined}
+            title={slim ? t("Settings", "Paramètres") : undefined}
             className={`flex items-center gap-3 rounded-md py-2 text-sm font-medium hover:bg-sidebar-accent ${slim ? "justify-center px-0" : "px-3"}`}
             activeProps={{ className: "bg-sidebar-accent text-sidebar-accent-foreground" }}
           >
             <Settings className="h-4 w-4" aria-hidden="true" />
-            <span className={slim ? "sr-only" : ""}>{t("Settings", "Réglages")}</span>
+            <span className={slim ? "sr-only" : ""}>{t("Settings", "Paramètres")}</span>
           </Link>
           <button type="button" onClick={toggleSlim} aria-pressed={slim} title={slim ? t("Expand the menu", "Déplier le menu") : t("Collapse the menu", "Replier le menu")} className={`mt-1 flex items-center gap-3 rounded-md py-2 text-sm text-muted-foreground hover:bg-sidebar-accent ${slim ? "justify-center px-0" : "px-3"}`}>
             {slim ? <PanelLeftOpen className="h-4 w-4" aria-hidden="true" /> : <PanelLeftClose className="h-4 w-4" aria-hidden="true" />}
@@ -154,7 +154,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="flex">
               <Bell compact />
               <SearchButton compact onClick={() => setSearch(true)} />
-              <Link to="/$mode/settings" params={{ mode }} aria-label={t("Settings", "Réglages")} className="tap flex h-12 w-12 items-center justify-center rounded-md hover:bg-accent">
+              <Link to="/$mode/settings" params={{ mode }} aria-label={t("Settings", "Paramètres")} className="tap flex h-12 w-12 items-center justify-center rounded-md hover:bg-accent">
                 <Settings className="h-5 w-5" aria-hidden="true" />
               </Link>
             </div>

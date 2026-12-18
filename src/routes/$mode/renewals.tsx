@@ -94,9 +94,9 @@ function Renewals() {
           <section aria-label={t("Forecast, next 12 months", "Prévision, 12 prochains mois")} className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <ForecastStat label={t("Commit (green)", "Engagé (vert)")} value={f.eur(total.commit)} />
             <ForecastStat label={t("At risk (amber and red)", "À risque (orange et rouge)")} value={f.eur(total.atRisk)} tone="risk" />
-            <ForecastStat label={t("Upside (expansion)", "Potentiel (expansion)")} value={`+${f.eur(total.upside)}`} />
+            <ForecastStat label={t("Upside (expansion)", "Potentiel (développement)")} value={`+${f.eur(total.upside)}`} />
             <ForecastStat label={t("Expected renewal revenue", "Revenu de renouvellement attendu")} value={f.eur(total.expected)}
-              info={t(`Each renewal's annual revenue × its chance of renewing: green ${RENEW_CHANCE.green * 100}%, amber ${RENEW_CHANCE.amber * 100}%, red ${RENEW_CHANCE.red * 100}%. Upside is the expansion estimate and is not included.`, `Revenu annuel de chaque renouvellement × sa probabilité : vert ${RENEW_CHANCE.green * 100} %, orange ${RENEW_CHANCE.amber * 100} %, rouge ${RENEW_CHANCE.red * 100} %. Le potentiel d'expansion n'est pas inclus.`)} />
+              info={t(`Each renewal's annual revenue × its chance of renewing: green ${RENEW_CHANCE.green * 100}%, amber ${RENEW_CHANCE.amber * 100}%, red ${RENEW_CHANCE.red * 100}%. Upside is the expansion estimate and is not included.`, `Revenu annuel de chaque renouvellement × sa probabilité : vert ${RENEW_CHANCE.green * 100} %, orange ${RENEW_CHANCE.amber * 100} %, rouge ${RENEW_CHANCE.red * 100} %. Le potentiel de développement n'est pas inclus.`)} />
           </section>
         </TooltipProvider>
       ) : null}
@@ -151,7 +151,7 @@ function Renewals() {
         <div className="overflow-x-auto rounded-lg border">
           <table className="w-full text-sm">
             <thead className="bg-muted text-left text-xs font-medium text-muted-foreground">
-              <tr><th className="px-3 py-2">{t("Merchant", "Marchand")}</th><th className="px-3 py-2">{t("Recorded", "Enregistré le")}</th><th className="px-3 py-2">{t("Outcome", "Résultat")}</th><th className="px-3 py-2 text-right">{t("Before", "Avant")}</th><th className="px-3 py-2 text-right">{t("After", "Après")}</th><th className="px-3 py-2">{t("Churn reason", "Raison de la perte")}</th></tr>
+              <tr><th className="px-3 py-2">{t("Merchant", "Commerçant")}</th><th className="px-3 py-2">{t("Recorded", "Enregistré le")}</th><th className="px-3 py-2">{t("Outcome", "Résultat")}</th><th className="px-3 py-2 text-right">{t("Before", "Avant")}</th><th className="px-3 py-2 text-right">{t("After", "Après")}</th><th className="px-3 py-2">{t("Churn reason", "Motif de la perte")}</th></tr>
             </thead>
             <tbody>
               {[...p.outcomes].sort((x, y) => y.recorded_on.localeCompare(x.recorded_on)).slice(0, 60).map((o) => (

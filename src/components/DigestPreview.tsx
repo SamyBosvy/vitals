@@ -31,7 +31,7 @@ export function DigestPreview() {
           {groups.map(([h, l]) => (
             <div key={h}>
               <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{h} ({l.length})</h3>
-              <ul className="mt-1 space-y-0.5">{l.slice(0, 5).map((x) => <li key={x} className="truncate">{x}</li>)}{l.length > 5 ? <li className="text-muted-foreground">{t(`and ${l.length - 5} more`, `et ${l.length - 5} de plus`)}</li> : null}</ul>
+              <ul className="mt-1 space-y-0.5">{l.slice(0, 5).map((x) => <li key={x} className="truncate">{x}</li>)}{l.length > 5 ? <li className="text-muted-foreground">{t(`and ${l.length - 5} more`, `et ${l.length - 5} autres`)}</li> : null}</ul>
             </div>
           ))}
         </div>

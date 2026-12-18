@@ -67,7 +67,7 @@ export function PlaybookDialog({ account, suggested, ...d }: DialogProps & { acc
     if (ok) {
       const done = await ws.save(
         supabase.from("tasks").insert(steps.map((s) => ({ account_id: acc.id, run_id: runId, title: s.title, title_fr: s.title_fr ?? null, due_date: s.due, owner_id: acc.owner_id ?? ws.userId }))),
-        t("Playbook started. Tasks are in Today.", "Playbook lancé. Les tâches sont dans Aujourd'hui."),
+        t("Playbook started. Tasks are in Today.", "Plan d'action lancé. Les tâches sont dans Aujourd'hui."),
       );
       if (done) d.onOpenChange(false);
     }
@@ -77,12 +77,12 @@ export function PlaybookDialog({ account, suggested, ...d }: DialogProps & { acc
   return (
     <Modal
       {...d}
-      title={t("Start a playbook", "Lancer un playbook")}
-      description={acc ? acc.name : t("Choose an account and a playbook.", "Choisissez un compte et un playbook.")}
+      title={t("Start a playbook", "Lancer un plan d'action")}
+      description={acc ? acc.name : t("Choose an account and a playbook.", "Choisissez un compte et un plan d'action.")}
       footer={
         <>
           <Button variant="outline" onClick={() => d.onOpenChange(false)}>{t("Cancel", "Annuler")}</Button>
-          <Button onClick={start} disabled={busy || !tpl || !acc}>{t("Start playbook", "Lancer le playbook")}</Button>
+          <Button onClick={start} disabled={busy || !tpl || !acc}>{t("Start playbook", "Lancer le plan d'action")}</Button>
         </>
       }
     >
@@ -95,7 +95,7 @@ export function PlaybookDialog({ account, suggested, ...d }: DialogProps & { acc
             </Select>
           </Field>
         ) : null}
-        <Field label={t("Playbook", "Playbook")}>
+        <Field label={t("Playbook", "Plan d'action")}>
           <Select value={tplId} onChange={(e) => setTplId(e.target.value)}>
             {ws.p.templates.map((x) => <option key={x.id} value={x.id}>{templateName(t, x)}</option>)}
           </Select>
@@ -128,7 +128,7 @@ function sampleDraft(a: AccountView, situation: Situation, lang: "FR" | "EN", f:
   const lines: Record<Situation, [string, string]> = {
     check_in: [
       `Subject: Quick check-in on ${a.name}\n\nHello [First name],\n\nI wanted to check in on how payments are going at ${a.name}. Your volume last month was ${tpv}${trend !== null ? `, ${trend >= 0 ? "up" : "down"} ${Math.abs(trend)}% over three months` : ""}.\n\nIs there anything we can make easier for you? I'm happy to set up a short call at [time].\n\nBest regards,\n[Your name]`,
-      `Objet : Un point rapide sur ${a.name}\n\nBonjour [Prénom],\n\nJe souhaitais prendre de vos nouvelles concernant les paiements chez ${a.name}. Votre volume du mois dernier était de ${tpv}${trend !== null ? `, en ${trend >= 0 ? "hausse" : "baisse"} de ${Math.abs(trend)} % sur trois mois` : ""}.\n\nPouvons-nous vous simplifier quelque chose ? Je suis disponible pour un court appel [créneau].\n\nBien cordialement,\n[Votre nom]`,
+      `Objet : Un point rapide sur ${a.name}\n\nBonjour [Prénom],\n\nJe souhaitais prendre de vos nouvelles concernant les paiements chez ${a.name}. Votre volume du mois dernier était de ${tpv}${trend !== null ? `, en ${trend >= 0 ? "hausse" : "baisse"} de ${Math.abs(trend)} % sur trois mois` : ""}.\n\nY a-t-il quelque chose que nous pourrions vous simplifier ? Je suis disponible pour un court appel [créneau].\n\nBien cordialement,\n[Votre nom]`,
     ],
     at_risk: [
       `Subject: How can we help, ${a.name}?\n\nHello [First name],\n\nI noticed your payment volume ${trend !== null && trend < 0 ? `is down ${Math.abs(trend)}% over the last three months` : "has changed recently"}${a.signals && a.signals.tickets_opened > 0 ? `, and you opened ${a.signals.tickets_opened} support tickets in the last 30 days` : ""}. I'd like to understand what is happening and help.\n\nCould we speak for 20 minutes at [time]?\n\nBest regards,\n[Your name]`,
@@ -144,7 +144,7 @@ function sampleDraft(a: AccountView, situation: Situation, lang: "FR" | "EN", f:
     ],
     win_back: [
       `Subject: Checking in from [company]\n\nHello [First name],\n\nIt has been a while since ${a.name} moved on from us${a.churn_reason ? `, and I know ${a.churn_reason === "Price" ? "cost was the deciding factor" : a.churn_reason === "Missing feature" ? "we were missing something you needed" : a.churn_reason === "Support experience" ? "our support let you down" : a.churn_reason === "Poor adoption" ? "the setup never really worked for you" : a.churn_reason === "Moved to competitor" ? "you chose another provider" : "the timing wasn't right"}` : ""}. Thank you for the time you were with us.\n\nI'd value 15 minutes to hear how payments are going now and share [what has changed]. No pressure either way. Would [time] work?\n\nBest regards,\n[Your name]`,
-      `Objet : Des nouvelles de [entreprise]\n\nBonjour [Prénom],\n\nCela fait un moment que ${a.name} nous a quittés${a.churn_reason ? `, et je sais que ${a.churn_reason === "Price" ? "le coût a été décisif" : a.churn_reason === "Missing feature" ? "il vous manquait une fonctionnalité" : a.churn_reason === "Support experience" ? "notre support ne vous a pas donné satisfaction" : a.churn_reason === "Poor adoption" ? "la mise en place n'a jamais vraiment fonctionné pour vous" : a.churn_reason === "Moved to competitor" ? "vous avez choisi un autre prestataire" : "le moment n'était pas le bon"}` : ""}. Merci pour le temps passé avec nous.\n\nJ'aimerais 15 minutes pour savoir où en sont vos paiements et vous présenter [ce qui a changé]. Sans engagement. Seriez-vous disponible [créneau] ?\n\nBien cordialement,\n[Votre nom]`,
+      `Objet : Des nouvelles de [entreprise]\n\nBonjour [Prénom],\n\nCela fait un moment que ${a.name} nous a quittés${a.churn_reason ? `, et je sais que ${a.churn_reason === "Price" ? "le coût a été décisif" : a.churn_reason === "Missing feature" ? "il vous manquait une fonctionnalité" : a.churn_reason === "Support experience" ? "notre support ne vous a pas donné satisfaction" : a.churn_reason === "Poor adoption" ? "la mise en place n'a jamais vraiment fonctionné pour vous" : a.churn_reason === "Moved to competitor" ? "vous avez choisi un autre prestataire" : "le moment n'était pas le bon"}` : ""}. Merci pour le temps passé avec nous.\n\nJ'aimerais échanger 15 minutes avec vous pour savoir où en sont vos paiements et vous présenter [ce qui a changé]. Sans engagement. Seriez-vous disponible [créneau] ?\n\nBien cordialement,\n[Votre nom]`,
     ],
   };
   return lines[situation][fr ? 1 : 0];
@@ -225,7 +225,7 @@ export function DraftDialog({ account, situation, reason, ...d }: DialogProps & 
               {SITUATIONS.filter((s) => (account.stage === "Churned") === (s === "win_back")).map((s) => <option key={s} value={s}>{labels.situation(t, s)}</option>)}
             </Select>
           </Field>
-          <Field label={t("Email language", "Langue de l'e-mail")} hint={t("Defaults to the merchant's preferred language.", "Par défaut, la langue préférée du marchand.")}>
+          <Field label={t("Email language", "Langue de l'e-mail")} hint={t("Defaults to the merchant's preferred language.", "Par défaut, la langue préférée du commerçant.")}>
             <Select value={lang} onChange={(e) => setLang(e.target.value === "FR" ? "FR" : "EN")}>
               <option value="EN">English</option>
               <option value="FR">Français</option>
@@ -261,7 +261,7 @@ function editableTargets(ws: ReturnType<typeof useWorkspace>, targets: AlertTarg
   if (!ws.guard()) return [];
   const ok = targets.filter((x) => ws.canEdit(x.account) && x.types.length);
   const skipped = targets.length - ok.length;
-  if (skipped) toast.info(t(`${skipped} account${skipped > 1 ? "s" : ""} skipped: only the owner or the CS Lead can change them.`, `${skipped} compte${skipped > 1 ? "s" : ""} ignoré${skipped > 1 ? "s" : ""} : seul le responsable ou le responsable CS peut les modifier.`));
+  if (skipped) toast.info(t(`${skipped} account${skipped > 1 ? "s" : ""} skipped: only the owner or the CS Lead can change them.`, `${skipped} compte${skipped > 1 ? "s" : ""} ignoré${skipped > 1 ? "s" : ""} : seul le CSM responsable du compte ou le responsable CS peut les modifier.`));
   return ok;
 }
 
@@ -313,7 +313,7 @@ export function ResolveDialog({ targets, ...d }: DialogProps & { targets: AlertT
     <Modal
       {...d}
       title={count > 1 ? t(`Resolve ${count} alerts`, `Résoudre ${count} alertes`) : t("Resolve alert", "Résoudre l'alerte")}
-      description={one ? `${one.account.name} · ${one.types.map((x) => alertTitle(t, x)).join(", ")}` : t(`${targets.length} merchants: ${targets.slice(0, 4).map((x) => x.account.name).join(", ")}${targets.length > 4 ? "…" : ""}`, `${targets.length} marchands : ${targets.slice(0, 4).map((x) => x.account.name).join(", ")}${targets.length > 4 ? "…" : ""}`)}
+      description={one ? `${one.account.name} · ${one.types.map((x) => alertTitle(t, x)).join(", ")}` : t(`${targets.length} merchants: ${targets.slice(0, 4).map((x) => x.account.name).join(", ")}${targets.length > 4 ? "…" : ""}`, `${targets.length} commerçants : ${targets.slice(0, 4).map((x) => x.account.name).join(", ")}${targets.length > 4 ? "…" : ""}`)}
       footer={
         <>
           <Button variant="outline" onClick={() => d.onOpenChange(false)}>{t("Cancel", "Annuler")}</Button>
@@ -411,9 +411,9 @@ export function OutcomeDialog({ account, ...d }: DialogProps & { account: Accoun
           </Select>
         </Field>
         {churn ? (
-          <Field label={t("Churn reason (required)", "Raison de la perte (obligatoire)")}>
+          <Field label={t("Churn reason (required)", "Motif de la perte (obligatoire)")}>
             <Select value={reason} onChange={(e) => setReason(e.target.value)}>
-              <option value="">{t("Choose a reason", "Choisir une raison")}</option>
+              <option value="">{t("Choose a reason", "Choisir un motif")}</option>
               {CHURN_REASONS.map((r) => <option key={r} value={r}>{labels.reason(t, r)}</option>)}
             </Select>
           </Field>
@@ -490,7 +490,7 @@ export function AccountDialog({ account, ...d }: DialogProps & { account: Accoun
       }
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t("Merchant name", "Nom du marchand")} className="sm:col-span-2"><Input value={v.name} onChange={set("name")} maxLength={120} /></Field>
+        <Field label={t("Merchant name", "Nom du commerçant")} className="sm:col-span-2"><Input value={v.name} onChange={set("name")} maxLength={120} /></Field>
         <Field label={t("Sector", "Secteur")}>
           <Select value={v.sector} onChange={set("sector")}>{SECTORS.map((s) => <option key={s} value={s}>{labels.sector(t, s)} (MCC {SECTOR_MCC[s]})</option>)}</Select>
         </Field>
@@ -525,7 +525,7 @@ export function AccountDialog({ account, ...d }: DialogProps & { account: Accoun
           </Select>
         </Field>
         {ownerChanged ? (
-          <Field label={t("Handover note for the new owner", "Note de passation pour le nouveau responsable")} hint={t("Saved as a note on the account, with who handed over to whom.", "Enregistrée comme note sur le compte, avec qui a transmis à qui.")} className="sm:col-span-2">
+          <Field label={t("Handover note for the new owner", "Note de passation pour le nouveau responsable")} hint={t("Saved as a note on the account, with who handed over to whom.", "Enregistrée comme note sur le compte, en précisant qui l'a transmis à qui.")} className="sm:col-span-2">
             <Textarea rows={3} maxLength={1500} value={handover} onChange={(e) => setHandover(e.target.value)} placeholder={t("Open issues, promises made, who to call first…", "Sujets en cours, engagements pris, qui appeler en premier…")} />
           </Field>
         ) : null}
@@ -588,9 +588,9 @@ export function TaskDialog({ account, task, ...d }: DialogProps & { account: Acc
     >
       <div className="space-y-4">
         {!task && !account ? (
-          <Field label={t("Merchant", "Marchand")}>
+          <Field label={t("Merchant", "Commerçant")}>
             <Select value={v.accountId} onChange={(e) => setV((x) => ({ ...x, accountId: e.target.value, owner: ws.isLead ? p.accounts.find((a) => a.id === e.target.value)?.owner_id ?? x.owner : x.owner }))}>
-              <option value="">{t("Choose a merchant", "Choisir un marchand")}</option>
+              <option value="">{t("Choose a merchant", "Choisir un commerçant")}</option>
               {editable.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
             </Select>
           </Field>
@@ -598,13 +598,13 @@ export function TaskDialog({ account, task, ...d }: DialogProps & { account: Acc
         <Field label={t("Task", "Tâche")}><Input value={v.title} maxLength={200} onChange={(e) => setV((x) => ({ ...x, title: e.target.value }))} placeholder={t("e.g. Send the fee comparison", "ex. Envoyer la comparaison des frais")} /></Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t("Due date", "Échéance")}><Input type="date" value={v.due} onChange={(e) => setV((x) => ({ ...x, due: e.target.value }))} /></Field>
-          <Field label={t("Owner", "Responsable")} hint={ws.isLead ? "" : t("Only the CS Lead can reassign tasks.", "Seul le responsable CS peut réattribuer.")}>
+          <Field label={t("Owner", "Responsable")} hint={ws.isLead ? "" : t("Only the CS Lead can reassign tasks.", "Seul le responsable CS peut réattribuer une tâche.")}>
             <Select value={v.owner} disabled={!ws.isLead} onChange={(e) => setV((x) => ({ ...x, owner: e.target.value }))}>
               {p.members.map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
             </Select>
           </Field>
         </div>
-        {task && !adHoc ? <p className="text-xs text-muted-foreground">{t("This task belongs to a playbook. Cancel the playbook to remove its open tasks.", "Cette tâche appartient à un playbook. Annulez le playbook pour retirer ses tâches ouvertes.")}</p> : null}
+        {task && !adHoc ? <p className="text-xs text-muted-foreground">{t("This task belongs to a playbook. Cancel the playbook to remove its open tasks.", "Cette tâche appartient à un plan d'action. Annulez le plan d'action pour retirer ses tâches ouvertes.")}</p> : null}
       </div>
     </Modal>
   );

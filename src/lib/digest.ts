@@ -28,7 +28,7 @@ export function digestEmail(d: Digest, name: string, lang: "en" | "fr", appUrl: 
     [T("At-risk renewals in the next 90 days", "Renouvellements à risque sous 90 jours"), d.renewals.map((a) => `${a.name} · ${T(`in ${a.renewalInDays} days`, `dans ${a.renewalInDays} jours`)} · ${eur(a.annual_revenue)}`)],
     [T("Overdue tasks", "Tâches en retard"), d.overdue.map((k) => `${k.title} · ${k.account} · ${k.due_date}`)],
   ];
-  const subject = d.empty ? T("Vitals: a quiet week ahead", "Vitals : une semaine calme") : T(`Vitals: ${d.red.length} red, ${d.renewals.length} at-risk renewals, ${d.overdue.length} overdue`, `Vitals : ${d.red.length} rouges, ${d.renewals.length} renouvellements à risque, ${d.overdue.length} en retard`);
+  const subject = d.empty ? T("Vitals: a quiet week ahead", "Vitals : une semaine calme") : T(`Vitals: ${d.red.length} red, ${d.renewals.length} at-risk renewals, ${d.overdue.length} overdue`, `Vitals : ${d.red.length} compte${d.red.length > 1 ? "s" : ""} rouge${d.red.length > 1 ? "s" : ""}, ${d.renewals.length} renouvellement${d.renewals.length > 1 ? "s" : ""} à risque, ${d.overdue.length} tâche${d.overdue.length > 1 ? "s" : ""} en retard`);
   const hello = T(`Good morning ${name},`, `Bonjour ${name},`);
   const body = sections.filter(([, l]) => l.length);
   const html = `<div style="font-family:Arial,sans-serif;color:#0F172A;max-width:560px;margin:0 auto;padding:24px">

@@ -30,8 +30,8 @@ export function SetupChecklist() {
   });
   if (!show) return null;
   const steps = [
-    { done: p.accounts.length > 0, label: t("Import your merchant accounts", "Importer vos comptes marchands"), to: "/$mode/settings" as const },
-    { done: p.products.length > 0, label: t("Import the products each merchant holds", "Importer les produits de chaque marchand"), to: "/$mode/settings" as const },
+    { done: p.accounts.length > 0, label: t("Import your merchant accounts", "Importer vos comptes commerçants"), to: "/$mode/settings" as const },
+    { done: p.products.length > 0, label: t("Import the products each merchant holds", "Importer les produits de chaque commerçant"), to: "/$mode/settings" as const },
     { done: (contacts.data ?? 0) > 0, label: t("Import contacts", "Importer les contacts"), to: "/$mode/settings" as const },
     { done: p.signals.length > 0 && p.tpv.length > 0, label: t("Import monthly TPV and signals", "Importer le TPV mensuel et les signaux"), to: "/$mode/settings" as const },
     { done: p.members.length > 1, label: t("Invite a CSM", "Inviter un CSM"), to: "/$mode/access" as const },
@@ -45,7 +45,7 @@ export function SetupChecklist() {
       <div className="flex items-start justify-between gap-2">
         <div>
           <h2 id="setup-h" className="text-base font-semibold">{t("Set up your workspace", "Configurez votre espace")}</h2>
-          <p className="text-sm text-muted-foreground">{t(`${n} of ${steps.length} done. Scores and alerts start as soon as accounts, TPV and signals are in.`, `${n} sur ${steps.length} terminées. Scores et alertes démarrent dès que comptes, TPV et signaux sont importés.`)}</p>
+          <p className="text-sm text-muted-foreground">{t(`${n} of ${steps.length} done. Scores and alerts start as soon as accounts, TPV and signals are in.`, `${n} sur ${steps.length} terminées. Les scores et les alertes démarrent dès que les comptes, le TPV et les signaux sont importés.`)}</p>
         </div>
         <button type="button" onClick={hide} aria-label={t("Hide the checklist", "Masquer la liste")} className="tap flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-accent"><X className="h-4 w-4" aria-hidden="true" /></button>
       </div>

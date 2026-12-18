@@ -61,7 +61,7 @@ function AccessPage() {
     try {
       const res = await invite({ data: { email: mail, role: r, lang } });
       if (!res.ok) {
-        toast.error(res.error === "owner" ? t("This email is the owner's. It cannot be invited with another role.", "Cet e-mail est celui du propriétaire. Il ne peut pas être invité avec un autre rôle.") : t("The invite could not be saved.", "L'invitation n'a pas pu être enregistrée."));
+        toast.error(res.error === "owner" ? t("This email is the owner's. It cannot be invited with another role.", "Cette adresse est celle du propriétaire. Elle ne peut pas être invitée avec un autre rôle.") : t("The invite could not be saved.", "L'invitation n'a pas pu être enregistrée."));
         return false;
       }
       if (res.emailSent) toast.success(t("Invite sent.", "Invitation envoyée."));
@@ -112,8 +112,8 @@ function AccessPage() {
 
   return (
     <>
-      <Link to="/$mode/settings" params={{ mode: ws.mode }} className="tap mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" aria-hidden="true" />{t("Settings", "Réglages")}</Link>
-      <PageHeader title={t("Access", "Accès")} subtitle={t("Vitals is invite-only. Only emails listed here can create an account.", "Vitals est accessible sur invitation. Seuls les e-mails listés ici peuvent créer un compte.")} />
+      <Link to="/$mode/settings" params={{ mode: ws.mode }} className="tap mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" aria-hidden="true" />{t("Settings", "Paramètres")}</Link>
+      <PageHeader title={t("Access", "Accès")} subtitle={t("Vitals is invite-only. Only emails listed here can create an account.", "Vitals est accessible sur invitation. Seules les adresses e-mail listées ici peuvent créer un compte.")} />
 
       <form onSubmit={submit} className="mb-6 grid gap-3 rounded-lg border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-end">
         <Field label={t("Email to invite", "E-mail à inviter")}><Input type="email" inputMode="email" autoComplete="off" value={email} maxLength={255} onChange={(e) => setEmail(e.target.value)} /></Field>

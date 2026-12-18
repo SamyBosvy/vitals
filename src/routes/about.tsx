@@ -37,12 +37,12 @@ function About() {
     void navigate({ to: "/$mode/today", params: { mode: "demo" } });
   };
   const features = [
-    { icon: Gauge, title: t("Health score that explains itself", "Un score de santé qui s'explique"), text: t("0–100 from payment volume trend, product adoption, support and complaints, engagement, billing and chargebacks. Every point lost is written in plain words.", "De 0 à 100 selon la tendance du volume, l'adoption des produits, le support et les réclamations, l'engagement, la facturation et les rétrofacturations. Chaque point perdu est expliqué en clair.") },
-    { icon: BellRing, title: t("Alerts ranked by what matters", "Des alertes classées par importance"), text: t("Grouped per merchant and ranked by revenue, severity and renewal date, with a Top 5 for the day.", "Regroupées par marchand et classées par revenu, gravité et date de renouvellement, avec un Top 5 du jour.") },
-    { icon: FileText, title: t("Value reviews merchants can read", "Des revues de valeur lisibles par le marchand"), text: t("What the merchant gained, computed from its own data, exported as a one-page PDF in French or English.", "Ce que le marchand a gagné, calculé à partir de ses données, exporté en PDF d'une page en français ou en anglais.") },
-    { icon: ListChecks, title: t("Playbooks", "Playbooks"), text: t("Onboarding, at-risk rescue, renewal prep at 90/60/30 days, main contact change and expansion, with dated tasks.", "Onboarding, sauvetage, préparation du renouvellement à 90/60/30 jours, changement de contact et expansion, avec des tâches datées.") },
-    { icon: TrendingUp, title: t("Expansion and renewals", "Expansion et renouvellements"), text: t("Rule-based expansion candidates with the estimate explained; a renewal board by quarter; GRR and NRR with formulas.", "Opportunités d'expansion fondées sur des règles, estimation expliquée ; tableau des renouvellements par trimestre ; GRR et NRR avec formules.") },
-    { icon: ShieldCheck, title: t("Built for regulated teams", "Conçu pour les équipes régulées"), text: t("Invite-only, row-level security on every table, read-only demo enforced by the database, GDPR export and deletion, no trackers.", "Sur invitation, sécurité au niveau des lignes sur chaque table, démo en lecture seule imposée par la base, export et suppression RGPD, sans traceurs.") },
+    { icon: Gauge, title: t("Health score that explains itself", "Un score de santé qui s'explique"), text: t("0–100 from payment volume trend, product adoption, support and complaints, engagement, billing and chargebacks. Every point lost is written in plain words.", "De 0 à 100 selon la tendance du volume de paiements, l'adoption des produits, le support et les réclamations, l'engagement, la facturation et les impayés. Chaque point perdu est expliqué en toutes lettres.") },
+    { icon: BellRing, title: t("Alerts ranked by what matters", "Des alertes classées par importance"), text: t("Grouped per merchant and ranked by revenue, severity and renewal date, with a Top 5 for the day.", "Regroupées par commerçant et classées par revenu, gravité et date de renouvellement, avec un Top 5 du jour.") },
+    { icon: FileText, title: t("Value reviews merchants can read", "Des revues de valeur lisibles par le commerçant"), text: t("What the merchant gained, computed from its own data, exported as a one-page PDF in French or English.", "Ce que le commerçant a gagné, calculé à partir de ses données, exporté en PDF d'une page en français ou en anglais.") },
+    { icon: ListChecks, title: t("Playbooks", "Plans d'action"), text: t("Onboarding, at-risk rescue, renewal prep at 90/60/30 days, main contact change and expansion, with dated tasks.", "Mise en route, redressement, préparation du renouvellement à 90/60/30 jours, changement de contact et développement, avec des tâches datées.") },
+    { icon: TrendingUp, title: t("Expansion and renewals", "Développement et renouvellements"), text: t("Rule-based expansion candidates with the estimate explained; a renewal board by quarter; GRR and NRR with formulas.", "Opportunités de développement fondées sur des règles, estimation expliquée ; renouvellements par trimestre ; GRR et NRR avec leurs formules.") },
+    { icon: ShieldCheck, title: t("Built for regulated teams", "Conçu pour les équipes régulées"), text: t("Invite-only, row-level security on every table, read-only demo enforced by the database, GDPR export and deletion, no trackers.", "Accès sur invitation, sécurité au niveau des lignes sur chaque table, démo en lecture seule imposée par la base, export et suppression RGPD, aucun traceur.") },
   ];
 
   return (
@@ -61,13 +61,13 @@ function About() {
           <svg viewBox="0 0 600 120" className="mb-6 w-full max-w-md" aria-hidden="true">
             <path d="M0 60h150l22-34 30 78 34-98 26 70 16-16h322" fill="none" className="pulse-line stroke-pulse" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          <h1 className="max-w-2xl text-4xl font-semibold leading-tight tracking-tight">{t("Know which merchants need you today, and why.", "Sachez quels marchands ont besoin de vous aujourd'hui, et pourquoi.")}</h1>
-          <p className="mt-4 max-w-xl text-base opacity-80">{t("Vitals is a customer success platform for a payments company's merchant portfolio: health scores with reasons, ranked alerts, playbooks, value reviews, expansion and renewals. English and French.", "Vitals est une plateforme de customer success pour le portefeuille marchands d'une société de paiement : scores de santé expliqués, alertes classées, playbooks, revues de valeur, expansion et renouvellements. En français et en anglais.")}</p>
+          <h1 className="max-w-2xl text-4xl font-semibold leading-tight tracking-tight">{t("Know which merchants need you today, and why.", "Sachez quels commerçants ont besoin de vous aujourd'hui, et pourquoi.")}</h1>
+          <p className="mt-4 max-w-xl text-base opacity-80">{t("Vitals is a customer success platform for a payments company's merchant portfolio: health scores with reasons, ranked alerts, playbooks, value reviews, expansion and renewals. English and French.", "Vitals est une plateforme de Customer Success pour le portefeuille de commerçants d'une société de paiement : scores de santé expliqués, alertes classées, plans d'action, revues de valeur, opportunités de développement et renouvellements. En français et en anglais.")}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Button size="lg" className="min-h-12" onClick={tour}><Activity className="h-4 w-4" aria-hidden="true" />{t("Take the 5-step tour", "Faire la visite en 5 étapes")}</Button>
+            <Button size="lg" className="min-h-12" onClick={tour}><Activity className="h-4 w-4" aria-hidden="true" />{t("Take the 5-step tour", "Visite guidée en 5 étapes")}</Button>
             <Button size="lg" variant="secondary" className="min-h-12" asChild><Link to="/$mode/today" params={{ mode: "demo" }}>{t("Explore the demo", "Explorer la démo")}</Link></Button>
           </div>
-          <p className="mt-3 text-sm opacity-70">{t("Read-only demo with 150 fictional merchants. No account needed.", "Démo en lecture seule avec 150 marchands fictifs. Aucun compte nécessaire.")}</p>
+          <p className="mt-3 text-sm opacity-70">{t("Read-only demo with 150 fictional merchants. No account needed.", "Démo en lecture seule avec 150 commerçants fictifs. Aucun compte nécessaire.")}</p>
           <a href="https://www.loom.com/share/19a3df8e54e74a529558b1e9c4f861f2" target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium underline underline-offset-4"><PlayCircle className="h-5 w-5" aria-hidden="true" />{t("Or watch the 4-minute video", "Ou regardez la vidéo de 4 minutes")}</a>
           <div className="mt-3">
             <Button size="sm" variant="secondary" asChild><a href="https://www.linkedin.com/in/samy-bosvy" target="_blank" rel="noopener noreferrer"><Linkedin className="h-4 w-4" aria-hidden="true" />{t("Samy Bosvy on LinkedIn", "Samy Bosvy sur LinkedIn")}</a></Button>
@@ -82,7 +82,7 @@ function About() {
           {[
             ["5", t("score components, each explained", "composantes du score, toutes expliquées")],
             ["7", t("alert types, ranked by revenue at risk", "types d'alerte, classés par revenu à risque")],
-            ["6", t("playbooks with dated tasks", "playbooks avec tâches datées")],
+            ["6", t("playbooks with dated tasks", "plans d'action avec tâches datées")],
             ["GRR · NRR", t("with the formulas shown", "avec les formules affichées")],
           ].map(([n, l]) => (
             <div key={l}>
@@ -97,9 +97,9 @@ function About() {
         <h2 className="text-2xl font-semibold tracking-tight">{t("A CSM's morning in three steps", "La matinée d'un CSM en trois étapes")}</h2>
         <ol className="mt-6 grid gap-4 md:grid-cols-3">
           {[
-            [t("See who needs you", "Voir qui a besoin de vous"), t("Today opens on the 5 merchants to act on, ranked by revenue, severity and renewal date.", "Aujourd'hui s'ouvre sur les 5 marchands à traiter, classés par revenu, gravité et date de renouvellement.")],
-            [t("Understand why", "Comprendre pourquoi"), t("Every lost point is named: TPV down 46%, two escalated tickets, no login for 55 days.", "Chaque point perdu est nommé : TPV en baisse de 46 %, deux tickets escaladés, aucune connexion depuis 55 jours.")],
-            [t("Act in one click", "Agir en un clic"), t("Start a playbook, draft the email from the account's own data, or prep the call on your phone.", "Lancer un playbook, rédiger l'e-mail à partir des données du compte ou préparer l'appel sur téléphone.")],
+            [t("See who needs you", "Voir qui a besoin de vous"), t("Today opens on the 5 merchants to act on, ranked by revenue, severity and renewal date.", "Aujourd'hui s'ouvre sur les 5 commerçants à traiter, classés par revenu, gravité et date de renouvellement.")],
+            [t("Understand why", "Comprendre pourquoi"), t("Every lost point is named: TPV down 46%, two escalated tickets, no login for 55 days.", "Chaque point perdu est nommé : TPV en baisse de 46 %, deux tickets remontés, aucune connexion depuis 55 jours.")],
+            [t("Act in one click", "Agir en un clic"), t("Start a playbook, draft the email from the account's own data, or prep the call on your phone.", "Lancer un plan d'action, rédiger l'e-mail à partir des données du compte ou préparer l'appel depuis son téléphone.")],
           ].map(([h, x], i) => (
             <li key={h} className="rounded-lg border bg-card p-5">
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-pulse text-sm font-semibold text-white">{i + 1}</span>
@@ -133,7 +133,7 @@ function About() {
               [t("Product adoption", "Adoption des produits"), 20],
               [t("Support and complaints", "Support et réclamations"), 20],
               [t("Engagement: logins and contact", "Engagement : connexions et contact"), 15],
-              [t("Billing and chargebacks", "Facturation et rétrofacturations"), 15],
+              [t("Billing and chargebacks", "Facturation et impayés"), 15],
             ].map(([k, w]) => (
               <li key={String(k)}>
                 <div className="flex justify-between"><span>{k}</span><span className="tabular-nums text-muted-foreground">{w}%</span></div>

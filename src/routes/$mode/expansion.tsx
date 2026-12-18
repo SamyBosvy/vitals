@@ -64,7 +64,7 @@ function ExpansionPage() {
   };
   const how = (e: Expansion) =>
     e.rule === "reader_no_checkout"
-      ? t(`Assumes online sales add ${ESTIMATE.onlineShareOfReaderTpv * 100}% of card-reader TPV, at a ${(ESTIMATE.onlineFee * 100).toFixed(1)}% fee.`, `Hypothèse : les ventes en ligne ajoutent ${ESTIMATE.onlineShareOfReaderTpv * 100} % du TPV terminal, avec des frais de ${(ESTIMATE.onlineFee * 100).toFixed(1)} %.`)
+      ? t(`Assumes online sales add ${ESTIMATE.onlineShareOfReaderTpv * 100}% of card-reader TPV, at a ${(ESTIMATE.onlineFee * 100).toFixed(1)}% fee.`, `Hypothèse : les ventes en ligne ajoutent ${ESTIMATE.onlineShareOfReaderTpv * 100} % du TPV sur terminal, avec des frais de ${(ESTIMATE.onlineFee * 100).toFixed(1)} %.`)
       : e.rule === "checkout_no_invoicing"
         ? t(`Assumes ${f.eur(ESTIMATE.invoicingYearlyFee)} a year plus ${(ESTIMATE.invoicingFee * 100).toFixed(1)}% on ${ESTIMATE.invoicingShareOfTpv * 100}% of TPV paid by invoice.`, `Hypothèse : ${f.eur(ESTIMATE.invoicingYearlyFee)} par an plus ${(ESTIMATE.invoicingFee * 100).toFixed(1)} % sur ${ESTIMATE.invoicingShareOfTpv * 100} % du TPV payé par facture.`)
         : t(`Assumes the Growth plan fee of ${f.eur(ESTIMATE.growthPlanYearlyFee)} a year plus ${ESTIMATE.growthPlanRevenueUplift * 100}% more revenue.`, `Hypothèse : l'offre Growth à ${f.eur(ESTIMATE.growthPlanYearlyFee)} par an plus ${ESTIMATE.growthPlanRevenueUplift * 100} % de revenu.`);
@@ -77,18 +77,18 @@ function ExpansionPage() {
 
   return (
     <TooltipProvider>
-      <PageHeader title={t("Expansion", "Expansion")} subtitle={t("Green and amber accounts with a clear next step.", "Comptes verts et orange avec une prochaine étape claire.")}>
+      <PageHeader title={t("Expansion", "Opportunités")} subtitle={t("Green and amber accounts with a clear next step.", "Comptes verts et orange avec une prochaine étape claire.")}>
         <Select aria-label={t("Owner", "Responsable")} value={owner} onChange={(e) => setOwner(e.target.value)} className="w-44">
           <option value="all">{t("All CSMs", "Tous les CSM")}</option>
           {p.members.map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
         </Select>
         <Button variant="outline" onClick={exportCsv}><Download className="h-4 w-4" aria-hidden="true" />{t("Export CSV", "Exporter en CSV")}</Button>
       </PageHeader>
-      <section aria-label={t("Pipeline", "Pipeline")} className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label={t("Identified", "Identifiées")} value={pipe.identified} hint={t(`${f.eur(pipe.identifiedValue)} a year, estimated`, `${f.eur(pipe.identifiedValue)} par an, estimé`)} />
-        <Stat label={t("Pitched (playbook running)", "Proposées (playbook en cours)")} value={pipe.pitched} hint={t(`${f.eur(pipe.pitchedValue)} a year, estimated`, `${f.eur(pipe.pitchedValue)} par an, estimé`)} />
-        <Stat label={t("Won, last 12 months", "Gagnées, 12 derniers mois")} value={pipe.won} hint={t(`${pipe.lost} lost · a product went live within ${WIN_WINDOW_DAYS} days`, `${pipe.lost} perdues · un produit activé sous ${WIN_WINDOW_DAYS} jours`)} />
-        <Stat label={t("Win rate", "Taux de succès")} value={pipe.winRate === null ? "–" : `${f.num(pipe.winRate)}%`} hint={t(`All candidates: ${f.eur(total)} a year`, `Toutes opportunités : ${f.eur(total)} par an`)} />
+      <section aria-label={t("Pipeline", "Opportunités")} className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label={t("Identified", "Identifiées")} value={pipe.identified} hint={t(`${f.eur(pipe.identifiedValue)} a year, estimated`, `${f.eur(pipe.identifiedValue)} par an (estimation)`)} />
+        <Stat label={t("Pitched (playbook running)", "Proposées (plan d'action en cours)")} value={pipe.pitched} hint={t(`${f.eur(pipe.pitchedValue)} a year, estimated`, `${f.eur(pipe.pitchedValue)} par an (estimation)`)} />
+        <Stat label={t("Won, last 12 months", "Gagnées, 12 derniers mois")} value={pipe.won} hint={t(`${pipe.lost} lost · a product went live within ${WIN_WINDOW_DAYS} days`, `${pipe.lost} perdues · un produit activé dans les ${WIN_WINDOW_DAYS} jours`)} />
+        <Stat label={t("Win rate", "Taux de transformation")} value={pipe.winRate === null ? "–" : `${f.num(pipe.winRate)}%`} hint={t(`All candidates: ${f.eur(total)} a year`, `Toutes les opportunités : ${f.eur(total)} par an`)} />
       </section>
       {recentWins.length ? (
         <p className="-mt-2 mb-5 text-sm text-muted-foreground">
@@ -98,13 +98,13 @@ function ExpansionPage() {
           ))}
         </p>
       ) : null}
-      {rows.length === 0 ? <Empty>{t("No expansion candidates right now. Rules can be adjusted in Settings.", "Aucune opportunité pour l'instant. Les règles se modifient dans Réglages.")}</Empty> : (
+      {rows.length === 0 ? <Empty>{t("No expansion candidates right now. Rules can be adjusted in Settings.", "Aucune opportunité de développement pour l'instant. Les règles se modifient dans Paramètres.")}</Empty> : (
         <>
         <div className="hidden overflow-x-auto rounded-lg border bg-card md:block">
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-muted/60 text-left text-xs font-medium text-muted-foreground">
               <tr>
-                <Head k="name">{t("Merchant", "Marchand")}</Head>
+                <Head k="name">{t("Merchant", "Commerçant")}</Head>
                 <Head k="health">{t("Health", "Santé")}</Head>
                 <th className="px-3 py-2">{t("Why and next step", "Pourquoi et prochaine étape")}</th>
                 <Head k="tpv" right>{t("TPV / month", "TPV / mois")}</Head>
@@ -134,7 +134,7 @@ function ExpansionPage() {
                     </td>
                     <td className="px-3 py-2.5">
                       <div className="flex justify-end gap-1">
-                        <Button size="sm" variant="outline" onClick={() => setPlaybook(a)} title={t("Start expansion playbook", "Lancer le playbook d'expansion")}><ListChecks className="h-4 w-4" aria-hidden="true" /><span className="sr-only">{t("Start expansion playbook", "Lancer le playbook d'expansion")}</span></Button>
+                        <Button size="sm" variant="outline" onClick={() => setPlaybook(a)} title={t("Start expansion playbook", "Lancer le plan d'action de développement")}><ListChecks className="h-4 w-4" aria-hidden="true" /><span className="sr-only">{t("Start expansion playbook", "Lancer le plan d'action de développement")}</span></Button>
                         <Button size="sm" variant="outline" onClick={() => setDraft({ account: a, reason })} title={t("Draft email", "Rédiger un e-mail")}><Mail className="h-4 w-4" aria-hidden="true" /><span className="sr-only">{t("Draft email", "Rédiger un e-mail")}</span></Button>
                       </div>
                     </td>
@@ -164,11 +164,11 @@ function ExpansionPage() {
                         <TooltipContent className="max-w-xs">{how(e)}</TooltipContent>
                       </Tooltip>
                     </div>
-                    <div className="text-xs text-muted-foreground">{t("per year, estimated", "par an, estimation")}</div>
+                    <div className="text-xs text-muted-foreground">{t("per year, estimated", "par an (estimation)")}</div>
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <Button size="sm" onClick={() => setPlaybook(a)}><ListChecks className="h-4 w-4" aria-hidden="true" />{t("Start expansion playbook", "Lancer le playbook d'expansion")}</Button>
+                  <Button size="sm" onClick={() => setPlaybook(a)}><ListChecks className="h-4 w-4" aria-hidden="true" />{t("Start expansion playbook", "Lancer le plan d'action de développement")}</Button>
                   <Button size="sm" variant="outline" onClick={() => setDraft({ account: a, reason })}><Mail className="h-4 w-4" aria-hidden="true" />{t("Draft email", "Rédiger un e-mail")}</Button>
                 </div>
               </li>

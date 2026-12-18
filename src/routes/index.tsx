@@ -64,9 +64,9 @@ function SignInPage() {
   const friendly = (message: string): string => {
     const m = message.toLowerCase();
     if (m.includes("invalid login")) return t("Email or password is incorrect.", "E-mail ou mot de passe incorrect.");
-    if (m.includes("not confirmed")) return t("Confirm your email first. We sent you a link.", "Confirmez d'abord votre e-mail. Nous vous avons envoyé un lien.");
-    if (m.includes("not been invited") || m.includes("database error")) return t("This email hasn't been invited yet. Ask your CS Lead for an invite.", "Cet e-mail n'a pas encore été invité. Demandez une invitation à votre responsable CS.");
-    if (m.includes("already registered")) return t("An account already exists for this email. Sign in instead.", "Un compte existe déjà pour cet e-mail. Connectez-vous.");
+    if (m.includes("not confirmed")) return t("Confirm your email first. We sent you a link.", "Confirmez d'abord votre adresse e-mail. Nous vous avons envoyé un lien.");
+    if (m.includes("not been invited") || m.includes("database error")) return t("This email hasn't been invited yet. Ask your CS Lead for an invite.", "Cette adresse e-mail n'a pas encore été invitée. Demandez une invitation à votre responsable CS.");
+    if (m.includes("already registered")) return t("An account already exists for this email. Sign in instead.", "Un compte existe déjà pour cette adresse e-mail. Connectez-vous.");
     if (m.includes("rate") || m.includes("too many")) return t("Too many attempts. Wait a minute and try again.", "Trop de tentatives. Patientez une minute et réessayez.");
     if (m.includes("weak") || m.includes("pwned") || m.includes("password")) return t("Choose a stronger password with at least 8 characters.", "Choisissez un mot de passe plus robuste d'au moins 8 caractères.");
     return t("Something went wrong. Try again.", "Une erreur est survenue. Réessayez.");
@@ -105,7 +105,7 @@ function SignInPage() {
       } else {
         const { error: err } = await supabase.auth.resetPasswordForEmail(mail, { redirectTo: `${window.location.origin}/reset-password` });
         if (err) return setError(friendly(err.message));
-        setNotice(t("If this email has an account, a reset link is on its way.", "Si cet e-mail a un compte, un lien de réinitialisation vient d'être envoyé."));
+        setNotice(t("If this email has an account, a reset link is on its way.", "Si un compte existe pour cette adresse e-mail, un lien de réinitialisation vient d'être envoyé."));
       }
     } catch {
       toast.error(t("Something went wrong. Try again.", "Une erreur est survenue. Réessayez."));
@@ -123,13 +123,13 @@ function SignInPage() {
             <path d="M0 60h150l22-34 30 78 34-98 26 70 16-16h322" fill="none" className="pulse-line stroke-pulse" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           <h1 className="max-w-lg text-4xl font-semibold leading-tight tracking-tight">
-            {t("Know which merchants need you today.", "Sachez quels marchands ont besoin de vous aujourd'hui.")}
+            {t("Know which merchants need you today.", "Sachez quels commerçants ont besoin de vous aujourd'hui.")}
           </h1>
           <p className="mt-4 max-w-md text-base opacity-80">
-            {t("Health scores with plain-word reasons, alerts, expansion candidates and renewals, in one calm place.", "Scores de santé expliqués en clair, alertes, opportunités d'expansion et renouvellements, au même endroit.")}
+            {t("Health scores with plain-word reasons, alerts, expansion candidates and renewals, in one calm place.", "Scores de santé expliqués en toutes lettres, alertes, opportunités de développement et renouvellements, réunis au même endroit.")}
           </p>
         </div>
-        <p className="text-sm opacity-70">{t("Invite-only. No trackers.", "Sur invitation. Sans traceurs.")}<span className="mt-1 block text-xs">{t("© 2026 Samy Bosvy. All rights reserved.", "© 2026 Samy Bosvy. Tous droits réservés.")}</span></p>
+        <p className="text-sm opacity-70">{t("Invite-only. No trackers.", "Accès sur invitation. Aucun traceur.")}<span className="mt-1 block text-xs">{t("© 2026 Samy Bosvy. All rights reserved.", "© 2026 Samy Bosvy. Tous droits réservés.")}</span></p>
       </section>
 
       <section className="flex flex-col items-center justify-center px-4 py-8">
@@ -210,7 +210,7 @@ function SignInPage() {
             </Button>
             <InstallButton className="min-h-12 w-full" />
             <p className="text-center text-xs text-muted-foreground">
-              {t("The demo uses fictional merchants and needs no account.", "La démo utilise des marchands fictifs et ne demande aucun compte.")}{" "}
+              {t("The demo uses fictional merchants and needs no account.", "La démo utilise des commerçants fictifs et ne demande aucun compte.")}{" "}
               <Link to="/about" className="font-medium underline underline-offset-4">{t("What is Vitals?", "Qu'est-ce que Vitals ?")}</Link>
             </p>
           </div>

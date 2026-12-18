@@ -62,7 +62,7 @@ function merchantLines(a: AccountView, v: ValueReview, goals: Goal[], mt: T, mf:
     growth: v.growthPct === null ? mt("Growth: not enough history yet", "Croissance : historique insuffisant") : mt(`${mf.pct(Math.round(v.growthPct))} vs the previous ${v.period.months} months`, `${mf.pct(Math.round(v.growthPct))} par rapport aux ${v.period.months} mois précédents`),
     channels: v.channels.length ? v.channels.map((c) => `${labels.product(mt, c.product)} ${mf.num(Math.round(c.share))}%`).join(" · ") : nd,
     adopted: v.adopted.length ? v.adopted.map((p) => `${labels.product(mt, p.product)} (${mf.date(p.activated_on)})`).join(", ") : mt("No new product in this period", "Aucun nouveau produit sur la période"),
-    support: v.ticketsOpened === null ? nd : mt(`${v.ticketsOpened} tickets opened, ${v.ticketsEscalated ?? 0} escalated, ${v.complaints ?? 0} complaints`, `${v.ticketsOpened} tickets ouverts, ${v.ticketsEscalated ?? 0} escaladés, ${v.complaints ?? 0} réclamations`),
+    support: v.ticketsOpened === null ? nd : mt(`${v.ticketsOpened} tickets opened, ${v.ticketsEscalated ?? 0} escalated, ${v.complaints ?? 0} complaints`, `${v.ticketsOpened} tickets ouverts, ${v.ticketsEscalated ?? 0} remontés au niveau 2, ${v.complaints ?? 0} réclamations`),
     csat: v.csatLast === null ? nd : v.csatFirst === null ? `${mf.num(v.csatLast)} / 5` : `${mf.num(v.csatFirst)} → ${mf.num(v.csatLast)} / 5`,
     chargebacks: v.chargebackLast === null ? nd : v.chargebackFirst === null ? `${mf.num(v.chargebackLast)}%` : `${mf.num(v.chargebackFirst)}% → ${mf.num(v.chargebackLast)}%`,
     goals: goals.filter((g) => g.status !== "Dropped").map((g) => ({ text: g.goal, status: labels.goalStatus(mt, g.status), due: g.due_on ? mf.date(g.due_on) : "" })),
@@ -89,13 +89,13 @@ ${row(mt("Payments by channel", "Paiements par canal"), m.channels)}
 ${row(mt("Products added in the period", "Produits ajoutés sur la période"), m.adopted)}
 ${row(mt("Support", "Support"), m.support)}
 ${row(mt("Customer satisfaction (CSAT)", "Satisfaction (CSAT)"), m.csat)}
-${row(mt("Chargeback rate", "Taux de rétrofacturation"), m.chargebacks)}
+${row(mt("Chargeback rate", "Taux d'impayés"), m.chargebacks)}
 </table>
 <h2>${esc(mt("Our goals together", "Nos objectifs communs"))}</h2><table>
 ${m.goals.length ? m.goals.map((g) => row(g.text, `${g.status}${g.due ? ` · ${g.due}` : ""}`)).join("") : row(mt("Goals", "Objectifs"), mt("No goals recorded yet", "Aucun objectif enregistré"))}
 </table>
 ${m.next ? `<h2>${esc(mt("Suggested next step", "Prochaine étape proposée"))}</h2><p>${esc(m.next)}</p>` : ""}
-<p class="foot">${esc(mt("Figures come from your Northwind account data. Prepared by your account manager.", "Chiffres issus des données de votre compte Northwind. Préparé par votre responsable de compte."))}</p>
+<p class="foot">${esc(mt("Figures come from your Northwind account data. Prepared by your account manager.", "Chiffres issus des données de votre compte Northwind. Préparé par votre chargé de compte."))}</p>
 <script>window.onload=function(){setTimeout(function(){window.print()},150)}</script></body></html>`;
   const w = window.open("", "_blank");
   if (!w) return false;
@@ -146,7 +146,7 @@ export function ValueTab({ account: a, signalHistory, scoreBefore }: { account: 
     await ws.save(ops, t("Value review marked as prepared.", "Revue de valeur marquée comme prête."));
   };
   const pdf = () => {
-    if (!exportPdf(a, v, goals, mlang)) toast.error(t("Allow pop-ups for Vitals to export the PDF.", "Autorisez les fenêtres pour Vitals afin d'exporter le PDF."));
+    if (!exportPdf(a, v, goals, mlang)) toast.error(t("Allow pop-ups for Vitals to export the PDF.", "Autorisez les fenêtres pop-up pour Vitals afin d'exporter le PDF."));
   };
 
   return (
@@ -169,9 +169,9 @@ export function ValueTab({ account: a, signalHistory, scoreBefore }: { account: 
             ) : null}
             <label className="flex min-h-10 items-center gap-2 rounded-md border px-3 text-sm font-medium">
               <Switch checked={merchantView} onCheckedChange={setMerchantView} />
-              {t("Show as merchant sees it", "Afficher la vue marchand")}
+              {t("Show as merchant sees it", "Afficher la vue commerçant")}
             </label>
-            <Field label={t("Merchant view and PDF language", "Langue de la vue marchand et du PDF")}>
+            <Field label={t("Merchant view and PDF language", "Langue de la vue commerçant et du PDF")}>
               <Select value={mlang} onChange={(e) => setMlang(e.target.value === "fr" ? "fr" : "en")} className="w-40">
                 <option value="en">English</option>
                 <option value="fr">Français</option>
@@ -191,7 +191,7 @@ export function ValueTab({ account: a, signalHistory, scoreBefore }: { account: 
             {a.value_review_on
               ? t(`Value review last prepared on ${f.date(a.value_review_on)}.`, `Revue de valeur préparée le ${f.date(a.value_review_on)}.`)
               : t("No value review prepared yet.", "Aucune revue de valeur préparée pour l'instant.")}{" "}
-            {t("Internal view: revenue, health and alerts are hidden in the merchant view and the PDF.", "Vue interne : le revenu, la santé et les alertes sont masqués dans la vue marchand et le PDF.")}
+            {t("Internal view: revenue, health and alerts are hidden in the merchant view and the PDF.", "Vue interne : le revenu, la santé et les alertes sont masqués dans la vue commerçant et le PDF.")}
           </p>
         ) : (
           <div className="rounded-lg border bg-accent/50 p-3">
@@ -213,8 +213,8 @@ export function ValueTab({ account: a, signalHistory, scoreBefore }: { account: 
               formula={t("Sum of the monthly 30-day signal snapshots inside the period.", "Somme des relevés mensuels sur 30 jours inclus dans la période.")} />
             <Metric t={t} title={mt("Customer satisfaction (CSAT)", "Satisfaction (CSAT)")} value={m.csat}
               formula={t("First and last CSAT recorded in the period, out of 5.", "Premier et dernier CSAT enregistrés sur la période, sur 5.")} />
-            <Metric t={t} title={mt("Chargeback rate", "Taux de rétrofacturation")} value={m.chargebacks}
-              formula={t("First and last chargeback rate recorded in the period.", "Premier et dernier taux de rétrofacturation enregistrés sur la période.")} />
+            <Metric t={t} title={mt("Chargeback rate", "Taux d'impayés")} value={m.chargebacks}
+              formula={t("First and last chargeback rate recorded in the period.", "Premier et dernier taux d'impayés enregistrés sur la période.")} />
           </div>
         </section>
 
@@ -224,7 +224,7 @@ export function ValueTab({ account: a, signalHistory, scoreBefore }: { account: 
             {!merchantView ? <Button size="sm" variant="outline" onClick={() => { if (ws.guard(a)) setEditing("new"); }}><Plus className="h-4 w-4" aria-hidden="true" />{t("Add goal", "Ajouter un objectif")}</Button> : null}
           </div>
           {goals.length === 0 ? (
-            <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">{mt("No goals recorded yet. Agree one at onboarding or the next business review.", "Aucun objectif enregistré. Convenez-en un à l'onboarding ou à la prochaine revue d'activité.")}</p>
+            <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">{mt("No goals recorded yet. Agree one at onboarding or the next business review.", "Aucun objectif enregistré. Convenez-en un lors de la mise en route ou de la prochaine revue d'activité.")}</p>
           ) : (
             <ul className="space-y-2">
               {goals.filter((g) => !merchantView || g.status !== "Dropped").map((g) => (
@@ -270,20 +270,20 @@ export function ValueTab({ account: a, signalHistory, scoreBefore }: { account: 
         ) : null}
 
         <section aria-labelledby="expansion-case-h" className="rounded-lg border bg-card p-4">
-          <h2 id="expansion-case-h" className="mb-2 text-base font-semibold">{merchantView ? mt("Suggested next step", "Prochaine étape proposée") : t("Expansion case", "Dossier d'expansion")}</h2>
+          <h2 id="expansion-case-h" className="mb-2 text-base font-semibold">{merchantView ? mt("Suggested next step", "Prochaine étape proposée") : t("Expansion case", "Potentiel de développement")}</h2>
           {next ? (
             <div className="flex flex-wrap items-start justify-between gap-3 text-sm">
               <div>
                 <div className="font-medium">{labels.product(mt, next.next)}</div>
                 {!merchantView ? <div className="text-muted-foreground">{ruleText(t, next.rule, next, f.eur)}</div> : null}
               </div>
-              {!merchantView ? <div className="text-right"><div className="text-lg font-semibold tabular-nums">+{f.eur(next.estimate)}</div><div className="text-xs text-muted-foreground">{t("per year, estimated", "par an, estimation")}</div></div> : null}
+              {!merchantView ? <div className="text-right"><div className="text-lg font-semibold tabular-nums">+{f.eur(next.estimate)}</div><div className="text-xs text-muted-foreground">{t("per year, estimated", "par an (estimation)")}</div></div> : null}
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">{mt("No clear next product right now.", "Pas de prochain produit évident pour l'instant.")}</p>
           )}
         </section>
-        {lang !== mlang && merchantView ? <p className="text-xs text-muted-foreground">{t("The merchant view uses the merchant's language.", "La vue marchand utilise la langue du marchand.")}</p> : null}
+        {lang !== mlang && merchantView ? <p className="text-xs text-muted-foreground">{t("The merchant view uses the merchant's language.", "La vue commerçant utilise la langue du commerçant.")}</p> : null}
       </div>
       <GoalDialog open={editing !== null} onOpenChange={(o) => !o && setEditing(null)} account={a} goal={editing === "new" ? null : editing} />
     </TooltipProvider>
@@ -325,9 +325,9 @@ function GoalDialog({ open, onOpenChange, account: a, goal }: { open: boolean; o
         <Button onClick={save} disabled={!valid}>{t("Save goal", "Enregistrer")}</Button>
       </>}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={t("Goal, in the merchant's words", "Objectif, dans les mots du marchand")} className="sm:col-span-2"><Input value={v.goal} maxLength={200} onChange={set("goal")} /></Field>
+        <Field label={t("Goal, in the merchant's words", "Objectif, avec les mots du commerçant")} className="sm:col-span-2"><Input value={v.goal} maxLength={200} onChange={set("goal")} /></Field>
         <Field label={t("Linked metric", "Indicateur lié")}><Select value={v.metric} onChange={set("metric")}>{GOAL_METRICS.map((x) => <option key={x} value={x}>{labels.metric(t, x)}</option>)}</Select></Field>
-        <Field label={t("Target", "Cible")} hint={t("% for TPV growth, online share and chargebacks; a count for invoices.", "% pour la croissance du TPV, la part en ligne et les rétrofacturations ; un nombre pour les factures.")}><Input type="number" inputMode="decimal" value={v.target} onChange={set("target")} disabled={v.metric === "none"} /></Field>
+        <Field label={t("Target", "Cible")} hint={t("% for TPV growth, online share and chargebacks; a count for invoices.", "% pour la croissance du TPV, la part en ligne et les impayés ; un nombre pour les factures.")}><Input type="number" inputMode="decimal" value={v.target} onChange={set("target")} disabled={v.metric === "none"} /></Field>
         <Field label={t("Due date", "Échéance")}><Input type="date" value={v.due_on} onChange={set("due_on")} /></Field>
         <Field label={t("Agreed on", "Convenu le")}><Input type="date" value={v.agreed_on} onChange={set("agreed_on")} /></Field>
         <Field label={t("Agreed during", "Convenu lors de")}><Select value={v.source} onChange={set("source")}>{GOAL_SOURCES.map((x) => <option key={x} value={x}>{labels.source(t, x)}</option>)}</Select></Field>

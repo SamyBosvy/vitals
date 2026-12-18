@@ -39,9 +39,9 @@ function AuditPage() {
 
   const fieldName = (k: string) => ({
     owner_id: t("Owner", "Responsable"), annual_revenue: t("Annual revenue", "Revenu annuel"), stage: t("Stage", "Étape"), renewal_date: t("Renewal date", "Date de renouvellement"),
-    plan: t("Plan", "Offre"), segment: t("Segment", "Segment"), name: t("Name", "Nom"), churn_reason: t("Churn reason", "Raison de la perte"), churned_on: t("Churned on", "Perdu le"),
-    csat: "CSAT", nps: "NPS", billing_status: t("Billing", "Facturation"), chargeback_rate: t("Chargeback rate", "Taux de rétrofacturation"), complaints: t("Complaints", "Réclamations"),
-    tickets_opened: t("Tickets opened", "Tickets ouverts"), tickets_escalated: t("Tickets escalated", "Tickets escaladés"), logins_per_week: t("Logins per week", "Connexions par semaine"),
+    plan: t("Plan", "Offre"), segment: t("Segment", "Segment"), name: t("Name", "Nom"), churn_reason: t("Churn reason", "Motif de la perte"), churned_on: t("Churned on", "Perdu le"),
+    csat: "CSAT", nps: "NPS", billing_status: t("Billing", "Facturation"), chargeback_rate: t("Chargeback rate", "Taux d'impayés"), complaints: t("Complaints", "Réclamations"),
+    tickets_opened: t("Tickets opened", "Tickets ouverts"), tickets_escalated: t("Tickets escalated", "Tickets remontés au niveau 2"), logins_per_week: t("Logins per week", "Connexions par semaine"),
     main_contact_left: t("Main contact left", "Contact principal parti"), outcome: t("Outcome", "Résultat"), previous_revenue: t("Previous revenue", "Revenu précédent"),
     new_revenue: t("New revenue", "Nouveau revenu"), recorded_on: t("Recorded on", "Enregistré le"),
   })[k] ?? k;
@@ -62,7 +62,7 @@ function AuditPage() {
       default: return String(v);
     }
   };
-  const entityName = (e: string) => ({ account: t("Account", "Compte"), signals: t("Signals", "Signaux"), renewal_outcome: t("Renewal outcome", "Résultat de renouvellement") })[e] ?? e;
+  const entityName = (e: string) => ({ account: t("Account", "Compte"), signals: t("Signals", "Signaux"), renewal_outcome: t("Renewal outcome", "Résultat du renouvellement") })[e] ?? e;
   const actionName = (a: string) => ({ insert: t("created", "créé"), update: t("changed", "modifié"), delete: t("deleted", "supprimé") })[a] ?? a;
   const who_ = (id: string | null) => (id ? memberName(id) : t("System or import", "Système ou import"));
   const time = (iso: string) => new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -77,13 +77,13 @@ function AuditPage() {
 
   return (
     <>
-      <PageHeader title={t("Audit log", "Journal d'audit")} subtitle={t("Who changed owners, revenue, stages, renewals, signals and renewal outcomes, and when. Entries are written by the database and can't be edited.", "Qui a modifié responsables, revenus, étapes, renouvellements, signaux et résultats, et quand. Les entrées sont écrites par la base et ne peuvent pas être modifiées.")}>
+      <PageHeader title={t("Audit log", "Journal d'audit")} subtitle={t("Who changed owners, revenue, stages, renewals, signals and renewal outcomes, and when. Entries are written by the database and can't be edited.", "Qui a modifié les responsables, les revenus, les étapes, les renouvellements, les signaux et les résultats de renouvellement, et quand. Les entrées sont écrites par la base de données et ne peuvent pas être modifiées.")}>
         <Button variant="outline" onClick={exportCsv} disabled={!rows.length}><Download className="h-4 w-4" aria-hidden="true" />{t("Export CSV", "Exporter en CSV")}</Button>
       </PageHeader>
       <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input aria-label={t("Search merchants", "Rechercher un marchand")} placeholder={t("Search merchants", "Rechercher un marchand")} value={text} onChange={(e) => { setText(e.target.value); setShown(100); }} className="pl-9" />
+          <Input aria-label={t("Search merchants", "Rechercher un commerçant")} placeholder={t("Search merchants", "Rechercher un commerçant")} value={text} onChange={(e) => { setText(e.target.value); setShown(100); }} className="pl-9" />
         </div>
         <Select aria-label={t("Record", "Élément")} value={entity} onChange={(e) => { setEntity(e.target.value as "all" | AuditEntity); setShown(100); }}>
           <option value="all">{t("Everything", "Tout")}</option>

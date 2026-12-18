@@ -103,7 +103,7 @@ const PRODUCT = {
   plan_upgrade: L("Growth plan", "Offre Growth"),
 };
 const STAGE = {
-  Onboarding: L("Onboarding", "Onboarding"),
+  Onboarding: L("Onboarding", "Mise en route"),
   Adoption: L("Adoption", "Adoption"),
   Mature: L("Mature", "Mature"),
   "At risk": L("At risk", "À risque"),
@@ -121,7 +121,7 @@ const REASON = {
   Price: L("Price", "Prix"),
   "Missing feature": L("Missing feature", "Fonctionnalité manquante"),
   "Poor adoption": L("Poor adoption", "Faible adoption"),
-  "Support experience": L("Support experience", "Expérience du support"),
+  "Support experience": L("Support experience", "Qualité du support"),
   "Moved to competitor": L("Moved to competitor", "Parti chez un concurrent"),
   "Went out of business": L("Went out of business", "Cessation d'activité"),
   Acquired: L("Acquired", "Racheté"),
@@ -129,8 +129,8 @@ const REASON = {
 };
 const OUTCOME = {
   Renewed: L("Renewed", "Renouvelé"),
-  Downgraded: L("Downgraded", "Réduit"),
-  Expanded: L("Expanded", "Étendu"),
+  Downgraded: L("Downgraded", "En baisse"),
+  Expanded: L("Expanded", "En hausse"),
   Churned: L("Churned", "Perdu"),
 };
 const ACTIVITY = {
@@ -141,10 +141,10 @@ const ACTIVITY = {
   email: L("Email", "E-mail"),
 };
 const SITUATION = {
-  check_in: L("Check-in", "Prise de nouvelles"),
+  check_in: L("Check-in", "Point de suivi"),
   at_risk: L("At-risk rescue", "Compte à risque"),
   renewal: L("Renewal", "Renouvellement"),
-  expansion: L("Expansion", "Expansion"),
+  expansion: L("Expansion", "Développement du compte"),
   win_back: L("Win-back", "Reconquête"),
 };
 const ROLE = {
@@ -153,15 +153,15 @@ const ROLE = {
   viewer: L("Viewer", "Lecteur"),
 };
 const SEGMENT = { SMB: L("SMB", "TPE/PME"), "Mid-market": L("Mid-market", "ETI") };
-const BILLING = { Paid: L("Paid", "Payé"), Overdue: L("Overdue", "En retard") };
+const BILLING = { Paid: L("Paid", "À jour"), Overdue: L("Overdue", "En retard") };
 const METRIC = {
   tpv: L("Payment volume (TPV)", "Volume de paiements (TPV)"),
   online_share: L("Online checkout share of TPV", "Part du paiement en ligne dans le TPV"),
   invoices_paid: L("Invoices paid", "Factures payées"),
-  chargeback_rate: L("Chargeback rate", "Taux de rétrofacturation"),
+  chargeback_rate: L("Chargeback rate", "Taux d'impayés"),
   none: L("No metric", "Sans indicateur"),
 };
-const SOURCE = { Onboarding: L("Onboarding", "Onboarding"), QBR: L("Business review", "Revue d'activité"), Call: L("Call", "Appel") };
+const SOURCE = { Onboarding: L("Onboarding", "Mise en route"), QBR: L("Business review", "Revue d'activité"), Call: L("Call", "Appel") };
 const GOAL_STATUS = {
   "On track": L("On track", "En bonne voie"),
   Met: L("Met", "Atteint"),
@@ -195,7 +195,7 @@ export function driverText(t: T, d: Driver): string {
     case "few_products":
       return v === 0
         ? t("No product in use", "Aucun produit utilisé")
-        : t(`${v} of 3 products held`, `${v} produit${v > 1 ? "s" : ""} sur 3`);
+        : t(`${v} of 3 products held`, `${v} produit${v > 1 ? "s" : ""} souscrit${v > 1 ? "s" : ""} sur 3`);
     case "inactive_products":
       return t(
         `${v} product${v > 1 ? "s" : ""} not used in the last 30 days`,
@@ -206,7 +206,7 @@ export function driverText(t: T, d: Driver): string {
     case "escalations":
       return t(
         `${v} escalated ticket${v > 1 ? "s" : ""} in the last 30 days`,
-        `${v} ticket${v > 1 ? "s" : ""} escaladé${v > 1 ? "s" : ""} sur 30 jours`,
+        `${v} ticket${v > 1 ? "s" : ""} remonté${v > 1 ? "s" : ""} au niveau 2 sur 30 jours`,
       );
     case "complaints":
       return t(
@@ -228,7 +228,7 @@ export function driverText(t: T, d: Driver): string {
     case "overdue":
       return t("billing overdue", "facture en retard");
     case "chargebacks":
-      return t(`chargeback rate at ${v}%`, `taux de rétrofacturation à ${v} %`);
+      return t(`chargeback rate at ${v}%`, `taux d'impayés à ${v} %`);
   }
 }
 export const driverLine = (t: T, d: Driver) => `−${Math.abs(Math.round(d.points))}: ${driverText(t, d)}`;
@@ -241,7 +241,7 @@ export function alertTitle(t: T, type: AlertType): string {
     no_contact: L("No recent contact", "Pas de contact récent"),
     contact_left: L("Main contact left", "Contact principal parti"),
     billing_overdue: L("Billing overdue", "Facture en retard"),
-    chargeback: L("High chargeback rate", "Taux de rétrofacturation élevé"),
+    chargeback: L("High chargeback rate", "Taux d'impayés élevé"),
   };
   return t(m[type].en, m[type].fr);
 }
@@ -264,11 +264,11 @@ export function alertText(t: T, a: Alert, band: Band): string {
         ? t("No meaningful contact recorded yet.", "Aucun contact utile enregistré.")
         : t(`No meaningful contact for ${v} days.`, `Aucun contact utile depuis ${v} jours.`);
     case "contact_left":
-      return t("The main contact has left the merchant.", "Le contact principal a quitté le marchand.");
+      return t("The main contact has left the merchant.", "Le contact principal a quitté l'entreprise.");
     case "billing_overdue":
       return t("An invoice is overdue.", "Une facture est en retard.");
     case "chargeback":
-      return t(`Chargeback rate at ${v}%, above 1%.`, `Taux de rétrofacturation à ${v} %, au-dessus de 1 %.`);
+      return t(`Chargeback rate at ${v}%, above 1%.`, `Taux d'impayés à ${v} %, au-dessus de 1 %.`);
   }
 }
 
@@ -277,7 +277,7 @@ export function ruleText(t: T, rule: ExpansionRule, e: Pick<Expansion, "value">,
     case "reader_no_checkout":
       return t(
         `Card-reader TPV at ${eur(e.value)}/month, no online checkout`,
-        `TPV terminal à ${eur(e.value)}/mois, sans paiement en ligne`,
+        `TPV sur terminal à ${eur(e.value)}/mois, sans paiement en ligne`,
       );
     case "checkout_no_invoicing":
       return t("Online checkout without invoicing, B2B sector", "Paiement en ligne sans facturation, secteur B2B");

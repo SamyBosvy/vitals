@@ -37,7 +37,7 @@ function CalendarPage() {
     for (const g of p.goals) {
       if (!g.due_on || g.status !== "On track") continue;
       const a = name.get(g.account_id);
-      out.push({ id: g.id, date: g.due_on, kind: "goal", title: t(`Goal due: ${g.goal}`, `Objectif : ${g.goal}`), accountId: g.account_id, account: a?.name ?? "", ownerId: a?.owner_id ?? null, late: false });
+      out.push({ id: g.id, date: g.due_on, kind: "goal", title: t(`Goal due: ${g.goal}`, `Échéance d'objectif : ${g.goal}`), accountId: g.account_id, account: a?.name ?? "", ownerId: a?.owner_id ?? null, late: false });
     }
     return out.filter((e) => owner === "all" || e.ownerId === owner);
   }, [p, owner, t]);
@@ -100,7 +100,7 @@ function CalendarPage() {
                 {list.slice(0, 3).map((e) => (
                   <li key={e.kind + e.id} className={`flex items-center gap-1 truncate text-[11px] ${e.late ? "text-band-red-fg" : ""}`}><span className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT[e.kind]}`} /><span className="truncate">{e.account}</span></li>
                 ))}
-                {list.length > 3 ? <li className="text-[11px] text-muted-foreground">{t(`+${list.length - 3} more`, `+${list.length - 3} de plus`)}</li> : null}
+                {list.length > 3 ? <li className="text-[11px] text-muted-foreground">{t(`+${list.length - 3} more`, `+${list.length - 3} autres`)}</li> : null}
               </ul>
               {list.length ? <span className="mt-1 flex gap-0.5 sm:hidden">{list.slice(0, 4).map((e) => <span key={e.kind + e.id} className={`h-1.5 w-1.5 rounded-full ${DOT[e.kind]}`} />)}</span> : null}
             </button>

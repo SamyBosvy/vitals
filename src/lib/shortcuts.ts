@@ -4,11 +4,11 @@ export const GO: Record<string, { to: string; en: string; fr: string }> = {
   t: { to: "/$mode/today", en: "Today", fr: "Aujourd'hui" },
   a: { to: "/$mode/accounts", en: "Accounts", fr: "Comptes" },
   r: { to: "/$mode/renewals", en: "Renewals", fr: "Renouvellements" },
-  e: { to: "/$mode/expansion", en: "Expansion", fr: "Expansion" },
+  e: { to: "/$mode/expansion", en: "Expansion", fr: "Opportunités" },
   w: { to: "/$mode/winback", en: "Win-back", fr: "Reconquête" },
-  p: { to: "/$mode/playbooks", en: "Playbooks", fr: "Playbooks" },
+  p: { to: "/$mode/playbooks", en: "Playbooks", fr: "Plans d'action" },
   d: { to: "/$mode/dashboards", en: "Dashboards", fr: "Tableaux de bord" },
-  s: { to: "/$mode/settings", en: "Settings", fr: "Réglages" },
+  s: { to: "/$mode/settings", en: "Settings", fr: "Paramètres" },
 };
 export const GO_WINDOW_MS = 1500;
 

@@ -10,14 +10,14 @@ import { useWorkspace } from "@/lib/workspace";
 const PAGES = [
   { to: "/$mode/today", en: "Today", fr: "Aujourd'hui" },
   { to: "/$mode/accounts", en: "Accounts", fr: "Comptes" },
-  { to: "/$mode/expansion", en: "Expansion", fr: "Expansion" },
+  { to: "/$mode/expansion", en: "Expansion", fr: "Opportunités" },
   { to: "/$mode/winback", en: "Win-back", fr: "Reconquête" },
   { to: "/$mode/renewals", en: "Renewals", fr: "Renouvellements" },
-  { to: "/$mode/playbooks", en: "Playbooks", fr: "Playbooks" },
+  { to: "/$mode/playbooks", en: "Playbooks", fr: "Plans d'action" },
   { to: "/$mode/dashboards", en: "Dashboards", fr: "Tableaux de bord" },
   { to: "/$mode/workload", en: "Workload balancing", fr: "Équilibrage de la charge" },
   { to: "/$mode/audit", en: "Audit log", fr: "Journal d'audit" },
-  { to: "/$mode/settings", en: "Settings", fr: "Réglages" },
+  { to: "/$mode/settings", en: "Settings", fr: "Paramètres" },
 ] as const;
 
 /** Ctrl/Cmd+K: jump to any account, contact or page. Contacts load only when the palette first opens. */
@@ -44,10 +44,10 @@ export function SearchPalette({ open, onOpenChange }: { open: boolean; onOpenCha
 
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
-      <CommandInput value={q} onValueChange={setQ} placeholder={t("Search merchants, contacts or pages…", "Rechercher marchands, contacts ou pages…")} />
+      <CommandInput value={q} onValueChange={setQ} placeholder={t("Search merchants, contacts or pages…", "Rechercher un commerçant, un contact ou une page…")} />
       <CommandList>
         <CommandEmpty>{t("No match.", "Aucun résultat.")}</CommandEmpty>
-        <CommandGroup heading={t("Merchants", "Marchands")}>
+        <CommandGroup heading={t("Merchants", "Commerçants")}>
           {p.accounts.map((a) => (
             <CommandItem key={a.id} value={`m ${a.name} ${a.country} ${a.sector}`} onSelect={() => go(() => void navigate({ to: "/$mode/accounts/$id", params: { mode, id: a.id } }))}>
               <Building2 className="mr-2 h-4 w-4" aria-hidden="true" />

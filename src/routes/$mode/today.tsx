@@ -115,7 +115,7 @@ function Today() {
       <p className="-mt-2 mb-5 flex flex-wrap items-center gap-2 text-sm [&>*]:rounded-full [&>*]:border [&>*]:bg-card [&>*]:px-3 [&>*]:py-1" aria-label={t("Summary", "Résumé")}>
         {summary.atRiskRenewals ? (
           <Link to="/$mode/accounts" params={{ mode }} search={{ risk: "90", ...(csm !== "all" ? { owner: csm } : {}) }} className="font-semibold underline-offset-4 hover:underline">
-            {t(`${summary.atRiskRenewals} at-risk ${summary.atRiskRenewals === 1 ? "account renews" : "accounts renew"} in the next ${SUMMARY_WINDOW_DAYS} days · ${f.eur(summary.atStake)} at stake`, `${summary.atRiskRenewals} ${summary.atRiskRenewals === 1 ? "compte à risque renouvelle" : "comptes à risque renouvellent"} sous ${SUMMARY_WINDOW_DAYS} jours · ${f.eur(summary.atStake)} en jeu`)}
+            {t(`${summary.atRiskRenewals} at-risk ${summary.atRiskRenewals === 1 ? "account renews" : "accounts renew"} in the next ${SUMMARY_WINDOW_DAYS} days · ${f.eur(summary.atStake)} at stake`, `${summary.atRiskRenewals} ${summary.atRiskRenewals === 1 ? "compte à risque arrive à renouvellement" : "comptes à risque arrivent à renouvellement"} sous ${SUMMARY_WINDOW_DAYS} jours · ${f.eur(summary.atStake)} en jeu`)}
             {summary.redRenewals ? <span className="font-normal text-band-red-fg">{t(` (${summary.redRenewals} red)`, ` (${summary.redRenewals} rouge${summary.redRenewals > 1 ? "s" : ""})`)}</span> : null}
           </Link>
         ) : <span className="font-semibold">{t(`No at-risk renewals in the next ${SUMMARY_WINDOW_DAYS} days`, `Aucun renouvellement à risque sous ${SUMMARY_WINDOW_DAYS} jours`)}</span>}
@@ -231,7 +231,7 @@ function Today() {
                             <ListChecks className="h-4 w-4" aria-hidden="true" />
                             {t("Start", "Lancer")}: {templateName(t, tpl)}
                           </Button>
-                        ) : running ? <span className="inline-flex items-center rounded-md border px-2 text-xs text-muted-foreground">{t("Playbook running", "Playbook en cours")}</span> : null}
+                        ) : running ? <span className="inline-flex items-center rounded-md border px-2 text-xs text-muted-foreground">{t("Playbook running", "Plan d'action en cours")}</span> : null}
                         <Button size="sm" variant="outline" onClick={() => setDraft({ account, situation: SITUATION_FOR[first.type], reason: alerts.map((x) => alertText(t, x, band)).join(" ") })}>
                           <Mail className="h-4 w-4" aria-hidden="true" />{t("Draft email", "Rédiger un e-mail")}
                         </Button>
@@ -272,7 +272,7 @@ function Today() {
                 const late = k.due_date < p.today;
                 return (
                   <li key={k.id} className="flex items-start gap-3 rounded-lg border bg-card p-3">
-                    <Checkbox className="mt-0.5 h-5 w-5" aria-label={t("Mark done", "Marquer comme fait")} checked={false} onCheckedChange={() => void toggleTask(k.id, k.account_id, true)} />
+                    <Checkbox className="mt-0.5 h-5 w-5" aria-label={t("Mark done", "Marquer comme terminée")} checked={false} onCheckedChange={() => void toggleTask(k.id, k.account_id, true)} />
                     <div className="min-w-0 flex-1 text-sm">
                       {k.title === VALUE_TASK && acc ? (
                         <Link to="/$mode/accounts/$id" params={{ mode, id: acc.id }} search={{ tab: "value" }} className="font-medium underline underline-offset-4">{t(k.title, k.title_fr || k.title)}</Link>

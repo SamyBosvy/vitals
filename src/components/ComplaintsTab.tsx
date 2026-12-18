@@ -17,7 +17,7 @@ import { ListPlaceholder } from "./Placeholders";
 type Row = Tables<"complaints">;
 
 export const categoryLabel = (t: T, k: string) =>
-  ({ payouts: t("Payouts", "Versements"), fees: t("Fees and pricing", "Frais et tarifs"), chargebacks: t("Chargebacks", "Rétrofacturations"), hardware: t("Card reader", "Terminal"), account_access: t("Account access", "Accès au compte"), service: t("Service quality", "Qualité de service"), other: t("Other", "Autre") })[k] ?? k;
+  ({ payouts: t("Payouts", "Versements"), fees: t("Fees and pricing", "Frais et tarifs"), chargebacks: t("Chargebacks", "Impayés"), hardware: t("Card reader", "Terminal"), account_access: t("Account access", "Accès au compte"), service: t("Service quality", "Qualité de service"), other: t("Other", "Autre") })[k] ?? k;
 const channelLabel = (t: T, k: string) => ({ email: t("Email", "E-mail"), phone: t("Phone", "Téléphone"), chat: t("Chat", "Chat"), letter: t("Letter", "Courrier") })[k] ?? k;
 const statusLabel = (t: T, k: string) => ({ open: t("Open", "Ouverte"), resolved: t("Resolved", "Résolue"), escalated: t("Escalated to ombudsman", "Transmise au médiateur") })[k] ?? k;
 
@@ -33,14 +33,14 @@ export function ComplaintsTab({ account, complaints, loading }: { account: Accou
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label={t("Open", "Ouvertes")} value={s.open + s.escalated} hint={s.escalated ? t(`${s.escalated} with the ombudsman`, `${s.escalated} chez le médiateur`) : undefined} />
-        <Stat label={t("Past the deadline", "Hors délai")} value={s.overdue} hint={s.dueSoon ? t(`${s.dueSoon} due within 3 business days`, `${s.dueSoon} à rendre sous 3 jours ouvrés`) : t(`Answer within ${RESPONSE_BUSINESS_DAYS} business days`, `Réponse sous ${RESPONSE_BUSINESS_DAYS} jours ouvrés`)} />
+        <Stat label={t("Past the deadline", "Hors délai")} value={s.overdue} hint={s.dueSoon ? t(`${s.dueSoon} due within 3 business days`, `${s.dueSoon} à traiter sous 3 jours ouvrés`) : t(`Answer within ${RESPONSE_BUSINESS_DAYS} business days`, `Réponse sous ${RESPONSE_BUSINESS_DAYS} jours ouvrés`)} />
         <Stat label={t("Median time to resolve", "Délai médian de résolution")} value={s.medianDaysToResolve === null ? "–" : t(`${s.medianDaysToResolve} days`, `${s.medianDaysToResolve} jours`)} hint={t(`${s.resolved12m} resolved in 12 months, business days`, `${s.resolved12m} résolues sur 12 mois, jours ouvrés`)} />
-        <Stat label={t("Redress paid, 12 months", "Réparations versées, 12 mois")} value={f.eur(s.redress12m)} />
+        <Stat label={t("Redress paid, 12 months", "Dédommagements versés, 12 mois")} value={f.eur(s.redress12m)} />
       </div>
       <div className="flex justify-end">
         <Button onClick={() => { if (ws.guard(account)) setEdit("new"); }}><Plus className="h-4 w-4" aria-hidden="true" />{t("Log a complaint", "Enregistrer une réclamation")}</Button>
       </div>
-      {complaints.length === 0 ? <Empty>{t("No complaints logged for this merchant.", "Aucune réclamation enregistrée pour ce marchand.")}</Empty> : (
+      {complaints.length === 0 ? <Empty>{t("No complaints logged for this merchant.", "Aucune réclamation enregistrée pour ce commerçant.")}</Empty> : (
         <ul className="space-y-2">
           {complaints.map((c) => {
             const d = deadlineOf(c, ws.p.today);
@@ -61,7 +61,7 @@ export function ComplaintsTab({ account, complaints, loading }: { account: Accou
                     </span>
                   </div>
                   <p className="mt-1 text-sm">{c.summary}</p>
-                  {c.outcome ? <p className="mt-1 text-sm text-muted-foreground">{t("Outcome:", "Résultat :")} {c.outcome}{Number(c.redress_eur) ? ` · ${t("redress", "réparation")} ${f.eur(Number(c.redress_eur))}` : ""}</p> : null}
+                  {c.outcome ? <p className="mt-1 text-sm text-muted-foreground">{t("Outcome:", "Résultat :")} {c.outcome}{Number(c.redress_eur) ? ` · ${t("redress", "dédommagement")} ${f.eur(Number(c.redress_eur))}` : ""}</p> : null}
                 </button>
               </li>
             );
@@ -120,9 +120,9 @@ function ComplaintDialog({ account, complaint, open, onOpenChange }: { account: 
         <Field label={t("Channel", "Canal")}><Select value={v.channel} onChange={(e) => setV({ ...v, channel: e.target.value })}>{CHANNELS.map((k) => <option key={k} value={k}>{channelLabel(t, k)}</option>)}</Select></Field>
         <Field label={t("Category", "Catégorie")}><Select value={v.category} onChange={(e) => setV({ ...v, category: e.target.value })}>{CATEGORIES.map((k) => <option key={k} value={k}>{categoryLabel(t, k)}</option>)}</Select></Field>
         <Field label={t("Status", "Statut")}><Select value={v.status} onChange={(e) => setV({ ...v, status: e.target.value, resolved_on: e.target.value === "resolved" && !v.resolved_on ? ws.p.today : v.resolved_on })}>{STATUSES.map((k) => <option key={k} value={k}>{statusLabel(t, k)}</option>)}</Select></Field>
-        <Field label={t("What the merchant says", "Ce que dit le marchand")} className="sm:col-span-2"><Textarea rows={3} maxLength={1000} value={v.summary} onChange={(e) => setV({ ...v, summary: e.target.value })} /></Field>
+        <Field label={t("What the merchant says", "Ce que dit le commerçant")} className="sm:col-span-2"><Textarea rows={3} maxLength={1000} value={v.summary} onChange={(e) => setV({ ...v, summary: e.target.value })} /></Field>
         {v.status === "resolved" ? <Field label={t("Resolved on", "Résolue le")}><Input type="date" value={v.resolved_on} min={v.opened_on} onChange={(e) => setV({ ...v, resolved_on: e.target.value })} /></Field> : null}
-        <Field label={t("Redress paid (EUR)", "Réparation versée (EUR)")}><Input type="number" min={0} step="0.01" value={v.redress_eur} onChange={(e) => setV({ ...v, redress_eur: e.target.value })} /></Field>
+        <Field label={t("Redress paid (EUR)", "Dédommagement versé (EUR)")}><Input type="number" min={0} step="0.01" value={v.redress_eur} onChange={(e) => setV({ ...v, redress_eur: e.target.value })} /></Field>
         <Field label={t("Outcome and root cause", "Résultat et cause")} className="sm:col-span-2"><Textarea rows={3} maxLength={1000} value={v.outcome} onChange={(e) => setV({ ...v, outcome: e.target.value })} /></Field>
       </div>
     </Modal>

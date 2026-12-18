@@ -84,8 +84,8 @@ function WorkloadPage() {
 
   return (
     <>
-      <PageHeader title={t("Workload balancing", "Équilibrage de la charge")} subtitle={t("See each CSM's load, plan moves, and check the before and after before you apply them.", "Voir la charge de chaque CSM, préparer des transferts et comparer avant/après avant de les appliquer.")}>
-        <Button variant="outline" asChild><Link to="/$mode/dashboards" params={{ mode }}>{t("Back to Dashboards", "Retour aux tableaux")}</Link></Button>
+      <PageHeader title={t("Workload balancing", "Équilibrage de la charge")} subtitle={t("See each CSM's load, plan moves, and check the before and after before you apply them.", "Consultez la charge de chaque CSM, préparez des transferts et comparez l'avant/après avant de les appliquer.")}>
+        <Button variant="outline" asChild><Link to="/$mode/dashboards" params={{ mode }}>{t("Back to Dashboards", "Retour aux tableaux de bord")}</Link></Button>
       </PageHeader>
 
       {!ws.isDemo && !ws.isLead ? <p role="status" className="mb-4 rounded-md border px-3 py-2 text-sm">{t("Only the CS Lead can apply moves. You can still plan and compare.", "Seul le responsable CS peut appliquer les transferts. Vous pouvez quand même préparer et comparer.")}</p> : null}
@@ -139,12 +139,12 @@ function WorkloadPage() {
           <Button onClick={suggest} disabled={csmIds.length < 2}><Sparkles className="h-4 w-4" aria-hidden="true" />{t("Suggest a balance", "Suggérer un équilibrage")}</Button>
           {moves.size ? <Button variant="ghost" onClick={() => setMoves(new Map())}>{t("Clear plan", "Effacer le plan")}</Button> : null}
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">{t(`Suggestions never move accounts renewing within ${KEEP_IF_RENEWING_WITHIN} days, in a running playbook, or with open alerts. Untick a CSM to leave them out.`, `Les suggestions ne déplacent jamais un compte qui renouvelle sous ${KEEP_IF_RENEWING_WITHIN} jours, en playbook ou avec des alertes ouvertes. Décochez un CSM pour l'exclure.`)}</p>
+        <p className="mt-2 text-xs text-muted-foreground">{t(`Suggestions never move accounts renewing within ${KEEP_IF_RENEWING_WITHIN} days, in a running playbook, or with open alerts. Untick a CSM to leave them out.`, `Les suggestions ne déplacent jamais un compte à renouveler sous ${KEEP_IF_RENEWING_WITHIN} jours, avec un plan d'action en cours ou avec des alertes ouvertes. Décochez un CSM pour l'exclure.`)}</p>
       </section>
 
       <div className="grid gap-5 lg:grid-cols-2">
         <section aria-labelledby="pick-h" className="rounded-lg border bg-card p-4">
-          <h2 id="pick-h" className="mb-3 font-semibold">{t("Move accounts by hand", "Transférer à la main")}</h2>
+          <h2 id="pick-h" className="mb-3 font-semibold">{t("Move accounts by hand", "Transférer des comptes manuellement")}</h2>
           <div className="mb-3 grid gap-2 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
             <Select aria-label={t("From", "De")} value={from} onChange={(e) => { setFrom(e.target.value); setPicked(new Set()); }}>
               {p.members.map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
@@ -164,7 +164,7 @@ function WorkloadPage() {
                   <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-accent">
                     <Checkbox checked={picked.has(r.id)} onCheckedChange={(c) => { const s = new Set(picked); if (c === true) s.add(r.id); else s.delete(r.id); setPicked(s); }} />
                     <span className="min-w-0 flex-1 truncate">{a.name}</span>
-                    {locked ? <Lock className="h-3.5 w-3.5 text-muted-foreground" aria-label={t("Better kept: renewing soon, in a playbook or with open alerts", "À garder : renouvellement proche, playbook ou alertes ouvertes")} /> : null}
+                    {locked ? <Lock className="h-3.5 w-3.5 text-muted-foreground" aria-label={t("Better kept: renewing soon, in a playbook or with open alerts", "À garder : renouvellement proche, plan d'action en cours ou alertes ouvertes")} /> : null}
                     <span className="tabular-nums text-muted-foreground">{f.eur(r.annual_revenue)}</span>
                     {a.health ? <HealthBadge score={a.health.score} band={a.health.band} /> : <ChurnedTag />}
                   </label>
@@ -177,7 +177,7 @@ function WorkloadPage() {
 
         <section aria-labelledby="plan-h" className="rounded-lg border bg-card p-4">
           <h2 id="plan-h" className="mb-3 font-semibold">{t("Plan", "Plan")} <span className="text-sm font-normal tabular-nums text-muted-foreground">({moves.size})</span></h2>
-          {moves.size === 0 ? <p className="text-sm text-muted-foreground">{t("No moves yet. Suggest a balance or pick accounts by hand.", "Aucun transfert. Suggérez un équilibrage ou choisissez des comptes à la main.")}</p> : (
+          {moves.size === 0 ? <p className="text-sm text-muted-foreground">{t("No moves yet. Suggest a balance or pick accounts by hand.", "Aucun transfert. Suggérez un équilibrage ou choisissez des comptes manuellement.")}</p> : (
             <>
               <ul className="max-h-80 space-y-1 overflow-y-auto pr-1">
                 {[...moves].map(([id, owner]) => {

@@ -61,7 +61,7 @@ function SettingsPage() {
   const sum = WEIGHT_KEYS.reduce((s, k) => s + (Number(weights[k]) || 0), 0);
   const weightLabel: Record<keyof Weights, string> = {
     tpv: t("TPV trend", "Tendance du TPV"), adoption: t("Product adoption", "Adoption des produits"), support: t("Support and complaints", "Support et réclamations"),
-    engagement: t("Engagement (logins and contact)", "Engagement (connexions et contact)"), billing: t("Billing and chargebacks", "Facturation et rétrofacturations"),
+    engagement: t("Engagement (logins and contact)", "Engagement (connexions et contact)"), billing: t("Billing and chargebacks", "Facturation et impayés"),
   };
   const leadOnly = () => {
     if (ws.isDemo) return ws.guard();
@@ -76,7 +76,7 @@ function SettingsPage() {
   };
   const saveRules = async () => {
     if (!leadOnly()) return;
-    await ws.save(supabase.from("settings").update({ expansion_rules: rulesJson(p, { rules }) as unknown as Json }).eq("workspace_id", ws.wsId), t("Expansion rules saved.", "Règles d'expansion enregistrées."));
+    await ws.save(supabase.from("settings").update({ expansion_rules: rulesJson(p, { rules }) as unknown as Json }).eq("workspace_id", ws.wsId), t("Expansion rules saved.", "Règles de développement enregistrées."));
   };
 
   /* ----- templates ----- */
@@ -122,7 +122,7 @@ function SettingsPage() {
     engagement: { label: t("Logins and contact", "Connexions et contact"), columns: "account,logins_per_week,last_login,last_contact" },
     support: { label: t("Support tickets and complaints", "Tickets et réclamations"), columns: "account,tickets_opened,tickets_escalated,complaints" },
     satisfaction: { label: "CSAT / NPS", columns: "account,csat,nps" },
-    billing: { label: t("Billing and chargebacks", "Facturation et rétrofacturations"), columns: "account,billing_status,chargeback_rate" },
+    billing: { label: t("Billing and chargebacks", "Facturation et impayés"), columns: "account,billing_status,chargeback_rate" },
   };
   const onFile = async (file: File | undefined) => {
     if (!file || !ws.guard()) return;
@@ -263,7 +263,7 @@ function SettingsPage() {
 
   return (
     <>
-      <PageHeader title={t("Settings", "Réglages")} {...(ws.role ? { subtitle: `${t("Your role:", "Votre rôle :")} ${labels.role(t, ws.role)}` } : {})} />
+      <PageHeader title={t("Settings", "Paramètres")} {...(ws.role ? { subtitle: `${t("Your role:", "Votre rôle :")} ${labels.role(t, ws.role)}` } : {})} />
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title={t("Language and display", "Langue et affichage")}>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -272,7 +272,7 @@ function SettingsPage() {
             </Field>
             <Field label={t("Theme", "Thème")}>
               <Select value={theme} onChange={(e) => setTheme(e.target.value === "dark" ? "dark" : e.target.value === "light" ? "light" : "system")}>
-                <option value="system">{t("Same as this device", "Comme l'appareil")}</option>
+                <option value="system">{t("Same as this device", "Identique à l'appareil")}</option>
                 <option value="light">{t("Light", "Clair")}</option>
                 <option value="dark">{t("Dark", "Sombre")}</option>
               </Select>
@@ -282,7 +282,7 @@ function SettingsPage() {
 
         <Section title={t("Download the app", "Télécharger l'application")} note={t("Install Vitals on your phone or computer and open it like any other app.", "Installez Vitals sur votre téléphone ou votre ordinateur et ouvrez-le comme une application.")}>
           <InstallButton variant="default" className="min-h-12 w-full sm:w-auto" />
-          <p className="mt-2 text-xs text-muted-foreground">{t("The button disappears once Vitals runs as an installed app.", "Le bouton disparaît quand Vitals s'exécute comme application installée.")}</p>
+          <p className="mt-2 text-xs text-muted-foreground">{t("The button disappears once Vitals runs as an installed app.", "Le bouton disparaît une fois Vitals installé comme application.")}</p>
         </Section>
 
         <Section title={t("Health model", "Modèle de santé")} note={t("Weights of each part of the 0–100 score. Green 70–100, amber 40–69, red 0–39.", "Pondération de chaque partie du score de 0 à 100. Vert 70–100, orange 40–69, rouge 0–39.")}>
@@ -293,18 +293,18 @@ function SettingsPage() {
                 <span className="flex items-center gap-1"><Input type="number" min={0} max={100} inputMode="numeric" value={weights[k]} disabled={readOnly} onChange={(e) => setWeights((w) => ({ ...w, [k]: Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0))) }))} className="text-right tabular-nums" />%</span>
               </label>
             ))}
-            <div className={`flex justify-between border-t pt-3 text-sm font-medium tabular-nums ${sum === 100 ? "" : "text-band-red-fg"}`}><span>{t("Total", "Total")}</span><span>{sum}%{sum === 100 ? "" : ` · ${t("must be 100%", "doit faire 100 %")}`}</span></div>
+            <div className={`flex justify-between border-t pt-3 text-sm font-medium tabular-nums ${sum === 100 ? "" : "text-band-red-fg"}`}><span>{t("Total", "Total")}</span><span>{sum}%{sum === 100 ? "" : ` · ${t("must be 100%", "doit être égal à 100 %")}`}</span></div>
             <Button onClick={saveWeights} disabled={readOnly && !ws.isDemo}>{t("Save health model", "Enregistrer le modèle")}</Button>
             {readOnly && !ws.isDemo ? <p className="text-xs text-muted-foreground">{t("Only the CS Lead can change the health model.", "Seul le responsable CS peut modifier le modèle de santé.")}</p> : null}
           </div>
         </Section>
 
-        <Section title={t("Expansion rules", "Règles d'expansion")} note={t("Applied to green and amber accounts.", "Appliquées aux comptes verts et orange.")}>
+        <Section title={t("Expansion rules", "Règles de développement")} note={t("Applied to green and amber accounts.", "Appliquées aux comptes verts et orange.")}>
           <div className="space-y-4 text-sm">
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
               <div>
                 <div className="font-medium">{t("Card reader without online checkout", "Terminal sans paiement en ligne")}</div>
-                <label className="mt-1 flex flex-wrap items-center gap-2 text-muted-foreground">{t("Card-reader TPV above", "TPV terminal supérieur à")}<Input type="number" min={0} step={500} inputMode="numeric" disabled={readOnly} value={rules.reader_no_checkout.min_reader_tpv} onChange={(e) => setRules((r) => ({ ...r, reader_no_checkout: { ...r.reader_no_checkout, min_reader_tpv: Math.max(0, Number(e.target.value) || 0) } }))} className="w-28 text-right tabular-nums" />{t("€ / month", "€ / mois")}</label>
+                <label className="mt-1 flex flex-wrap items-center gap-2 text-muted-foreground">{t("Card-reader TPV above", "TPV sur terminal supérieur à")}<Input type="number" min={0} step={500} inputMode="numeric" disabled={readOnly} value={rules.reader_no_checkout.min_reader_tpv} onChange={(e) => setRules((r) => ({ ...r, reader_no_checkout: { ...r.reader_no_checkout, min_reader_tpv: Math.max(0, Number(e.target.value) || 0) } }))} className="w-28 text-right tabular-nums" />{t("€ / month", "€ / mois")}</label>
               </div>
               <Switch aria-label={t("Enable rule", "Activer la règle")} disabled={readOnly} checked={rules.reader_no_checkout.enabled} onCheckedChange={(c) => setRules((r) => ({ ...r, reader_no_checkout: { ...r.reader_no_checkout, enabled: c } }))} />
             </div>
@@ -314,7 +314,7 @@ function SettingsPage() {
             </div>
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 border-t pt-4">
               <div>
-                <div className="font-medium">{t("Growing on the entry plan", "En croissance sur l'offre d'entrée")}</div>
+                <div className="font-medium">{t("Growing on the entry plan", "En croissance avec l'offre d'entrée")}</div>
                 <label className="mt-1 flex flex-wrap items-center gap-2 text-muted-foreground">{t("TPV up at least", "TPV en hausse d'au moins")}<Input type="number" min={0} max={500} inputMode="numeric" disabled={readOnly} value={rules.growth_entry_plan.min_growth_pct} onChange={(e) => setRules((r) => ({ ...r, growth_entry_plan: { ...r.growth_entry_plan, min_growth_pct: Math.max(0, Number(e.target.value) || 0) } }))} className="w-20 text-right tabular-nums" />{t("% over 3 months", "% sur 3 mois")}</label>
               </div>
               <Switch aria-label={t("Enable rule", "Activer la règle")} disabled={readOnly} checked={rules.growth_entry_plan.enabled} onCheckedChange={(c) => setRules((r) => ({ ...r, growth_entry_plan: { ...r.growth_entry_plan, enabled: c } }))} />
@@ -326,13 +326,13 @@ function SettingsPage() {
         <Section title={t("Team targets", "Objectifs d'équipe")} note={t("Shown on Dashboards against the actual figures, for the team and per CSM.", "Affichés dans les tableaux de bord face aux chiffres réels, pour l'équipe et par CSM.")}>
           <TargetsSection />
         </Section>
-        <Section title={t("Automations", "Automatisations")} note={t("Start the right playbook on its own when an account meets a condition.", "Lancer automatiquement le bon playbook quand un compte remplit une condition.")}>
+        <Section title={t("Automations", "Automatisations")} note={t("Start the right playbook on its own when an account meets a condition.", "Lancer automatiquement le bon plan d'action quand un compte remplit une condition.")}>
           <AutomationsSection />
         </Section>
         <Section title={t("Weekly digest email", "E-mail récapitulatif hebdomadaire")}>
           <DigestPreview />
         </Section>
-        <Section title={t("Playbook templates", "Modèles de playbook")}>
+        <Section title={t("Playbook templates", "Modèles de plans d'action")}>
           <ul className="divide-y">
             {p.templates.map((tpl) => (
               <li key={tpl.id} className="flex items-center justify-between gap-3 py-2 text-sm">
@@ -375,12 +375,12 @@ function SettingsPage() {
           </Section>
         ) : null}
 
-        <Section title={t("Privacy and your data", "Confidentialité et vos données")}>
+        <Section title={t("Privacy and your data", "Confidentialité et données")}>
           <div className="space-y-2 text-sm text-muted-foreground">
-            <p>{t("Vitals stores business contact details of merchants (name, role, work email) and your own name and email. Only signed-in members of your team can see them.", "Vitals conserve les coordonnées professionnelles des marchands (nom, fonction, e-mail professionnel) ainsi que votre nom et votre e-mail. Seuls les membres connectés de votre équipe peuvent les voir.")}</p>
+            <p>{t("Vitals stores business contact details of merchants (name, role, work email) and your own name and email. Only signed-in members of your team can see them.", "Vitals conserve les coordonnées professionnelles des commerçants (nom, fonction, e-mail professionnel) ainsi que votre nom et votre e-mail. Seuls les membres connectés de votre équipe peuvent les voir.")}</p>
             <p>{t("There are no analytics and no third-party trackers. The demo contains fictional data only.", "Il n'y a ni outil d'analyse ni traceur tiers. La démo ne contient que des données fictives.")}</p>
             <p>{t("AI is used only to draft outreach emails and rewrite the weekly account brief, from that account's own data. Vitals never sends AI drafts; the only emails it sends are invites and the Monday digest.", "L'IA sert uniquement à rédiger des e-mails et à réécrire le point hebdomadaire d'un compte, à partir de ses propres données. Vitals n'envoie jamais de brouillon IA ; il n'envoie que les invitations et le récapitulatif du lundi.")}</p>
-            <p>{t("You can export everything or delete your account at any time. The CS Lead can delete any merchant account and all data linked to it.", "Vous pouvez tout exporter ou supprimer votre compte à tout moment. Le responsable CS peut supprimer tout compte marchand et les données qui y sont liées.")}</p>
+            <p>{t("You can export everything or delete your account at any time. The CS Lead can delete any merchant account and all data linked to it.", "Vous pouvez tout exporter ou supprimer votre compte à tout moment. Le responsable CS peut supprimer tout compte commerçant et les données qui y sont liées.")}</p>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button variant="outline" onClick={exportAll}><Download className="h-4 w-4" aria-hidden="true" />{t("Export all data (JSON + CSV)", "Exporter toutes les données (JSON + CSV)")}</Button>
@@ -398,7 +398,7 @@ function SettingsPage() {
         open={confirmDelete}
         onOpenChange={setConfirmDelete}
         title={t("Delete your account?", "Supprimer votre compte ?")}
-        description={t("Your sign-in and profile are removed for good. Merchant accounts you own stay in Vitals without an owner.", "Votre accès et votre profil sont supprimés définitivement. Les comptes marchands dont vous êtes responsable restent dans Vitals, sans responsable.")}
+        description={t("Your sign-in and profile are removed for good. Merchant accounts you own stay in Vitals without an owner.", "Votre accès et votre profil sont supprimés définitivement. Les comptes commerçants dont vous êtes responsable restent dans Vitals, sans responsable.")}
         footer={<><Button variant="outline" onClick={() => setConfirmDelete(false)}>{t("Keep my account", "Conserver mon compte")}</Button><Button variant="destructive" onClick={deleteAccount}>{t("Delete my account", "Supprimer mon compte")}</Button></>}
       >
         <p className="text-sm text-muted-foreground">{t("Export your data first if you want a copy.", "Exportez d'abord vos données si vous souhaitez en garder une copie.")}</p>

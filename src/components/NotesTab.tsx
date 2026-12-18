@@ -60,7 +60,7 @@ export function NotesTab({ account: a, activities, loading }: { account: Account
       </section>
 
       <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); void add(); }}>
-        <Textarea aria-label={t("New note", "Nouvelle note")} rows={3} maxLength={NOTE_MAX} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t("What happened, what you agreed, what to watch. Saved with your name and today's date.", "Ce qui s'est passé, ce qui est convenu, à surveiller. Enregistré avec votre nom et la date du jour.")}
+        <Textarea aria-label={t("New note", "Nouvelle note")} rows={3} maxLength={NOTE_MAX} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t("What happened, what you agreed, what to watch. Saved with your name and today's date.", "Ce qui s'est passé, ce qui a été convenu, ce qu'il faut surveiller. Enregistré avec votre nom et la date du jour.")}
           onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void add(); } }} />
         {ws.p.members.length > 1 ? (
           <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
@@ -103,7 +103,7 @@ export function NotesTab({ account: a, activities, loading }: { account: Account
                 )}
                 {deleting === n.id ? (
                   <div role="alert" className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-destructive/40 p-2">
-                    <span>{t("Delete this note? This can't be undone.", "Supprimer cette note ? C'est définitif.")}</span>
+                    <span>{t("Delete this note? This can't be undone.", "Supprimer cette note ? Cette action est définitive.")}</span>
                     <Button size="sm" variant="destructive" onClick={() => void remove(n.id)}>{t("Delete", "Supprimer")}</Button>
                     <Button size="sm" variant="ghost" onClick={() => setDeleting(null)}>{t("Keep", "Garder")}</Button>
                   </div>

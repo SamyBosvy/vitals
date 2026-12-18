@@ -55,14 +55,14 @@ function ModelPage() {
         <Button variant="outline" onClick={exportCsv} disabled={!r.rows.length}><Download className="h-4 w-4" aria-hidden="true" />{t("Export CSV", "Exporter en CSV")}</Button>
       </PageHeader>
       {hist.isLoading ? <ListPlaceholder rows={6} /> : r.rows.length === 0 ? (
-        <Empty>{t("No renewal has a stored score before it yet. Record renewal outcomes and let the daily score run; this page fills in on its own.", "Aucun renouvellement n'a encore de score enregistré avant lui. Enregistrez les résultats et laissez tourner le score quotidien ; cette page se remplira seule.")}</Empty>
+        <Empty>{t("No renewal has a stored score before it yet. Record renewal outcomes and let the daily score run; this page fills in on its own.", "Aucun renouvellement n'est encore précédé d'un score enregistré. Enregistrez les résultats de renouvellement et laissez le calcul quotidien des scores s'exécuter ; cette page se remplira d'elle-même.")}</Empty>
       ) : (
         <>
           <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Stat label={t("Hit rate", "Taux de détection")} value={r.hitRate === null ? "–" : `${f.num(r.hitRate)}%`} hint={t(`${r.caught} of ${r.caught + r.missed} churns and downgrades flagged amber or red`, `${r.caught} sur ${r.caught + r.missed} pertes et baisses signalées orange ou rouge`)} />
-            <Stat label={t("Precision", "Précision")} value={r.precision === null ? "–" : `${f.num(r.precision)}%`} hint={t(`${r.caught} of ${r.caught + r.falseAlarm} flags ended in churn or downgrade`, `${r.caught} sur ${r.caught + r.falseAlarm} signalements ont fini en perte ou baisse`)} />
+            <Stat label={t("Hit rate", "Taux de détection")} value={r.hitRate === null ? "–" : `${f.num(r.hitRate)}%`} hint={t(`${r.caught} of ${r.caught + r.missed} churns and downgrades flagged amber or red`, `${r.caught} sur ${r.caught + r.missed} pertes et baisses signalées en orange ou en rouge`)} />
+            <Stat label={t("Precision", "Précision")} value={r.precision === null ? "–" : `${f.num(r.precision)}%`} hint={t(`${r.caught} of ${r.caught + r.falseAlarm} flags ended in churn or downgrade`, `${r.caught} sur ${r.caught + r.falseAlarm} signalements ont abouti à une perte ou à une baisse`)} />
             <Stat label={t("Missed", "Manqués")} value={r.missed} hint={t("Green before, lost or downgraded after", "Vert avant, perdu ou en baisse après")} />
-            <Stat label={t("False alarms", "Fausses alertes")} value={r.falseAlarm} hint={t("Flagged, then renewed or expanded", "Signalé, puis renouvelé ou étendu")} />
+            <Stat label={t("False alarms", "Fausses alertes")} value={r.falseAlarm} hint={t("Flagged, then renewed or expanded", "Signalé, puis renouvelé ou en hausse")} />
           </div>
 
           <section className="mb-5 rounded-lg border bg-card p-4">
@@ -81,7 +81,7 @@ function ModelPage() {
 
           <section className="mb-5 rounded-lg border bg-card p-4">
             <h2 className="text-sm font-semibold">{t("Complaints as a churn signal", "Les réclamations comme signal de perte")}</h2>
-            <p className="mt-1 text-xs text-muted-foreground">{t("Churn and downgrade rate for renewals with a complaint logged in the 90 days before, against those without.", "Taux de perte et de baisse des renouvellements avec une réclamation dans les 90 jours précédents, comparé à ceux sans.")}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t("Churn and downgrade rate for renewals with a complaint logged in the 90 days before, against those without.", "Taux de perte et de baisse des renouvellements avec une réclamation dans les 90 jours précédents, comparé aux renouvellements sans réclamation.")}</p>
             <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
               <div className="rounded-md border p-3"><dt className="text-xs text-muted-foreground">{t("With a complaint", "Avec réclamation")}</dt><dd className="text-xl font-semibold tabular-nums">{byComplaint.with.rate === null ? "–" : `${f.num(byComplaint.with.rate)}%`}</dd><dd className="text-xs text-muted-foreground">{byComplaint.with.bad}/{byComplaint.with.renewals}</dd></div>
               <div className="rounded-md border p-3"><dt className="text-xs text-muted-foreground">{t("Without", "Sans")}</dt><dd className="text-xl font-semibold tabular-nums">{byComplaint.without.rate === null ? "–" : `${f.num(byComplaint.without.rate)}%`}</dd><dd className="text-xs text-muted-foreground">{byComplaint.without.bad}/{byComplaint.without.renewals}</dd></div>
@@ -93,7 +93,7 @@ function ModelPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-muted/60 text-left text-xs text-muted-foreground">
-                  <tr><th className="px-4 py-2">{t("Merchant", "Marchand")}</th><th className="px-4 py-2">{t("Renewal", "Renouvellement")}</th><th className="px-4 py-2">{t(`Score ~${LOOK_BACK} days before`, `Score ~${LOOK_BACK} jours avant`)}</th><th className="px-4 py-2">{t("Outcome", "Résultat")}</th><th className="px-4 py-2">{t("Verdict", "Verdict")}</th></tr>
+                  <tr><th className="px-4 py-2">{t("Merchant", "Commerçant")}</th><th className="px-4 py-2">{t("Renewal", "Renouvellement")}</th><th className="px-4 py-2">{t(`Score ~${LOOK_BACK} days before`, `Score ~${LOOK_BACK} jours avant`)}</th><th className="px-4 py-2">{t("Outcome", "Résultat")}</th><th className="px-4 py-2">{t("Verdict", "Verdict")}</th></tr>
                 </thead>
                 <tbody>
                   {sorted.map((x) => (
