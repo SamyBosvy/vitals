@@ -50,6 +50,13 @@
       "when": 1797589166605,
       "tag": "0006_french_demo_content",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797591758354,
+      "tag": "0007_harden_roles_members_tasks_invites",
+      "breakpoints": true
     }
   ]
 }

@@ -274,6 +274,7 @@ export type Database = {
           invited_by: string | null
           revoked_at: string | null
           role: Database["public"]["Enums"]["app_role"]
+          setup_token: string
         }
         ComputedFields: never
         Insert: {
@@ -284,6 +285,7 @@ export type Database = {
           invited_by?: string | null
           revoked_at?: string | null
           role?: Database["public"]["Enums"]["app_role"]
+          setup_token?: string
         }
         Update: {
           email?: string
@@ -293,6 +295,7 @@ export type Database = {
           invited_by?: string | null
           revoked_at?: string | null
           role?: Database["public"]["Enums"]["app_role"]
+          setup_token?: string
         }
         Relationships: []
       }

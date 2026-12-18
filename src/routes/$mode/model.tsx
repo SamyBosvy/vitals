@@ -23,7 +23,7 @@ const BAR: Record<string, string> = { green: "bg-band-green", amber: "bg-band-am
 function ModelPage() {
   const t = useT();
   const f = useFormat();
-  const { mode, p } = useWorkspace();
+  const { mode, p, isLead } = useWorkspace();
   const ids = useMemo(() => [...new Set(p.outcomes.map((o) => o.account_id))].sort(), [p.outcomes]);
   const hist = useQuery({ queryKey: ["model-scores", mode, p.shift.days, ids.length], queryFn: () => loadScoresFor(ids, p.shift.days), staleTime: 5 * 60_000 });
   const comp = useQuery({
@@ -45,6 +45,16 @@ function ModelPage() {
   const exportCsv = () =>
     download("vitals-health-model-check.csv", toCsv(r.rows.map((x) => ({ merchant: x.name, renewal_date: x.renewal_date, outcome: x.outcome, score_before: x.score, band_before: x.band, verdict: x.verdict }))));
   const sorted = [...r.rows].sort((a, b) => Number(b.verdict === "missed" || b.verdict === "false_alarm") - Number(a.verdict === "missed" || a.verdict === "false_alarm") || (b.renewal_date ?? "").localeCompare(a.renewal_date ?? ""));
+
+  // Team page: in the real workspace only the CS Lead opens it, like the other team pages.
+  if (mode === "app" && !isLead) {
+    return (
+      <>
+        <PageHeader title={t("Health model check", "Vérification du modèle de santé")} />
+        <Empty>{t("Only the CS Lead can open the health model check.", "Seul le responsable CS peut ouvrir la vérification du modèle de santé.")}</Empty>
+      </>
+    );
+  }
 
   return (
     <>

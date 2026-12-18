@@ -50,7 +50,7 @@ function AccessPage() {
   });
   const reload = () => qc.invalidateQueries({ queryKey: ["access"] });
   const failure = () => toast.error(t("That did not work. Nothing was changed.", "Cela n'a pas fonctionné. Rien n'a été modifié."));
-  const linkFor = (mail: string) => `${window.location.origin}/?setup=1&email=${encodeURIComponent(mail)}`;
+  const linkFor = (mail: string, token: string) => `${window.location.origin}/?setup=1&email=${encodeURIComponent(mail)}&token=${encodeURIComponent(token)}`;
   const copy = async (text: string) => {
     try { await navigator.clipboard.writeText(text); toast.success(t("Invite link copied.", "Lien d'invitation copié.")); }
     catch { toast.error(t("Copy failed. Select the link and copy it manually.", "La copie a échoué. Sélectionnez le lien et copiez-le.")); }
@@ -150,7 +150,7 @@ function AccessPage() {
                         <option value="viewer">{labels.role(t, "viewer")}</option>
                       </Select>
                       {!i.member || i.revoked_at ? <Button size="sm" variant="outline" disabled={busy} onClick={() => void send(i.email, i.role === "viewer" ? "viewer" : "csm")}><Send className="h-4 w-4" aria-hidden="true" />{i.revoked_at ? t("Invite again", "Réinviter") : t("Resend", "Renvoyer")}</Button> : null}
-                      {!i.member && !i.revoked_at ? <Button size="sm" variant="outline" onClick={() => void copy(linkFor(i.email))}><Copy className="h-4 w-4" aria-hidden="true" />{t("Copy link", "Copier le lien")}</Button> : null}
+                      {!i.member && !i.revoked_at ? <Button size="sm" variant="outline" onClick={() => void copy(linkFor(i.email, i.setup_token))}><Copy className="h-4 w-4" aria-hidden="true" />{t("Copy link", "Copier le lien")}</Button> : null}
                       {!i.revoked_at ? <Button size="sm" variant="outline" onClick={() => setToRevoke(i.email)}><UserX className="h-4 w-4" aria-hidden="true" />{t("Revoke", "Retirer")}</Button> : null}
                     </>
                   )}

@@ -1,9 +1,17 @@
+/** Text that a spreadsheet would run as a formula (=, +, -, @, tab, return) gets a leading apostrophe. Plain numbers stay as they are. */
+export function csvSafe(v: unknown): string {
+  if (v === null || v === undefined) return "";
+  const s = String(v);
+  if (typeof v === "number" || /^-?\d+([.,]\d+)?%?$/.test(s)) return s;
+  return /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+}
+
 export function toCsv(rows: Record<string, unknown>[]): string {
   const first = rows[0];
   if (!first) return "";
   const cols = Object.keys(first);
   const cell = (v: unknown) => {
-    const s = v === null || v === undefined ? "" : String(v);
+    const s = csvSafe(v);
     return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return [cols.join(","), ...rows.map((r) => cols.map((c) => cell(r[c])).join(","))].join("\n");
@@ -56,7 +64,8 @@ export function parseCsv(text: string): Record<string, string>[] {
   return rows.map((r) => {
     const o: Record<string, string> = {};
     header.forEach((h, i) => {
-      o[h] = (r[i] ?? "").trim();
+      // Undo the apostrophe our own exports add in front of formula-like text.
+      o[h] = (r[i] ?? "").trim().replace(/^'(?=[=+\-@])/, "");
     });
     return o;
   });

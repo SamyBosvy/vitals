@@ -15,9 +15,10 @@ import { useLang, useT } from "@/lib/i18n";
 
 // The home route ships no og:image, so serve-time hosting can inject the project's social preview.
 export const Route = createFileRoute("/")({
-  validateSearch: (s: Record<string, unknown>): { setup?: string; email?: string } => ({
+  validateSearch: (s: Record<string, unknown>): { setup?: string; email?: string; token?: string } => ({
     ...(s["setup"] !== undefined ? { setup: String(s["setup"]) } : {}),
     ...(typeof s["email"] === "string" ? { email: s["email"] } : {}),
+    ...(typeof s["token"] === "string" ? { token: s["token"].slice(0, 128) } : {}),
   }),
   head: () => ({
     meta: [
@@ -86,7 +87,7 @@ function SignInPage() {
         if (err) return setError(friendly(err.message));
         await navigate({ to: "/$mode/today", params: { mode: "app" } });
       } else if (tab === "setup") {
-        const check = await checkInvite({ data: { email: mail } });
+        const check = await checkInvite({ data: { email: mail, token: search.token } });
         if (check.failed) return setError(t("We couldn't check your invite. Try again.", "Impossible de vérifier votre invitation. Réessayez."));
         if (!check.allowed) return setError(friendly("not been invited"));
         const { data, error: err } = await supabase.auth.signUp({

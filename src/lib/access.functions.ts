@@ -2,14 +2,16 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { inviteRole, isOwnerEmail, normalizeEmail } from "./access-rules";
+import { inviteOrigin, inviteRole, isOwnerEmail, normalizeEmail } from "./access-rules";
 import { sendInviteEmail } from "./access.server";
 
 const emailSchema = z.string().trim().email().max(255);
 
+const newSetupToken = () => crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
+
 /** Before sign-up: says whether this email may create an account. The owner is recognised only from OWNER_EMAIL. */
 export const prepareSetup = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ email: emailSchema }).parse(d))
+  .inputValidator((d) => z.object({ email: emailSchema, token: z.string().max(128).optional() }).parse(d))
   .handler(async ({ data }) => {
     const email = normalizeEmail(data.email);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -25,7 +27,7 @@ export const prepareSetup = createServerFn({ method: "POST" })
     }
     const { data: row, error } = await supabaseAdmin
       .from("allowed_emails")
-      .select("role, revoked_at")
+      .select("role, revoked_at, setup_token")
       .eq("email", email)
       .maybeSingle();
     if (error) {
@@ -36,7 +38,9 @@ export const prepareSetup = createServerFn({ method: "POST" })
       // An owner row for an email that is no longer OWNER_EMAIL must never grant the owner role.
       await supabaseAdmin.from("allowed_emails").update({ role: "viewer" }).eq("email", email);
     }
-    return { allowed: !!row && !row.revoked_at, failed: false };
+    // Only someone holding the private code from their invite link learns that the email is invited.
+    const tokenOk = !!row && !!data.token && data.token === row.setup_token;
+    return { allowed: !!row && tokenOk && !row.revoked_at, failed: false };
   });
 
 type AuthCtx = { supabase: { rpc: (fn: "has_role", args: { _user_id: string; _role: "owner" }) => PromiseLike<{ data: boolean | null; error: unknown }> }; userId: string };
@@ -55,6 +59,7 @@ export const inviteMember = createServerFn({ method: "POST" })
     const email = normalizeEmail(data.email);
     if (isOwnerEmail(email, process.env["OWNER_EMAIL"])) return { ok: false as const, error: "owner" };
     const role = inviteRole(data.role);
+    const token = newSetupToken();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("allowed_emails").upsert(
       {
@@ -63,6 +68,7 @@ export const inviteMember = createServerFn({ method: "POST" })
         invited_by: context.userId,
         invited_at: new Date().toISOString(),
         revoked_at: null,
+        setup_token: token,
         email_sent: false,
         email_error: null,
       },
@@ -79,8 +85,8 @@ export const inviteMember = createServerFn({ method: "POST" })
       const { error: roleError } = await supabaseAdmin.from("user_roles").insert({ user_id: member.user_id, role });
       if (roleError) return { ok: false as const, error: "save" };
     }
-    const origin = getRequestHeader("origin") ?? `https://${getRequestHeader("host") ?? ""}`;
-    const link = `${origin}/?setup=1&email=${encodeURIComponent(email)}`;
+    const origin = inviteOrigin(getRequestHeader("origin"));
+    const link = `${origin}/?setup=1&email=${encodeURIComponent(email)}&token=${token}`;
     const mail = await sendInviteEmail({ to: email, link, lang: data.lang, role });
     await supabaseAdmin
       .from("allowed_emails")
@@ -134,7 +140,9 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: member } = await supabaseAdmin.from("members").select("email").eq("id", context.userId).maybeSingle();
+    // The email comes from the sign-in record, never from the editable member row.
+    const { data: authUser } = await supabaseAdmin.auth.admin.getUserById(context.userId);
+    const member = { email: authUser?.user?.email ? normalizeEmail(authUser.user.email) : null };
     const { error: e1 } = await supabaseAdmin.from("members").delete().eq("id", context.userId);
     if (e1) return { ok: false };
     if (member?.email && !isOwnerEmail(member.email, process.env["OWNER_EMAIL"])) {
