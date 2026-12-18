@@ -1,5 +1,5 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Activity, BellRing, FileText, Gauge, ListChecks, ShieldCheck, TrendingUp, Users } from "lucide-react";
+import { Activity, BellRing, PlayCircle, FileText, Gauge, ListChecks, ShieldCheck, TrendingUp, Users } from "lucide-react";
 import { HealthBadge, Logo } from "@/components/bits";
 import { startTour } from "@/components/Tour";
 import { Button } from "@/components/ui/button";
@@ -54,6 +54,7 @@ function About() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Button size="lg" className="min-h-12" onClick={tour}><Activity className="h-4 w-4" aria-hidden="true" />{t("Take the 5-step tour", "Faire la visite en 5 étapes")}</Button>
             <Button size="lg" variant="secondary" className="min-h-12" asChild><Link to="/$mode/today" params={{ mode: "demo" }}>{t("Explore the demo", "Explorer la démo")}</Link></Button>
+            <Button size="lg" variant="outline" className="min-h-12" asChild><a href="https://www.loom.com/share/19a3df8e54e74a529558b1e9c4f861f2" target="_blank" rel="noopener noreferrer"><PlayCircle className="h-4 w-4" aria-hidden="true" />{t("Watch the 3-minute video", "Voir la vidéo de 3 minutes")}</a></Button>
           </div>
           <p className="mt-3 text-sm opacity-70">{t("Read-only demo with 150 fictional merchants. No account needed.", "Démo en lecture seule avec 150 marchands fictifs. Aucun compte nécessaire.")}</p>
           </div>
