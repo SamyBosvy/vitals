@@ -15,7 +15,13 @@ async function all<T>(build: (from: number, to: number) => PromiseLike<Res<T>>):
   }
 }
 
-export async function snapshotScores(): Promise<number> {
+/** The weekly digest goes out on Mondays (UTC), and only from the scheduled job. */
+export function sendsDigest(today: string, fromJob: boolean): boolean {
+  return fromJob && new Date(today + "T00:00:00Z").getUTCDay() === 1;
+}
+
+/** `fromJob` is true only for the scheduled daily job: a member's manual refresh must never send email. */
+export async function snapshotScores(opts: { fromJob?: boolean } = {}): Promise<number> {
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
   const ws = MAIN_WS;
   const today = new Date().toISOString().slice(0, 10);
@@ -53,8 +59,8 @@ export async function snapshotScores(): Promise<number> {
     if (error) throw new Error(error.message);
   }
   await runAutomations(db, p, runs, tasks, today);
-  // Mondays: the weekly digest to every member with an email (the CS Lead gets the whole workspace).
-  if (new Date(today + "T00:00:00Z").getUTCDay() === 1) await sendDigests(db, p, tasks, today);
+  // Mondays, scheduled job only: the weekly digest to every member with an email (the CS Lead gets the whole workspace).
+  if (sendsDigest(today, opts.fromJob === true)) await sendDigests(db, p, tasks, today);
   return rows.length;
 }
 

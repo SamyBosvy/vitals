@@ -24,3 +24,12 @@ describe("weekly digest", () => {
     expect(digestEmail(d, "Liam", "fr", "u").subject).toBe("Vitals : une semaine calme");
   });
 });
+
+import { sendsDigest } from "@/lib/scores.server";
+describe("when the digest is sent", () => {
+  it("only on Mondays, and only from the scheduled job", () => {
+    expect(sendsDigest("2026-12-21", true)).toBe(true); // Monday
+    expect(sendsDigest("2026-12-21", false)).toBe(false); // a member saving signals on a Monday
+    expect(sendsDigest("2026-12-22", true)).toBe(false); // Tuesday
+  });
+});
