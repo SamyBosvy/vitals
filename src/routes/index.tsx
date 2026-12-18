@@ -128,7 +128,7 @@ function SignInPage() {
             {t("Health scores with plain-word reasons, alerts, expansion candidates and renewals, in one calm place.", "Scores de santé expliqués en clair, alertes, opportunités d'expansion et renouvellements, au même endroit.")}
           </p>
         </div>
-        <p className="text-sm opacity-70">{t("Invite-only. No trackers.", "Sur invitation. Sans traceurs.")}</p>
+        <p className="text-sm opacity-70">{t("Invite-only. No trackers.", "Sur invitation. Sans traceurs.")}<span className="mt-1 block text-xs">{t("© 2026 Samy Bosvy. All rights reserved.", "© 2026 Samy Bosvy. Tous droits réservés.")}</span></p>
       </section>
 
       <section className="flex flex-col items-center justify-center px-4 py-8">

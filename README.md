@@ -58,3 +58,5 @@ TanStack Start (React, TypeScript), Tailwind CSS, Lovable Cloud (Postgres, auth,
 I wrote the product spec from my experience running complaints and merchant support in payments, built the first version with Lovable, then reviewed every screen as a CS lead would and shipped the upgrades through GitHub with tests. Decisions that are not obvious from the code are recorded in [`AGENTS.md`](AGENTS.md).
 
 — Samy Bosvy
+
+© 2026 Samy Bosvy. All rights reserved. See [LICENSE](LICENSE).

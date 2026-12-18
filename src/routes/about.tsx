@@ -132,6 +132,7 @@ function About() {
       <footer className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-sm text-muted-foreground">
         <span className="flex items-center gap-2"><Users className="h-4 w-4" aria-hidden="true" />{t("Designed and built by Samy Bosvy.", "Conçu et développé par Samy Bosvy.")}</span>
         <a href="https://github.com/SamyBosvy" className="underline underline-offset-4" target="_blank" rel="noreferrer">GitHub</a>
+        <span className="w-full text-xs">{t("© 2026 Samy Bosvy. All rights reserved.", "© 2026 Samy Bosvy. Tous droits réservés.")}</span>
       </footer>
     </div>
   );
