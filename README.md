@@ -2,7 +2,7 @@
 
 **Customer success for a payments company's merchant portfolio.** Vitals shows CSMs which merchants need them today, why, and what to do next: health scores with plain-word reasons, ranked alerts, playbooks, value reviews, expansion candidates and renewals. English and French throughout.
 
-> **Live:** [vitals.samybosvy.com](https://vitals.samybosvy.com) · **[Open the demo](https://vitals.samybosvy.com/demo/today)** (no account needed) · **[Watch the 4-minute video](https://www.loom.com/share/19a3df8e54e74a529558b1e9c4f861f2)** · Built by Samy Bosvy ([LinkedIn](https://www.linkedin.com/in/samy-bosvy)). · [What is Vitals?](https://vitals.samybosvy.com/about)
+> **Live:** [vitals.samybosvy.com](https://vitals.samybosvy.com) · **[Open the demo](https://vitals.samybosvy.com/demo/today)** (no account needed) · **[Watch the 4-minute video](https://www.loom.com/share/19a3df8e54e74a529558b1e9c4f861f2)** · Built by Samy Bosvy ([LinkedIn](https://www.linkedin.com/in/samy-bosvy)) · [What is Vitals?](https://vitals.samybosvy.com/about)
 >
 > Invite-only app with a public read-only demo ("Northwind Payments", 150 fictional merchants in France, Belgium, Ireland, the Netherlands and Spain).
 
