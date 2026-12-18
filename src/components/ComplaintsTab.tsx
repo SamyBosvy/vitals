@@ -34,7 +34,7 @@ export function ComplaintsTab({ account, complaints, loading }: { account: Accou
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label={t("Open", "Ouvertes")} value={s.open + s.escalated} hint={s.escalated ? t(`${s.escalated} with the ombudsman`, `${s.escalated} chez le médiateur`) : undefined} />
         <Stat label={t("Past the deadline", "Hors délai")} value={s.overdue} hint={s.dueSoon ? t(`${s.dueSoon} due within 3 business days`, `${s.dueSoon} à traiter sous 3 jours ouvrés`) : t(`Answer within ${RESPONSE_BUSINESS_DAYS} business days`, `Réponse sous ${RESPONSE_BUSINESS_DAYS} jours ouvrés`)} />
-        <Stat label={t("Median time to resolve", "Délai médian de résolution")} value={s.medianDaysToResolve === null ? "–" : t(`${s.medianDaysToResolve} days`, `${s.medianDaysToResolve} jours`)} hint={t(`${s.resolved12m} resolved in 12 months, business days`, `${s.resolved12m} résolues sur 12 mois, jours ouvrés`)} />
+        <Stat label={t("Median time to resolve", "Délai médian de résolution")} value={s.medianDaysToResolve === null ? "–" : t(`${s.medianDaysToResolve} days`, `${s.medianDaysToResolve} jours`)} hint={t(`${s.resolved12m} resolved in 12 months, business days`, `${s.resolved12m} résolue${s.resolved12m > 1 ? "s" : ""} sur 12 mois, jours ouvrés`)} />
         <Stat label={t("Redress paid, 12 months", "Dédommagements versés, 12 mois")} value={f.eur(s.redress12m)} />
       </div>
       <div className="flex justify-end">

@@ -9,6 +9,7 @@ import { computeValue, periodOf } from "./value";
 const INSTRUCTIONS = `You draft one short outreach email from a customer success manager at a payments company to a merchant.
 Rules:
 - Write in the language given in "language" (FR = French, EN = English).
+- When the language is French, write as a French payments professional would: "commerçant" (never "marchand"), "impayés" (never "rétrofacturations"), "plan d'action" (never "playbook"), "mise en route" (never "onboarding"), "remonté au niveau 2" (never "escaladé"), and format numbers the French way: decimal comma, a space before % and €, a space between thousands (2,8 · 1,5 % · 12 400 €).
 - Under 150 words. Warm, professional, calm. Plain text only. First line is "Subject: ...", then a blank line, then the email body.
 - Use only the facts in the JSON. Never invent numbers, discounts, prices, dates or promises.
 - If something you need is missing (for example a name or a meeting time), write a placeholder in [brackets].

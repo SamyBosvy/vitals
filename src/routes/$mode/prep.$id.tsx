@@ -6,7 +6,8 @@ import { Empty, HealthBadge } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { accountDetailQuery } from "@/lib/data";
 import { daysBetween } from "@/lib/health";
-import { alertText, labels, useFormat, useT } from "@/lib/i18n";
+import { alertText, labels, useFormat, useLang, useT } from "@/lib/i18n";
+import { localize } from "@/lib/localize";
 import { talkingPoints } from "@/lib/prep";
 import { pointText } from "@/components/pointText";
 import { reviewPrepared } from "@/lib/value";
@@ -20,11 +21,12 @@ export const Route = createFileRoute("/$mode/prep/$id")({
 
 function CallPrep() {
   const t = useT();
+  const { lang } = useLang();
   const f = useFormat();
   const { mode, p } = useWorkspace();
   const { id } = Route.useParams();
   const a = p.accounts.find((x) => x.id === id);
-  const detail = useQuery({ ...accountDetailQuery(mode, id, p.shift.days), enabled: !!a });
+  const detail = useQuery({ ...accountDetailQuery(mode, id, p.shift.days), enabled: !!a, select: (d) => localize(d, lang) });
   // Name the browser tab after the merchant, e.g. "Bistro Vondel — Vitals".
   const merchantName = a?.name;
   useEffect(() => {

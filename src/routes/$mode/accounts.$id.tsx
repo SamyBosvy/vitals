@@ -25,6 +25,7 @@ import { accountDetailQuery } from "@/lib/data";
 import type { AccountView, SignalPoint } from "@/lib/derive";
 import { componentLoss, daysBetween, pathToGreen } from "@/lib/health";
 import { alertText, driverLine, labels, useFormat, useLang, useT } from "@/lib/i18n";
+import { localize } from "@/lib/localize";
 import { refreshScores } from "@/lib/scores.functions";
 import { surveyLink } from "@/lib/survey.functions";
 import { NOTE_MAX, cleanNote } from "@/lib/notes";
@@ -59,7 +60,7 @@ function AccountPage() {
   const tab: Tab = search.tab ?? "signals";
   const setTab = (v: string) => void navigate({ to: "/$mode/accounts/$id", params: { mode, id }, search: v === "signals" ? {} : { tab: v as Tab }, replace: true });
   const a = p.accounts.find((x) => x.id === id);
-  const detail = useQuery({ ...accountDetailQuery(mode, id, p.shift.days), enabled: !!a });
+  const detail = useQuery({ ...accountDetailQuery(mode, id, p.shift.days), enabled: !!a, select: (d) => localize(d, lang) });
   const [dialog, setDialog] = useState<null | "edit" | "signals" | "activity" | "contact" | "product" | "playbook" | "draft" | "delete">(null);
   const [editContact, setEditContact] = useState<Tables<"contacts"> | null>(null);
   const [editActivity, setEditActivity] = useState<Tables<"activities"> | null>(null);
@@ -620,7 +621,7 @@ function SignalHistoryChart({ points }: { points: SignalPoint[] }) {
             <LineChart data={data} margin={{ top: 5, right: 8, bottom: 0, left: -20 }}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
               <XAxis dataKey="day" tickFormatter={(d: string) => f.month(d)} minTickGap={30} tick={{ fontSize: 11 }} />
-              <YAxis tick={{ fontSize: 11 }} domain={k === "csat" ? [1, 5] : k === "nps" ? [-100, 100] : [0, "auto"]} />
+              <YAxis tick={{ fontSize: 11 }} tickFormatter={(v: number) => f.num(v)} domain={k === "csat" ? [1, 5] : k === "nps" ? [-100, 100] : [0, "auto"]} />
               <Tooltip labelFormatter={(d) => f.date(String(d))} formatter={(v) => [v === null ? "–" : f.num(Number(v)), names[k]]} contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--popover-foreground)" }} />
               <Line type="monotone" dataKey="v" stroke="var(--pulse)" strokeWidth={2} dot={{ r: 2 }} connectNulls isAnimationActive={false} />
             </LineChart>
@@ -714,7 +715,7 @@ function SignalTiles({ account: a, history }: { account: AccountView; history: S
   const tiles: { key: SignalKey; label: string; value: string; hint: string; num?: number | null; prevNum?: number | null }[] = [
     { key: "csat", label: "CSAT", value: values.csat !== null ? `${f.num(values.csat)} / 5` : "–", hint: t("Watch below 3.5, problem below 3", "À surveiller sous 3,5, problème sous 3"), num: values.csat, prevNum: prev?.csat === undefined || prev?.csat === null ? null : Number(prev.csat) },
     { key: "billing_status", label: t("Billing status", "Facturation"), value: labels.billing(t, s.billing_status), hint: t("Problem when an invoice is overdue", "Problème si une facture est en retard") },
-    { key: "chargeback_rate", label: t("Chargeback rate", "Taux d'impayés"), value: `${f.num(values.chargeback_rate)}%`, hint: t("Watch above 0.5%, problem above 1%", "À surveiller au-dessus de 0,5 %, problème au-dessus de 1 %"), num: values.chargeback_rate, prevNum: prev ? Number(prev.chargeback_rate) : null },
+    { key: "chargeback_rate", label: t("Chargeback rate", "Taux d'impayés"), value: `${f.percent(values.chargeback_rate)}`, hint: t("Watch above 0.5%, problem above 1%", "À surveiller au-dessus de 0,5 %, problème au-dessus de 1 %"), num: values.chargeback_rate, prevNum: prev ? Number(prev.chargeback_rate) : null },
     { key: "complaints", label: t("Complaints (30 days)", "Réclamations (30 jours)"), value: String(s.complaints), hint: t("Watch at 1, problem from 2", "À surveiller à 1, problème dès 2"), num: s.complaints, prevNum: prev?.complaints ?? null },
     { key: "tickets_opened", label: t("Tickets opened (30 days)", "Tickets ouverts (30 jours)"), value: String(s.tickets_opened), hint: t("Watch above 2, problem from 6", "À surveiller au-delà de 2, problème dès 6"), num: s.tickets_opened, prevNum: prev?.tickets_opened ?? null },
     { key: "tickets_escalated", label: t("Tickets escalated (30 days)", "Tickets remontés au niveau 2 (30 jours)"), value: String(s.tickets_escalated), hint: t("Watch at 1, problem from 2", "À surveiller à 1, problème dès 2") },

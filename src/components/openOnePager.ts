@@ -34,7 +34,7 @@ export function openOnePager(a: AccountView, activities: Tables<"activities">[],
           ? [
               ["CSAT", s.csat !== null ? `${f.num(Number(s.csat))} / 5` : "–", tone("csat")],
               [t("Billing", "Facturation"), labels.billing(t, s.billing_status), tone("billing_status")],
-              [t("Chargeback rate", "Taux d'impayés"), `${f.num(Number(s.chargeback_rate))}%`, tone("chargeback_rate")],
+              [t("Chargeback rate", "Taux d'impayés"), `${f.percent(Number(s.chargeback_rate))}`, tone("chargeback_rate")],
               [t("Complaints (30 days)", "Réclamations (30 jours)"), String(s.complaints), tone("complaints")],
               [t("Tickets opened / escalated", "Tickets ouverts / remontés"), `${s.tickets_opened} / ${s.tickets_escalated}`, tone("tickets_opened")],
               [t("Last meaningful contact", "Dernier contact utile"), s.last_contact ? f.date(s.last_contact) : "–", tone("last_contact")],

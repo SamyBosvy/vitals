@@ -59,8 +59,8 @@ function ModelPage() {
       ) : (
         <>
           <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Stat label={t("Hit rate", "Taux de détection")} value={r.hitRate === null ? "–" : `${f.num(r.hitRate)}%`} hint={t(`${r.caught} of ${r.caught + r.missed} churns and downgrades flagged amber or red`, `${r.caught} sur ${r.caught + r.missed} pertes et baisses signalées en orange ou en rouge`)} />
-            <Stat label={t("Precision", "Précision")} value={r.precision === null ? "–" : `${f.num(r.precision)}%`} hint={t(`${r.caught} of ${r.caught + r.falseAlarm} flags ended in churn or downgrade`, `${r.caught} sur ${r.caught + r.falseAlarm} signalements ont abouti à une perte ou à une baisse`)} />
+            <Stat label={t("Hit rate", "Taux de détection")} value={r.hitRate === null ? "–" : `${f.percent(r.hitRate)}`} hint={t(`${r.caught} of ${r.caught + r.missed} churns and downgrades flagged amber or red`, `${r.caught} sur ${r.caught + r.missed} pertes et baisses signalées en orange ou en rouge`)} />
+            <Stat label={t("Precision", "Précision")} value={r.precision === null ? "–" : `${f.percent(r.precision)}`} hint={t(`${r.caught} of ${r.caught + r.falseAlarm} flags ended in churn or downgrade`, `${r.caught} sur ${r.caught + r.falseAlarm} signalements ont abouti à une perte ou à une baisse`)} />
             <Stat label={t("Missed", "Manqués")} value={r.missed} hint={t("Green before, lost or downgraded after", "Vert avant, perdu ou en baisse après")} />
             <Stat label={t("False alarms", "Fausses alertes")} value={r.falseAlarm} hint={t("Flagged, then renewed or expanded", "Signalé, puis renouvelé ou en hausse")} />
           </div>
@@ -73,7 +73,7 @@ function ModelPage() {
                 <li key={b.band} className="grid grid-cols-[5.5rem_minmax(0,1fr)_7rem] items-center gap-3 text-sm">
                   <span>{labels.band(t, b.band)}</span>
                   <div className="h-3 rounded-full bg-muted"><div className={`h-3 rounded-full ${BAR[b.band]}`} style={{ width: `${b.badRate ?? 0}%` }} /></div>
-                  <span className="text-right tabular-nums">{b.badRate === null ? "–" : `${f.num(b.badRate)}%`} <span className="text-xs text-muted-foreground">({b.bad}/{b.renewals})</span></span>
+                  <span className="text-right tabular-nums">{b.badRate === null ? "–" : `${f.percent(b.badRate)}`} <span className="text-xs text-muted-foreground">({b.bad}/{b.renewals})</span></span>
                 </li>
               ))}
             </ul>
@@ -83,8 +83,8 @@ function ModelPage() {
             <h2 className="text-sm font-semibold">{t("Complaints as a churn signal", "Les réclamations comme signal de perte")}</h2>
             <p className="mt-1 text-xs text-muted-foreground">{t("Churn and downgrade rate for renewals with a complaint logged in the 90 days before, against those without.", "Taux de perte et de baisse des renouvellements avec une réclamation dans les 90 jours précédents, comparé aux renouvellements sans réclamation.")}</p>
             <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
-              <div className="rounded-md border p-3"><dt className="text-xs text-muted-foreground">{t("With a complaint", "Avec réclamation")}</dt><dd className="text-xl font-semibold tabular-nums">{byComplaint.with.rate === null ? "–" : `${f.num(byComplaint.with.rate)}%`}</dd><dd className="text-xs text-muted-foreground">{byComplaint.with.bad}/{byComplaint.with.renewals}</dd></div>
-              <div className="rounded-md border p-3"><dt className="text-xs text-muted-foreground">{t("Without", "Sans")}</dt><dd className="text-xl font-semibold tabular-nums">{byComplaint.without.rate === null ? "–" : `${f.num(byComplaint.without.rate)}%`}</dd><dd className="text-xs text-muted-foreground">{byComplaint.without.bad}/{byComplaint.without.renewals}</dd></div>
+              <div className="rounded-md border p-3"><dt className="text-xs text-muted-foreground">{t("With a complaint", "Avec réclamation")}</dt><dd className="text-xl font-semibold tabular-nums">{byComplaint.with.rate === null ? "–" : `${f.percent(byComplaint.with.rate)}`}</dd><dd className="text-xs text-muted-foreground">{byComplaint.with.bad}/{byComplaint.with.renewals}</dd></div>
+              <div className="rounded-md border p-3"><dt className="text-xs text-muted-foreground">{t("Without", "Sans")}</dt><dd className="text-xl font-semibold tabular-nums">{byComplaint.without.rate === null ? "–" : `${f.percent(byComplaint.without.rate)}`}</dd><dd className="text-xs text-muted-foreground">{byComplaint.without.bad}/{byComplaint.without.renewals}</dd></div>
             </dl>
           </section>
 

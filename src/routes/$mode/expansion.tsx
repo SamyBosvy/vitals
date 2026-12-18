@@ -10,7 +10,7 @@ import { download, toCsv } from "@/lib/csv";
 import type { AccountView } from "@/lib/derive";
 import { ESTIMATE, type Expansion } from "@/lib/health";
 import { WIN_WINDOW_DAYS, dealsOf, pipelineOf } from "@/lib/pipeline";
-import { labels, ruleText, useFormat, useT } from "@/lib/i18n";
+import { frNum, labels, ruleText, useFormat, useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
 
 export const Route = createFileRoute("/$mode/expansion")({
@@ -64,9 +64,9 @@ function ExpansionPage() {
   };
   const how = (e: Expansion) =>
     e.rule === "reader_no_checkout"
-      ? t(`Assumes online sales add ${ESTIMATE.onlineShareOfReaderTpv * 100}% of card-reader TPV, at a ${(ESTIMATE.onlineFee * 100).toFixed(1)}% fee.`, `Hypothèse : les ventes en ligne ajoutent ${ESTIMATE.onlineShareOfReaderTpv * 100} % du TPV sur terminal, avec des frais de ${(ESTIMATE.onlineFee * 100).toFixed(1)} %.`)
+      ? t(`Assumes online sales add ${ESTIMATE.onlineShareOfReaderTpv * 100}% of card-reader TPV, at a ${(ESTIMATE.onlineFee * 100).toFixed(1)}% fee.`, `Hypothèse : les ventes en ligne ajoutent ${ESTIMATE.onlineShareOfReaderTpv * 100} % du TPV sur terminal, avec des frais de ${frNum(ESTIMATE.onlineFee * 100, 1)} %.`)
       : e.rule === "checkout_no_invoicing"
-        ? t(`Assumes ${f.eur(ESTIMATE.invoicingYearlyFee)} a year plus ${(ESTIMATE.invoicingFee * 100).toFixed(1)}% on ${ESTIMATE.invoicingShareOfTpv * 100}% of TPV paid by invoice.`, `Hypothèse : ${f.eur(ESTIMATE.invoicingYearlyFee)} par an plus ${(ESTIMATE.invoicingFee * 100).toFixed(1)} % sur ${ESTIMATE.invoicingShareOfTpv * 100} % du TPV payé par facture.`)
+        ? t(`Assumes ${f.eur(ESTIMATE.invoicingYearlyFee)} a year plus ${(ESTIMATE.invoicingFee * 100).toFixed(1)}% on ${ESTIMATE.invoicingShareOfTpv * 100}% of TPV paid by invoice.`, `Hypothèse : ${f.eur(ESTIMATE.invoicingYearlyFee)} par an plus ${frNum(ESTIMATE.invoicingFee * 100, 1)} % sur ${ESTIMATE.invoicingShareOfTpv * 100} % du TPV payé par facture.`)
         : t(`Assumes the Growth plan fee of ${f.eur(ESTIMATE.growthPlanYearlyFee)} a year plus ${ESTIMATE.growthPlanRevenueUplift * 100}% more revenue.`, `Hypothèse : l'offre Growth à ${f.eur(ESTIMATE.growthPlanYearlyFee)} par an plus ${ESTIMATE.growthPlanRevenueUplift * 100} % de revenu.`);
 
   const exportCsv = () =>
@@ -88,7 +88,7 @@ function ExpansionPage() {
         <Stat label={t("Identified", "Identifiées")} value={pipe.identified} hint={t(`${f.eur(pipe.identifiedValue)} a year, estimated`, `${f.eur(pipe.identifiedValue)} par an (estimation)`)} />
         <Stat label={t("Pitched (playbook running)", "Proposées (plan d'action en cours)")} value={pipe.pitched} hint={t(`${f.eur(pipe.pitchedValue)} a year, estimated`, `${f.eur(pipe.pitchedValue)} par an (estimation)`)} />
         <Stat label={t("Won, last 12 months", "Gagnées, 12 derniers mois")} value={pipe.won} hint={t(`${pipe.lost} lost · a product went live within ${WIN_WINDOW_DAYS} days`, `${pipe.lost} perdues · un produit activé dans les ${WIN_WINDOW_DAYS} jours`)} />
-        <Stat label={t("Win rate", "Taux de transformation")} value={pipe.winRate === null ? "–" : `${f.num(pipe.winRate)}%`} hint={t(`All candidates: ${f.eur(total)} a year`, `Toutes les opportunités : ${f.eur(total)} par an`)} />
+        <Stat label={t("Win rate", "Taux de transformation")} value={pipe.winRate === null ? "–" : `${f.percent(pipe.winRate)}`} hint={t(`All candidates: ${f.eur(total)} a year`, `Toutes les opportunités : ${f.eur(total)} par an`)} />
       </section>
       {recentWins.length ? (
         <p className="-mt-2 mb-5 text-sm text-muted-foreground">

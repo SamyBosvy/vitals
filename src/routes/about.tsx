@@ -136,7 +136,7 @@ function About() {
               [t("Billing and chargebacks", "Facturation et impayés"), 15],
             ].map(([k, w]) => (
               <li key={String(k)}>
-                <div className="flex justify-between"><span>{k}</span><span className="tabular-nums text-muted-foreground">{w}%</span></div>
+                <div className="flex justify-between"><span>{k}</span><span className="tabular-nums text-muted-foreground">{t(`${w}%`, `${w} %`)}</span></div>
                 <div className="mt-1 h-2 rounded-full bg-muted"><div className="h-2 rounded-full bg-pulse" style={{ width: `${Number(w) * 3}%` }} /></div>
               </li>
             ))}

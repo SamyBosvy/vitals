@@ -60,11 +60,11 @@ function merchantLines(a: AccountView, v: ValueReview, goals: Goal[], mt: T, mf:
     period: mt(`${mf.month(v.period.from)} to ${mf.month(v.period.to)} (${v.period.months} months)`, `${mf.month(v.period.from)} à ${mf.month(v.period.to)} (${v.period.months} mois)`),
     tpv: v.tpv === null ? nd : mf.eur(v.tpv),
     growth: v.growthPct === null ? mt("Growth: not enough history yet", "Croissance : historique insuffisant") : mt(`${mf.pct(Math.round(v.growthPct))} vs the previous ${v.period.months} months`, `${mf.pct(Math.round(v.growthPct))} par rapport aux ${v.period.months} mois précédents`),
-    channels: v.channels.length ? v.channels.map((c) => `${labels.product(mt, c.product)} ${mf.num(Math.round(c.share))}%`).join(" · ") : nd,
+    channels: v.channels.length ? v.channels.map((c) => `${labels.product(mt, c.product)} ${mf.percent(Math.round(c.share))}`).join(" · ") : nd,
     adopted: v.adopted.length ? v.adopted.map((p) => `${labels.product(mt, p.product)} (${mf.date(p.activated_on)})`).join(", ") : mt("No new product in this period", "Aucun nouveau produit sur la période"),
     support: v.ticketsOpened === null ? nd : mt(`${v.ticketsOpened} tickets opened, ${v.ticketsEscalated ?? 0} escalated, ${v.complaints ?? 0} complaints`, `${v.ticketsOpened} tickets ouverts, ${v.ticketsEscalated ?? 0} remontés au niveau 2, ${v.complaints ?? 0} réclamations`),
     csat: v.csatLast === null ? nd : v.csatFirst === null ? `${mf.num(v.csatLast)} / 5` : `${mf.num(v.csatFirst)} → ${mf.num(v.csatLast)} / 5`,
-    chargebacks: v.chargebackLast === null ? nd : v.chargebackFirst === null ? `${mf.num(v.chargebackLast)}%` : `${mf.num(v.chargebackFirst)}% → ${mf.num(v.chargebackLast)}%`,
+    chargebacks: v.chargebackLast === null ? nd : v.chargebackFirst === null ? `${mf.percent(v.chargebackLast)}` : `${mf.percent(v.chargebackFirst)} → ${mf.percent(v.chargebackLast)}`,
     goals: goals.filter((g) => g.status !== "Dropped").map((g) => ({ text: g.goal, status: labels.goalStatus(mt, g.status), due: g.due_on ? mf.date(g.due_on) : "" })),
     next: next ? labels.product(mt, next.next) : null,
   };

@@ -293,7 +293,7 @@ function SettingsPage() {
                 <span className="flex items-center gap-1"><Input type="number" min={0} max={100} inputMode="numeric" value={weights[k]} disabled={readOnly} onChange={(e) => setWeights((w) => ({ ...w, [k]: Math.max(0, Math.min(100, Math.round(Number(e.target.value) || 0))) }))} className="text-right tabular-nums" />%</span>
               </label>
             ))}
-            <div className={`flex justify-between border-t pt-3 text-sm font-medium tabular-nums ${sum === 100 ? "" : "text-band-red-fg"}`}><span>{t("Total", "Total")}</span><span>{sum}%{sum === 100 ? "" : ` · ${t("must be 100%", "doit être égal à 100 %")}`}</span></div>
+            <div className={`flex justify-between border-t pt-3 text-sm font-medium tabular-nums ${sum === 100 ? "" : "text-band-red-fg"}`}><span>{t("Total", "Total")}</span><span>{t(`${sum}%`, `${sum} %`)}{sum === 100 ? "" : ` · ${t("must be 100%", "doit être égal à 100 %")}`}</span></div>
             <Button onClick={saveWeights} disabled={readOnly && !ws.isDemo}>{t("Save health model", "Enregistrer le modèle")}</Button>
             {readOnly && !ws.isDemo ? <p className="text-xs text-muted-foreground">{t("Only the CS Lead can change the health model.", "Seul le responsable CS peut modifier le modèle de santé.")}</p> : null}
           </div>

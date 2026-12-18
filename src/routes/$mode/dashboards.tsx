@@ -16,7 +16,7 @@ import { lifecycle, timeToFirstPayment } from "@/lib/lifecycle";
 import { meets } from "@/lib/targets";
 import { SMALL_SAMPLE, churnByTenure, retentionBy, type BreakdownRow, type Dimension } from "@/lib/retentionBreakdown";
 import { reviewPrepared } from "@/lib/value";
-import { labels, useFormat, useT } from "@/lib/i18n";
+import { frNum, labels, useFormat, useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
 import { ChartPlaceholder } from "@/components/Placeholders";
 
@@ -98,7 +98,7 @@ function Dashboards() {
   const groupName = (k: string) => (dim === "owner" ? memberName(k) : dim === "segment" ? labels.segment(t, k) : dim === "country" ? labels.country(t, k) : labels.sector(t, k));
   const tenureName = (k: string) => ({ lt1: t("First year", "Première année"), "1to2": t("1–2 years", "1 à 2 ans"), "2to3": t("2–3 years", "2 à 3 ans"), "3plus": t("3 years or more", "3 ans ou plus"), unknown: t("Start date unknown", "Date de début inconnue") })[k] ?? k;
 
-  const pct = (n: number | null) => (n === null ? "–" : `${f.num(n)}%`);
+  const pct = (n: number | null) => (n === null ? "–" : f.percent(n));
   const total = p.active.length || 1;
 
   return (
@@ -128,7 +128,7 @@ function Dashboards() {
                 <Link to="/$mode/accounts" params={{ mode }} search={{ band: b.band }} className="block rounded-md border p-2 hover:bg-accent/50">
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground"><span className="h-2 w-2 rounded-full" style={{ background: FILL[b.band] }} aria-hidden="true" />{b.name}</div>
                   <div className="text-xl font-semibold tabular-nums">{b.accounts}</div>
-                  <div className="text-xs tabular-nums text-muted-foreground">{f.num((b.accounts / total) * 100)}% →</div>
+                  <div className="text-xs tabular-nums text-muted-foreground">{f.percent((b.accounts / total) * 100)} →</div>
                 </Link>
               </li>
             ))}
@@ -167,7 +167,7 @@ function Dashboards() {
           ) : hist.isLoading ? <ChartPlaceholder /> : <p className="text-sm text-muted-foreground">{t("Not enough history yet.", "Pas encore assez d'historique.")}</p>}
           {trend.length > 1 ? (() => {
             const first = trend[0]!; const last = trend[trend.length - 1]!;
-            return <p className="mt-2 text-xs tabular-nums text-muted-foreground">{t(`Average score ${first.avg} → ${last.avg} over the period.`, `Score moyen ${first.avg} → ${last.avg} sur la période.`)} <Link to="/$mode/model" params={{ mode }} className="font-medium text-foreground underline-offset-4 hover:underline">{t("Does the score predict churn? →", "Le score prédit-il les pertes ? →")}</Link></p>;
+            return <p className="mt-2 text-xs tabular-nums text-muted-foreground">{t(`Average score ${first.avg} → ${last.avg} over the period.`, `Score moyen ${frNum(first.avg)} → ${frNum(last.avg)} sur la période.`)} <Link to="/$mode/model" params={{ mode }} className="font-medium text-foreground underline-offset-4 hover:underline">{t("Does the score predict churn? →", "Le score prédit-il les pertes ? →")}</Link></p>;
           })() : null}
         </Card>
 
@@ -256,7 +256,7 @@ function Dashboards() {
                           </div>
                         </td>
                         <td className="py-1.5 pr-3 text-right tabular-nums">{pct(r.nrr)}</td>
-                        <td className="py-1.5 text-right tabular-nums">{r.churned ? `${r.churned} (${f.num(r.churnRate)}%)` : "–"}</td>
+                        <td className="py-1.5 text-right tabular-nums">{r.churned ? `${r.churned} (${f.percent(r.churnRate)})` : "–"}</td>
                       </tr>
                     );
                   })}
@@ -275,7 +275,7 @@ function Dashboards() {
           <ul className="space-y-3">
             {d.adoption.map((a) => (
               <li key={a.name}>
-                <div className="flex justify-between text-sm"><span className="font-medium">{a.name}</span><span className="tabular-nums text-muted-foreground">{a.held} {t("held", "souscrits")} ({f.num((a.held / total) * 100)}%) · {a.active} {t("active", "actifs")}</span></div>
+                <div className="flex justify-between text-sm"><span className="font-medium">{a.name}</span><span className="tabular-nums text-muted-foreground">{a.held} {t("held", "souscrits")} ({f.percent((a.held / total) * 100)}) · {a.active} {t("active", "actifs")}</span></div>
                 <div className="relative mt-1 h-3 overflow-hidden rounded-full bg-muted">
                   <div className="absolute inset-y-0 left-0 rounded-full bg-pulse/40" style={{ width: `${(a.held / total) * 100}%` }} />
                   <div className="absolute inset-y-0 left-0 rounded-full bg-pulse" style={{ width: `${(a.active / total) * 100}%` }} />
@@ -288,7 +288,7 @@ function Dashboards() {
         <Card csv={{ name: "value-reviews", rows: () => d.due90.map((a) => ({ merchant: a.name, renewal_date: a.renewal_date, value_review_on: a.value_review_on, prepared: reviewPrepared(a.value_review_on, a.renewal_date) ? "yes" : "no" })) }} title={t("Value reviews for upcoming renewals", "Revues de valeur avant renouvellement")} note={t("Renewals in the next 90 days with a value review prepared in the 120 days before the renewal date", "Renouvellements sous 90 jours avec une revue de valeur préparée dans les 120 jours avant la date")}>
           <div className="flex items-baseline gap-3">
             <span className="text-3xl font-semibold tabular-nums">{d.prepared} / {d.due90.length}</span>
-            <span className="text-sm tabular-nums text-muted-foreground">{d.due90.length ? `${f.num((d.prepared / d.due90.length) * 100)}%` : "–"}</span>
+            <span className="text-sm tabular-nums text-muted-foreground">{d.due90.length ? `${f.percent((d.prepared / d.due90.length) * 100)}` : "–"}</span>
           </div>
           <div className="mt-3 h-3 overflow-hidden rounded-full bg-muted" role="img" aria-label={t(`${d.prepared} of ${d.due90.length} prepared`, `${d.prepared} sur ${d.due90.length} préparées`)}>
             <div className="h-full rounded-full bg-pulse" style={{ width: `${d.due90.length ? (d.prepared / d.due90.length) * 100 : 0}%` }} />
@@ -304,7 +304,7 @@ function Dashboards() {
               </li>
             ))}
           </ul>
-          {(() => { const met = d.goals[0]?.count ?? 0; const missed = d.goals[2]?.count ?? 0; return met + missed ? <p className="mt-2 text-xs tabular-nums text-muted-foreground">{t(`${f.num((met / (met + missed)) * 100)}% of closed goals were met.`, `${f.num((met / (met + missed)) * 100)} % des objectifs clos ont été atteints.`)}</p> : null; })()}
+          {(() => { const met = d.goals[0]?.count ?? 0; const missed = d.goals[2]?.count ?? 0; return met + missed ? <p className="mt-2 text-xs tabular-nums text-muted-foreground">{t(`${f.percent((met / (met + missed)) * 100)} of closed goals were met.`, `${f.num((met / (met + missed)) * 100)} % des objectifs clos ont été atteints.`)}</p> : null; })()}
         </Card>
 
         <Card csv={{ name: "churn-reasons", rows: () => d.churn.map((c) => ({ reason: c.name, churned_renewals: c.count })) }} title={t("Churn reasons", "Motifs de perte")} note={t("All recorded churned renewals", "Toutes les pertes enregistrées")}>
@@ -334,8 +334,8 @@ function Dashboards() {
               return (
                 <tr key={label} className="border-t">
                   <td className="py-1.5 pr-3">{label}</td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums">{actual === null ? "–" : `${f.num(actual)}%`}</td>
-                  <td className="py-1.5 pr-3 text-right tabular-nums text-muted-foreground">{kind === "redShare" ? "≤" : "≥"} {p.targets[kind]}%</td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums">{actual === null ? "–" : `${f.percent(actual)}`}</td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums text-muted-foreground">{kind === "redShare" ? "≤" : "≥"} {f.percent(p.targets[kind])}</td>
                   <td className={`py-1.5 text-right font-medium ${ok === null ? "text-muted-foreground" : ok ? "text-band-green-fg" : "text-band-red-fg"}`}>{ok === null ? "–" : ok ? t("On target", "Atteint") : t("Below", "En dessous")}</td>
                 </tr>
               );
@@ -355,7 +355,7 @@ function Dashboards() {
                     {d.workload.map((w) => {
                       const r = d.byOwner.find((x) => x.key === w.id);
                       const red = w.accounts ? Math.round((w.red / w.accounts) * 1000) / 10 : null;
-                      const cell = (kind: "grr" | "nrr" | "redShare", v: number | null) => <td className={`py-1 pr-3 text-right tabular-nums ${meets(kind, v, p.targets[kind]) === false ? "text-band-red-fg" : ""}`}>{v === null ? "–" : `${f.num(v)}%`}</td>;
+                      const cell = (kind: "grr" | "nrr" | "redShare", v: number | null) => <td className={`py-1 pr-3 text-right tabular-nums ${meets(kind, v, p.targets[kind]) === false ? "text-band-red-fg" : ""}`}>{v === null ? "–" : `${f.percent(v)}`}</td>;
                       return <tr key={w.id} className="border-t"><td className="py-1 pr-3">{w.name}</td>{cell("grr", pct(r?.grr ?? null))}{cell("nrr", pct(r?.nrr ?? null))}{cell("redShare", red)}</tr>;
                     })}
                   </tbody>
@@ -411,7 +411,7 @@ function ChurnBars({ title, rows, name, f, t }: { title: string; rows: Breakdown
             <li key={r.key} className="text-sm">
               <div className="flex justify-between gap-2">
                 <span>{name(r.key)}{r.renewals < SMALL_SAMPLE ? <span className="text-muted-foreground"> *</span> : null}</span>
-                <span className="tabular-nums text-muted-foreground">{t(`${r.churned} of ${r.renewals}`, `${r.churned} sur ${r.renewals}`)} · <span className="font-medium text-foreground">{f.num(r.churnRate)}%</span></span>
+                <span className="tabular-nums text-muted-foreground">{t(`${r.churned} of ${r.renewals}`, `${r.churned} sur ${r.renewals}`)} · <span className="font-medium text-foreground">{f.percent(r.churnRate)}</span></span>
               </div>
               <div className="mt-1 h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true"><div className="h-full rounded-full" style={{ width: `${(r.churnRate / max) * 100}%`, background: "var(--chart-3)" }} /></div>
             </li>

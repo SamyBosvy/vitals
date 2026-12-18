@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import type { AppRole } from "./access-rules";
 import { wsOf, type Mode, type Shift } from "./data";
 import type { Portfolio } from "./derive";
-import { useT } from "./i18n";
+import { useLang, useT } from "./i18n";
+import { localize } from "./localize";
 
 type WriteResult = { error: { message: string } | null };
 export type Workspace = {
@@ -33,8 +34,11 @@ export function WorkspaceProvider(props: {
   children: ReactNode;
 }) {
   const t = useT();
+  const { lang } = useLang();
   const qc = useQueryClient();
-  const { mode, role, userId, portfolio } = props;
+  const { mode, role, userId } = props;
+  // Stored text with a French version (the demo content) is shown in French when the interface is.
+  const portfolio = useMemo(() => localize(props.portfolio, lang), [props.portfolio, lang]);
   const isDemo = mode === "demo";
   const isLead = !isDemo && role === "owner";
 

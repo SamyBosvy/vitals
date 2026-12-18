@@ -73,6 +73,7 @@ export type Database = {
           mcc: string | null
           name: string
           notes: string
+          notes_fr: string | null
           owner_id: string | null
           parent_id: string | null
           plan: string
@@ -96,6 +97,7 @@ export type Database = {
           mcc?: string | null
           name: string
           notes?: string
+          notes_fr?: string | null
           owner_id?: string | null
           parent_id?: string | null
           plan?: string
@@ -118,6 +120,7 @@ export type Database = {
           mcc?: string | null
           name?: string
           notes?: string
+          notes_fr?: string | null
           owner_id?: string | null
           parent_id?: string | null
           plan?: string
@@ -159,7 +162,9 @@ export type Database = {
           id: string
           occurred_on: string
           outcome: string
+          outcome_fr: string | null
           summary: string
+          summary_fr: string | null
           type: string
           workspace_id: string
         }
@@ -170,7 +175,9 @@ export type Database = {
           id?: string
           occurred_on?: string
           outcome?: string
+          outcome_fr?: string | null
           summary?: string
+          summary_fr?: string | null
           type: string
           workspace_id?: string
         }
@@ -180,7 +187,9 @@ export type Database = {
           id?: string
           occurred_on?: string
           outcome?: string
+          outcome_fr?: string | null
           summary?: string
+          summary_fr?: string | null
           type?: string
           workspace_id?: string
         }
@@ -206,6 +215,7 @@ export type Database = {
           account_id: string
           id: string
           note: string
+          note_fr: string | null
           snoozed_until: string | null
           status: string
           type: string
@@ -218,6 +228,7 @@ export type Database = {
           account_id: string
           id?: string
           note?: string
+          note_fr?: string | null
           snoozed_until?: string | null
           status: string
           type: string
@@ -229,6 +240,7 @@ export type Database = {
           account_id?: string
           id?: string
           note?: string
+          note_fr?: string | null
           snoozed_until?: string | null
           status?: string
           type?: string
@@ -339,10 +351,12 @@ export type Database = {
           id: string
           opened_on: string
           outcome: string
+          outcome_fr: string | null
           redress_eur: number
           resolved_on: string | null
           status: string
           summary: string
+          summary_fr: string | null
           workspace_id: string
         }
         ComputedFields: never
@@ -355,10 +369,12 @@ export type Database = {
           id?: string
           opened_on?: string
           outcome?: string
+          outcome_fr?: string | null
           redress_eur?: number
           resolved_on?: string | null
           status?: string
           summary?: string
+          summary_fr?: string | null
           workspace_id?: string
         }
         Update: {
@@ -370,10 +386,12 @@ export type Database = {
           id?: string
           opened_on?: string
           outcome?: string
+          outcome_fr?: string | null
           redress_eur?: number
           resolved_on?: string | null
           status?: string
           summary?: string
+          summary_fr?: string | null
           workspace_id?: string
         }
         Relationships: [

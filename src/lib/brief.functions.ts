@@ -11,6 +11,7 @@ export const BRIEF_SOURCES = ["Score", "TPV", "Support", "Billing", "Engagement"
 const INSTRUCTIONS = `You write a short internal brief for a customer success manager at a payments company about one merchant account.
 Rules:
 - Language: "language" (FR = French, EN = English).
+- When the language is French, write as a French payments professional would: "commerçant" (never "marchand"), "impayés" (never "rétrofacturations"), "plan d'action" (never "playbook"), "mise en route" (never "onboarding"), "remonté au niveau 2" (never "escaladé"), and format numbers the French way: decimal comma, a space before % and €, a space between thousands (2,8 · 1,5 % · 12 400 €).
 - Exactly two sections. First line "What changed" (FR: "Ce qui a changé"), then 2 or 3 lines starting with "- ". Then "What to do next" (FR: "À faire"), then 2 or 3 lines starting with "- ".
 - Each line is one plain sentence under 25 words and ends with one source tag in square brackets, chosen from: ${BRIEF_SOURCES.join(", ")}.
 - Use only the facts in the JSON. Never invent numbers, names, dates or events. If little changed, say so.

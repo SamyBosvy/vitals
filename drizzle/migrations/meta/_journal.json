@@ -43,6 +43,13 @@
       "when": 1797405000000,
       "tag": "0005_account_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797589166605,
+      "tag": "0006_french_demo_content",
+      "breakpoints": true
     }
   ]
 }

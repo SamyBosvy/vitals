@@ -51,7 +51,7 @@ function AuditPage() {
       case "member": return memberName(v);
       case "money": return f.eur(Number(v));
       case "date": return f.date(String(v));
-      case "percent": return `${f.num(Number(v))}%`;
+      case "percent": return `${f.percent(Number(v))}`;
       case "number": return f.num(Number(v));
       case "bool": return v ? t("Yes", "Oui") : t("No", "Non");
       case "stage": return labels.stage(t, String(v));

@@ -59,16 +59,24 @@ export function LangProvider({ children }: { children: ReactNode }) {
 export const useLang = () => useContext(LangContext);
 export const useT = () => useContext(LangContext).t;
 
+const frF = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2, useGrouping: false });
+/** A number written the French way (decimal comma), for the French half of a t() pair. */
+export const frNum = (n: number, minDigits = 0) =>
+  minDigits ? new Intl.NumberFormat("fr-FR", { minimumFractionDigits: minDigits, maximumFractionDigits: Math.max(2, minDigits), useGrouping: false }).format(n) : frF.format(n);
+
 export function makeFormat(lang: Lang) {
   const loc = lang === "fr" ? "fr-FR" : "en-IE";
   const eurF = new Intl.NumberFormat(loc, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
   const numF = new Intl.NumberFormat(loc, { maximumFractionDigits: 1 });
   const dateF = new Intl.DateTimeFormat(loc, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   const monthF = new Intl.DateTimeFormat(loc, { month: "short", year: "2-digit", timeZone: "UTC" });
+  // French puts a (non-breaking) space before the percent sign.
+  const pc = (s: string) => (lang === "fr" ? `${s}\u00a0%` : `${s}%`);
   return {
     eur: (n: number) => eurF.format(n),
     num: (n: number) => numF.format(n),
-    pct: (n: number | null) => (n === null ? "–" : `${n > 0 ? "+" : ""}${numF.format(n)}%`),
+    pct: (n: number | null) => (n === null ? "–" : pc(`${n > 0 ? "+" : ""}${numF.format(n)}`)),
+    percent: (n: number) => pc(numF.format(n)),
     date: (d: string | null | undefined) => (d ? dateF.format(new Date(d)) : "–"),
     month: (d: string) => monthF.format(new Date(d)),
   };
@@ -191,7 +199,7 @@ export function driverText(t: T, d: Driver): string {
   const v = d.value;
   switch (d.key) {
     case "tpv_down":
-      return t(`TPV down ${v}% over 3 months`, `TPV en baisse de ${v} % sur 3 mois`);
+      return t(`TPV down ${v}% over 3 months`, `TPV en baisse de ${frNum(v)} % sur 3 mois`);
     case "few_products":
       return v === 0
         ? t("No product in use", "Aucun produit utilisé")
@@ -214,7 +222,7 @@ export function driverText(t: T, d: Driver): string {
         `${v} réclamation${v > 1 ? "s" : ""} sur 30 jours`,
       );
     case "low_csat":
-      return t(`CSAT at ${v} out of 5`, `CSAT à ${v} sur 5`);
+      return t(`CSAT at ${v} out of 5`, `CSAT à ${frNum(v)} sur 5`);
     case "no_login":
       return v < 0
         ? t("no login recorded", "aucune connexion enregistrée")
@@ -228,10 +236,10 @@ export function driverText(t: T, d: Driver): string {
     case "overdue":
       return t("billing overdue", "facture en retard");
     case "chargebacks":
-      return t(`chargeback rate at ${v}%`, `taux d'impayés à ${v} %`);
+      return t(`chargeback rate at ${v}%`, `taux d'impayés à ${frNum(v)} %`);
   }
 }
-export const driverLine = (t: T, d: Driver) => `−${Math.abs(Math.round(d.points))}: ${driverText(t, d)}`;
+export const driverLine = (t: T, d: Driver) => t(`−${Math.abs(Math.round(d.points))}: ${driverText(t, d)}`, `−${Math.abs(Math.round(d.points))} : ${driverText(t, d)}`);
 
 export function alertTitle(t: T, type: AlertType): string {
   const m: Record<AlertType, { en: string; fr: string }> = {
@@ -253,7 +261,7 @@ export function alertText(t: T, a: Alert, band: Band): string {
     case "score_drop":
       return t(`Score down ${v} points in 14 days.`, `Score en baisse de ${v} points en 14 jours.`);
     case "tpv_drop":
-      return t(`TPV down ${v}% over 3 months.`, `TPV en baisse de ${v} % sur 3 mois.`);
+      return t(`TPV down ${v}% over 3 months.`, `TPV en baisse de ${frNum(v)} % sur 3 mois.`);
     case "renewal_risk":
       return t(
         `Renewal in ${v} days. Health ${b}. Start renewal prep?`,
@@ -268,7 +276,7 @@ export function alertText(t: T, a: Alert, band: Band): string {
     case "billing_overdue":
       return t("An invoice is overdue.", "Une facture est en retard.");
     case "chargeback":
-      return t(`Chargeback rate at ${v}%, above 1%.`, `Taux d'impayés à ${v} %, au-dessus de 1 %.`);
+      return t(`Chargeback rate at ${v}%, above 1%.`, `Taux d'impayés à ${frNum(v)} %, au-dessus de 1 %.`);
   }
 }
 
@@ -282,6 +290,6 @@ export function ruleText(t: T, rule: ExpansionRule, e: Pick<Expansion, "value">,
     case "checkout_no_invoicing":
       return t("Online checkout without invoicing, B2B sector", "Paiement en ligne sans facturation, secteur B2B");
     case "growth_entry_plan":
-      return t(`TPV up ${e.value}% over 3 months on the entry plan`, `TPV en hausse de ${e.value} % sur 3 mois avec l'offre d'entrée`);
+      return t(`TPV up ${e.value}% over 3 months on the entry plan`, `TPV en hausse de ${frNum(e.value)} % sur 3 mois avec l'offre d'entrée`);
   }
 }

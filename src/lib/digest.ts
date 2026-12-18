@@ -17,12 +17,13 @@ export function digestFor(accounts: DigestAccount[], tasks: DigestTask[], owner:
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const eur = (n: number) => `€${Math.round(n).toLocaleString("en-IE")}`;
 
 /** Email body (HTML and text) for a digest, in English or French. */
 export function digestEmail(d: Digest, name: string, lang: "en" | "fr", appUrl: string): { subject: string; html: string; text: string } {
   const fr = lang === "fr";
   const T = (en: string, f: string) => (fr ? f : en);
+  const eurF = new Intl.NumberFormat(fr ? "fr-FR" : "en-IE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+  const eur = (n: number) => eurF.format(Math.round(n));
   const sections: [string, string[]][] = [
     [T("Red accounts", "Comptes rouges"), d.red.map((a) => `${a.name} · ${a.score ?? "–"} · ${eur(a.annual_revenue)}`)],
     [T("At-risk renewals in the next 90 days", "Renouvellements à risque sous 90 jours"), d.renewals.map((a) => `${a.name} · ${T(`in ${a.renewalInDays} days`, `dans ${a.renewalInDays} jours`)} · ${eur(a.annual_revenue)}`)],
