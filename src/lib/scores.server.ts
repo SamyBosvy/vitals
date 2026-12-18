@@ -96,7 +96,7 @@ async function sendDigests(
 ) {
   const { sendEmail } = await import("./access.server");
   const { data: roles } = await db.from("user_roles").select("user_id, role");
-  const appUrl = `${process.env["APP_URL"] || "https://vitals-cs.lovable.app"}/app/today`;
+  const appUrl = `${process.env["APP_URL"] || "https://vitals.samybosvy.com"}/app/today`;
   const accounts = p.active.map((a) => ({ id: a.id, name: a.name, owner_id: a.owner_id, band: a.health?.band ?? null, score: a.health?.score ?? null, renewalInDays: a.renewalInDays, annual_revenue: Number(a.annual_revenue) }));
   const names = new Map(p.accounts.map((a) => [a.id, a.name]));
   const list = tasks.map((k) => ({ ...k, account: names.get(k.account_id) ?? "" }));
