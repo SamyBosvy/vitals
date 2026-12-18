@@ -2,4 +2,10 @@ User-agent: LinkedInBot
 Allow: /
 
 User-agent: *
+Allow: /$
+Allow: /about$
+Allow: /about-preview.png
+Allow: /sitemap.xml
 Disallow: /
+
+Sitemap: https://vitals.samybosvy.com/sitemap.xml

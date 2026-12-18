@@ -10,7 +10,7 @@ export const Route = createFileRoute("/about")({
     meta: [
       { title: "About Vitals — customer success for payments" },
       { name: "description", content: "Vitals helps customer success teams at payments companies know which merchants need them today, and why." },
-      { name: "robots", content: "noindex, nofollow" },
+      { name: "robots", content: "index, follow" },
       { property: "og:title", content: "Vitals — customer success for a payments merchant portfolio" },
       { property: "og:description", content: "Explainable health scores, churn-risk alerts, renewals and expansion for a simulated payments merchant portfolio. Built by Samy Bosvy." },
       { property: "og:url", content: "https://vitals.samybosvy.com/about" },
@@ -23,6 +23,7 @@ export const Route = createFileRoute("/about")({
       { name: "twitter:description", content: "Explainable health scores, churn-risk alerts, renewals and expansion for a simulated payments merchant portfolio. Built by Samy Bosvy." },
       { name: "twitter:image", content: "https://vitals.samybosvy.com/about-preview.png" },
     ],
+    links: [{ rel: "canonical", href: "https://vitals.samybosvy.com/about" }],
   }),
   component: About,
 });
