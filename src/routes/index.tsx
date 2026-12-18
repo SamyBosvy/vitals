@@ -23,12 +23,14 @@ export const Route = createFileRoute("/")({
     meta: [
       { title: "Vitals — sign in" },
       { name: "description", content: "Sign in to Vitals, or try the read-only demo with fictional merchants." },
-      { name: "robots", content: "noindex, nofollow" },
+      { name: "robots", content: "index, follow" },
       { property: "og:title", content: "Vitals" },
       { property: "og:description", content: "Merchant health, alerts, expansion and renewals for customer success teams." },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: "https://vitals.samybosvy.com/" },
       { name: "twitter:card", content: "summary" },
     ],
+    links: [{ rel: "canonical", href: "https://vitals.samybosvy.com/" }],
   }),
   component: SignInPage,
 });
