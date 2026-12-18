@@ -6,6 +6,7 @@ Allow: /$
 Allow: /about$
 Allow: /about-preview.png
 Allow: /sitemap.xml
+Allow: /googledf8758011197446d.html
 Disallow: /
 
 Sitemap: https://vitals.samybosvy.com/sitemap.xml
