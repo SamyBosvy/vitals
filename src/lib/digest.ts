@@ -1,7 +1,7 @@
 // Weekly digest for one CSM: red accounts, renewals inside 90 days, overdue tasks. Pure.
 
 export type DigestAccount = { id: string; name: string; owner_id: string | null; band: "green" | "amber" | "red" | null; score: number | null; renewalInDays: number | null; annual_revenue: number };
-export type DigestTask = { title: string; due_date: string; owner_id: string | null; done_at: string | null; account: string };
+export type DigestTask = { title: string; title_fr?: string | null; due_date: string; owner_id: string | null; done_at: string | null; account: string };
 export type Digest = { red: DigestAccount[]; renewals: DigestAccount[]; overdue: DigestTask[]; empty: boolean };
 
 /** `owner` null means the whole workspace (the CS Lead's copy). */

@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ArrowDown, ArrowUp, ArrowUpDown, Bookmark, ChevronDown, Clock, CreditCard, Download, FileText, Globe, Plus, Search, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Bookmark, ChevronDown, Clock, CreditCard, Download, FileText, Globe, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
-import { DEFAULT_DIR, NO_FILTERS, filterAccounts, sortAccounts, type Dir, type Filters, type SavedView, type SortKey } from "@/lib/accountFilter";
+import { DEFAULT_DIR, NO_FILTERS, activeFilters, filterAccounts, sameView, sortAccounts, type Dir, type Filters, type SavedView, type SortKey } from "@/lib/accountFilter";
 import { AccountDialog } from "@/components/dialogs";
 import { ChurnedTag, Empty, HealthBadge, NoDataTag, PageHeader, Sparkline, Trend } from "@/components/bits";
 import { Select } from "@/components/fields";
@@ -16,20 +16,22 @@ import { download, toCsv } from "@/lib/csv";
 import { driverLine, labels, useFormat, useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
 import { staleDays } from "@/lib/signalStatus";
+import { accountsMemory, type AccountsSearch } from "@/lib/accountsMemory";
+import { plain } from "@/lib/textSearch";
 
 const PRODUCT_ICON = { card_reader: CreditCard, online_checkout: Globe, invoicing: FileText } as const;
 
-type Search = { band?: string; owner?: string; stage?: string; risk?: "90"; reason?: string };
 const str = (v: unknown) => (typeof v === "string" && v.length <= 60 ? v : undefined);
 
 export const Route = createFileRoute("/$mode/accounts/")({
   // Dashboards link here with filters already set (band, owner, stage, revenue at risk, churn reason).
-  validateSearch: (s: Record<string, unknown>): Search => {
-    const out: Search = {};
+  validateSearch: (s: Record<string, unknown>): AccountsSearch => {
+    const out: AccountsSearch = {};
     const band = str(s["band"]); if (band) out.band = band;
     const owner = str(s["owner"]); if (owner) out.owner = owner;
     const stage = str(s["stage"]); if (stage) out.stage = stage;
     if (s["risk"] === "90" || s["risk"] === 90) out.risk = "90";
+    if (s["renew"] === "90" || s["renew"] === 90) out.renew = "90";
     const reason = str(s["reason"]); if (reason) out.reason = reason;
     return out;
   },
@@ -61,15 +63,28 @@ function Accounts() {
   const { mode, p, wsId } = ws;
   const search = Route.useSearch();
   const navigate = useNavigate();
-  const [q, setQ] = useState("");
-  const fromSearch = (): Filters => ({ ...NO_FILTERS, band: search.band ?? "all", owner: search.owner ?? "all", stage: search.stage ?? (search.reason ? "Churned" : "active") });
-  const [fl, setFl] = useState<Filters>(fromSearch);
+  const searchKey = JSON.stringify(search);
+  // Back from an account: pick the list up where it was left. Any other way in starts from the link's filters.
+  const [kept] = useState(() => (accountsMemory.fromAccount && accountsMemory.last?.mode === mode && JSON.stringify(accountsMemory.last.search) === searchKey ? accountsMemory.last : null));
+  const [q, setQ] = useState(kept?.q ?? "");
+  const fromSearch = (): Filters => ({
+    ...NO_FILTERS,
+    band: search.risk ? "risk" : search.band ?? "all",
+    owner: search.owner ?? "all",
+    stage: search.stage ?? (search.reason ? "Churned" : "active"),
+    renew: search.risk || search.renew ? "90" : "all",
+  });
+  const [fl, setFl] = useState<Filters>(() => kept?.fl ?? fromSearch());
+  const lastKey = useRef(searchKey);
+  const keepFilters = useRef(false);
   useEffect(() => {
+    if (lastKey.current === searchKey) return;
+    lastKey.current = searchKey;
+    if (keepFilters.current) { keepFilters.current = false; return; }
     setFl(fromSearch());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search.band, search.owner, search.stage, search.reason]);
+  }, [searchKey]);
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) => { setFl((x) => ({ ...x, [k]: v })); setShown(50); };
-  const risk = search.risk === "90";
   const reason = search.reason;
   const reasonOf = useMemo(() => {
     const m = new Map<string, string>();
@@ -77,17 +92,25 @@ function Accounts() {
     return m;
   }, [p.outcomes]);
   const clearPreset = () => void navigate({ to: "/$mode/accounts", params: { mode }, search: {}, replace: true });
-  const [sort, setSort] = useState<SortKey>("score");
-  const [dir, setDir] = useState<Dir>("asc");
+  /** Replaces every filter and drops the ones that came with the link. */
+  const replaceFilters = (next: Filters) => {
+    setFl(next);
+    setShown(50);
+    if (searchKey !== "{}") { keepFilters.current = true; clearPreset(); }
+  };
+  const [sort, setSort] = useState<SortKey>(kept?.sort ?? "score");
+  const [dir, setDir] = useState<Dir>(kept?.dir ?? "asc");
   const sortBy = (k: SortKey) => { if (k === sort) setDir((d) => (d === "asc" ? "desc" : "asc")); else { setSort(k); setDir(DEFAULT_DIR[k]); } };
-  const [shown, setShown] = useState(50);
+  const [shown, setShown] = useState(kept?.shown ?? 50);
+  useEffect(() => { accountsMemory.last = { mode, search, fl, q, sort, dir, shown }; }, [mode, search, fl, q, sort, dir, shown]);
+  const [showFilters, setShowFilters] = useState(false); // phone only: the filters fold away behind a button
   const [adding, setAdding] = useState(false);
   const [views, setViews] = useState<SavedView[]>([]);
   useEffect(() => setViews(loadViews(mode)), [mode]);
   const [naming, setNaming] = useState<string | null>(null);
 
   // Contacts are searched too, once at least two letters are typed.
-  const needle = q.trim().toLowerCase();
+  const needle = plain(q);
   const contacts = useQuery({
     queryKey: ["search-contacts", mode],
     enabled: needle.length >= 2,
@@ -100,27 +123,25 @@ function Accounts() {
   });
   const matchIds = useMemo(() => {
     if (!needle) return null;
-    const ids = new Set(p.accounts.filter((a) => a.name.toLowerCase().includes(needle)).map((a) => a.id));
-    for (const c of contacts.data ?? []) if (`${c.name} ${c.email} ${c.role}`.toLowerCase().includes(needle)) ids.add(c.account_id);
+    const ids = new Set(p.accounts.filter((a) => plain(a.name).includes(needle)).map((a) => a.id));
+    for (const c of contacts.data ?? []) if (plain(`${c.name} ${c.email} ${c.role}`).includes(needle)) ids.add(c.account_id);
     return ids;
   }, [needle, p.accounts, contacts.data]);
 
   const rows = useMemo(() => {
-    const list = filterAccounts(p.accounts, fl, p.today, matchIds).filter(
-      (a) =>
-        (!risk || (!!a.health && a.health.band !== "green" && a.renewalInDays !== null && a.renewalInDays >= 0 && a.renewalInDays <= 90)) &&
-        (!reason || reasonOf.get(a.id) === reason),
-    );
+    const list = filterAccounts(p.accounts, fl, p.today, matchIds).filter((a) => !reason || reasonOf.get(a.id) === reason);
     return sortAccounts(list, sort, dir);
-  }, [p.accounts, p.today, fl, matchIds, sort, dir, risk, reason, reasonOf]);
+  }, [p.accounts, p.today, fl, matchIds, sort, dir, reason, reasonOf]);
 
   const presets: SavedView[] = [
     ...(ws.userId && p.members.some((m) => m.id === ws.userId) ? [{ name: t("My red accounts renewing this quarter", "Mes comptes rouges à renouveler ce trimestre"), filters: { ...NO_FILTERS, owner: ws.userId, band: "red", renew: "quarter" as const }, sort: "renewal" as SortKey, dir: "asc" as Dir }] : []),
-    { name: t("At risk, renewing in 90 days", "À risque, renouvellement sous 90 jours"), filters: { ...NO_FILTERS, band: "red", renew: "90" }, sort: "revenue", dir: "desc" },
+    { name: t("At risk, renewing in 90 days", "À risque, renouvellement sous 90 jours"), filters: { ...NO_FILTERS, band: "risk", renew: "90" }, sort: "revenue", dir: "desc" },
     { name: t("Expansion candidates", "Opportunités de développement"), filters: { ...NO_FILTERS, expansion: true }, sort: "revenue", dir: "desc" },
     { name: t("Card reader only", "Terminal uniquement"), filters: { ...NO_FILTERS, product: "no:online_checkout" }, sort: "tpv", dir: "desc" },
   ];
-  const applyView = (v: SavedView) => { setFl(v.filters); setSort(v.sort); setDir(v.dir); setShown(50); };
+  const applyView = (v: SavedView) => { replaceFilters({ ...NO_FILTERS, ...v.filters }); setSort(v.sort); setDir(v.dir); };
+  const isOn = (v: SavedView) => !reason && !needle && sameView(v, { filters: fl, sort, dir });
+  const reset = () => { replaceFilters(NO_FILTERS); setQ(""); };
   const saveView = () => {
     const name = (naming ?? "").trim().slice(0, 60);
     if (!name) return;
@@ -130,7 +151,8 @@ function Accounts() {
     setNaming(null);
   };
   const removeView = (name: string) => { const next = views.filter((v) => v.name !== name); setViews(next); storeViews(mode, next); };
-  const filtered = JSON.stringify(fl) !== JSON.stringify(NO_FILTERS) || !!needle;
+  const active = activeFilters(fl);
+  const filtered = active > 0 || !!needle || !!reason;
 
   const exportAccounts = () =>
     download(
@@ -177,15 +199,15 @@ function Accounts() {
       </PageHeader>
 
       <div className="mb-3 flex flex-wrap items-center gap-1.5" aria-label={t("Views", "Vues")}>
-        {presets.map((v) => <Button key={v.name} size="sm" variant="outline" className="rounded-full" onClick={() => applyView(v)}>{v.name}</Button>)}
+        {presets.map((v) => <Button key={v.name} size="sm" variant={isOn(v) ? "default" : "outline"} aria-pressed={isOn(v)} className="rounded-full" onClick={() => applyView(v)}>{v.name}</Button>)}
         {views.map((v) => (
-          <span key={v.name} className="inline-flex items-center rounded-full border bg-accent/60">
-            <button type="button" className="min-h-8 px-3 text-sm font-medium" onClick={() => applyView(v)}>{v.name}</button>
+          <span key={v.name} className={`inline-flex items-center rounded-full border ${isOn(v) ? "border-primary bg-accent ring-1 ring-primary" : "bg-accent/60"}`}>
+            <button type="button" aria-pressed={isOn(v)} className="min-h-8 px-3 text-sm font-medium" onClick={() => applyView(v)}>{v.name}</button>
             <button type="button" className="flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-accent" aria-label={t(`Delete view ${v.name}`, `Supprimer la vue ${v.name}`)} onClick={() => removeView(v.name)}><X className="h-3.5 w-3.5" aria-hidden="true" /></button>
           </span>
         ))}
         {naming === null ? (
-          <Button size="sm" variant="ghost" className="rounded-full" disabled={!filtered} onClick={() => setNaming("")}><Bookmark className="h-4 w-4" aria-hidden="true" />{t("Save this view", "Enregistrer cette vue")}</Button>
+          <Button size="sm" variant="ghost" className="rounded-full" disabled={active === 0} onClick={() => setNaming("")}><Bookmark className="h-4 w-4" aria-hidden="true" />{t("Save this view", "Enregistrer cette vue")}</Button>
         ) : (
           <form className="flex items-center gap-1" onSubmit={(e) => { e.preventDefault(); saveView(); }}>
             <Input autoFocus aria-label={t("View name", "Nom de la vue")} value={naming} maxLength={60} onChange={(e) => setNaming(e.target.value)} placeholder={t("Name this view", "Nommer la vue")} className="h-8 w-48" />
@@ -193,16 +215,29 @@ function Accounts() {
             <Button size="sm" type="button" variant="ghost" onClick={() => setNaming(null)}>{t("Cancel", "Annuler")}</Button>
           </form>
         )}
-        {filtered ? <Button size="sm" variant="ghost" className="rounded-full" onClick={() => { setFl(NO_FILTERS); setQ(""); }}>{t("Reset filters", "Réinitialiser")}</Button> : null}
+        {filtered ? <Button size="sm" variant="ghost" className="rounded-full" onClick={reset}>{t("Reset filters", "Réinitialiser")}</Button> : null}
       </div>
 
-      <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
-        <div className="relative sm:col-span-2 lg:col-span-2">
+      <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4 xl:grid-cols-5">
+        <div className="relative col-span-2">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
           <Input aria-label={t("Search merchants or contacts", "Rechercher un commerçant ou un contact")} placeholder={t("Search merchants or contacts", "Commerçant ou contact")} value={q} onChange={(e) => { setQ(e.target.value); setShown(50); }} className="pl-9" />
         </div>
+        <Button type="button" variant="outline" className="md:hidden" aria-expanded={showFilters} aria-controls="account-filters" onClick={() => setShowFilters((x) => !x)}>
+          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />{t("Filters", "Filtres")}{active ? ` (${active})` : ""}
+        </Button>
+        <Select aria-label={t("Sort", "Tri")} value={sort} onChange={(e) => { const k = e.target.value as SortKey; setSort(k); setDir(DEFAULT_DIR[k]); }} className="md:hidden">
+          <option value="score">{t("Sort: lowest health first", "Tri : santé la plus faible")}</option>
+          <option value="name">{t("Sort: name", "Tri : nom")}</option>
+          <option value="tpv">{t("Sort: highest TPV", "Tri : TPV le plus élevé")}</option>
+          <option value="revenue">{t("Sort: highest revenue", "Tri : revenu le plus élevé")}</option>
+          <option value="renewal">{t("Sort: next renewal", "Tri : prochain renouvellement")}</option>
+          <option value="alerts">{t("Sort: most open alerts", "Tri : le plus d'alertes")}</option>
+        </Select>
+        <div id="account-filters" className={`${showFilters ? "contents" : "hidden"} md:contents`}>
         <Select aria-label={t("Health band", "Niveau de santé")} value={fl.band} onChange={(e) => set("band", e.target.value)}>
           <option value="all">{t("All health bands", "Tous les niveaux")}</option>
+          <option value="risk">{t("At risk (amber and red)", "À risque (orange et rouge)")}</option>
           <option value="green">{labels.band(t, "green")}</option>
           <option value="amber">{labels.band(t, "amber")}</option>
           <option value="red">{labels.band(t, "red")}</option>
@@ -234,24 +269,16 @@ function Accounts() {
           <option value="quarter">{t("Renewing this quarter", "Ce trimestre")}</option>
           <option value="90">{t("Renewing in 90 days", "Sous 90 jours")}</option>
         </Select>
-        <Select aria-label={t("Sort", "Tri")} value={sort} onChange={(e) => { const k = e.target.value as SortKey; setSort(k); setDir(DEFAULT_DIR[k]); }} className="md:hidden">
-          <option value="score">{t("Sort: lowest health first", "Tri : santé la plus faible")}</option>
-          <option value="name">{t("Sort: name", "Tri : nom")}</option>
-          <option value="tpv">{t("Sort: highest TPV", "Tri : TPV le plus élevé")}</option>
-          <option value="revenue">{t("Sort: highest revenue", "Tri : revenu le plus élevé")}</option>
-          <option value="renewal">{t("Sort: next renewal", "Tri : prochain renouvellement")}</option>
-          <option value="alerts">{t("Sort: most open alerts", "Tri : le plus d'alertes")}</option>
-        </Select>
         <label className="flex min-h-10 items-center gap-2 rounded-md border px-3 text-sm">
           <Checkbox checked={fl.expansion} onCheckedChange={(c) => set("expansion", c === true)} />{t("Expansion candidates", "Opportunités")}
         </label>
+        </div>
       </div>
 
-      {risk || reason ? (
+      {reason ? (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-accent/50 px-3 py-2 text-sm">
           <span>
-            {risk ? t("Showing amber and red accounts renewing in the next 90 days.", "Comptes orange et rouges à renouveler sous 90 jours.") : null}
-            {reason ? t(`Showing merchants lost for: ${labels.reason(t, reason)}.`, `Commerçants perdus, motif : ${labels.reason(t, reason)}.`) : null}
+            {t(`Showing merchants lost for: ${labels.reason(t, reason)}.`, `Commerçants perdus, motif : ${labels.reason(t, reason)}.`)}
           </span>
           <Button size="sm" variant="outline" onClick={clearPreset}>{t("Clear", "Effacer")}</Button>
         </div>
@@ -261,7 +288,7 @@ function Accounts() {
         <Empty>
           {p.accounts.length === 0
             ? <>{t("No accounts yet. Add your first merchant, or import your book from a CSV in ", "Aucun compte pour l'instant. Ajoutez votre premier commerçant, ou importez votre portefeuille depuis un CSV dans ")}<Link to="/$mode/settings" params={{ mode }} className="font-medium underline">{t("Settings", "Paramètres")}</Link>.</>
-            : t("No accounts match these filters.", "Aucun compte ne correspond à ces filtres.")}
+            : <>{t("No accounts match these filters.", "Aucun compte ne correspond à ces filtres.")} <button type="button" onClick={reset} className="font-medium text-foreground underline underline-offset-4">{t("Reset filters", "Réinitialiser")}</button></>}
         </Empty>
       ) : (
         <>
@@ -284,7 +311,7 @@ function Accounts() {
               <tbody>
                 {rows.slice(0, shown).map((a) => (
                   <tr key={a.id} className="group border-t hover:bg-accent/40">
-                    <td className="sticky left-0 min-w-56 bg-background px-3 py-2 group-hover:bg-accent/40">
+                    <td className="sticky left-0 min-w-56 bg-background px-3 py-2 group-hover:bg-accent">
                       <Link to="/$mode/accounts/$id" params={{ mode, id: a.id }} className="font-medium underline-offset-4 hover:underline">{a.name}</Link>
                       <div className="text-xs text-muted-foreground">{labels.sector(t, a.sector)} · {labels.country(t, a.country)} · {labels.segment(t, a.segment)}</div>
                     </td>

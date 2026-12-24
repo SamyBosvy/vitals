@@ -42,6 +42,8 @@
   --color-band-red-fg: var(--band-red-fg);
   --color-band-red-bg: var(--band-red-bg);
   --color-pulse: var(--pulse);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -96,6 +98,9 @@
   --primary: oklch(0.508 0.118 165.612);
   --primary-foreground: oklch(1 0 0);
   --pulse: oklch(0.596 0.145 163.225);
+  /* Dark surfaces (demo banner, hero): dark in both themes, so dark mode has no glaring white block. */
+  --ink: oklch(0.208 0.042 265.755);
+  --ink-foreground: oklch(0.984 0.003 247.858);
   --secondary: oklch(0.968 0.007 247.896);
   --secondary-foreground: oklch(0.208 0.042 265.755);
   --muted: oklch(0.968 0.007 247.896);
@@ -142,6 +147,8 @@
   --primary: oklch(0.765 0.177 163.223);
   --primary-foreground: oklch(0.165 0.034 265);
   --pulse: oklch(0.765 0.177 163.223);
+  --ink: oklch(0.235 0.05 265);
+  --ink-foreground: oklch(0.968 0.007 247.896);
   --secondary: oklch(0.279 0.041 260.031);
   --secondary-foreground: oklch(0.968 0.007 247.896);
   --muted: oklch(0.279 0.041 260.031);

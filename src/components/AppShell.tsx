@@ -4,7 +4,7 @@ import { Activity, BarChart3, Building2, CalendarClock, CalendarDays, History, L
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
-import { Logo } from "./bits";
+import { Logo, LogoMark } from "./bits";
 import { Bell } from "./Bell";
 import { Shortcuts } from "./Shortcuts";
 import { TourCard, startTour } from "./Tour";
@@ -63,7 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       {isDemo ? (
-        <div ref={banner} role="status" className="sticky top-0 z-40 print:hidden flex items-center justify-center gap-x-3 whitespace-nowrap bg-foreground px-3 py-1.5 text-center text-xs font-medium text-background">
+        <div ref={banner} role="status" className="sticky top-0 z-40 print:hidden flex items-center justify-center gap-x-3 whitespace-nowrap bg-ink px-3 py-1.5 text-center text-xs font-medium text-ink-foreground">
           <span className="sm:hidden">{t("Demo · read-only", "Démo · lecture seule")}</span>
           <span className="hidden sm:inline">{t("Demo · fictional data · read-only", "Démo · données fictives · lecture seule")}</span>
           <button type="button" onClick={startTour} className="underline underline-offset-2">
@@ -82,7 +82,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-h-0 flex-1">
         <aside className={`sticky top-[var(--banner-h,0px)] hidden print:!hidden h-[calc(100dvh-var(--banner-h,0px))] shrink-0 flex-col overflow-y-auto border-r bg-sidebar p-3 transition-[width] duration-200 md:flex ${slim ? "w-[4.25rem]" : "w-56"}`}>
           <Link to="/$mode/today" params={{ mode }} className={`py-3 text-lg ${slim ? "flex justify-center" : "px-2"}`} aria-label="Vitals">
-            {slim ? <span className="flex h-8 w-8 items-center justify-center rounded-md bg-pulse text-white"><Activity className="h-5 w-5" aria-hidden="true" /></span> : <Logo />}
+            {slim ? <LogoMark className="h-8 w-8" /> : <Logo />}
           </Link>
           {slim ? (
             <div className="flex flex-col items-center">

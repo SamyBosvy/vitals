@@ -107,7 +107,7 @@ function AccessPage() {
   };
 
   if (!ws.isLead) {
-    return <Empty>{ws.isDemo ? t("Access management is not part of the demo.", "La gestion des accès ne fait pas partie de la démo.") : t("Only the CS Lead can manage access.", "Seul le responsable CS peut gérer les accès.")}</Empty>;
+    return <><PageHeader title={t("Access", "Accès")} /><Empty>{ws.isDemo ? t("Access management is not part of the demo.", "La gestion des accès ne fait pas partie de la démo.") : t("Only the CS Lead can manage access.", "Seul le responsable CS peut gérer les accès.")}</Empty></>;
   }
 
   return (

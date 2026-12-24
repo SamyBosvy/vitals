@@ -117,7 +117,7 @@ function SignInPage() {
 
   return (
     <div className="grid min-h-dvh bg-background lg:grid-cols-[1.1fr_1fr]">
-      <section className="relative hidden flex-col justify-between overflow-hidden bg-foreground p-10 text-background lg:flex">
+      <section className="relative hidden flex-col justify-between overflow-hidden bg-ink p-10 text-ink-foreground lg:flex">
         <Logo className="text-xl" />
         <div>
           <svg viewBox="0 0 600 120" className="mb-8 w-full max-w-xl" aria-hidden="true">

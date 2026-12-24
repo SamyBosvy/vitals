@@ -138,7 +138,8 @@ export function derive(raw: Raw, today: string): Portfolio {
         }).map((al) => {
           const st = accStates.find((s) => s.type === al.type);
           let state: AlertView["state"] = "open";
-          if (st?.status === "snoozed" && st.snoozed_until && st.snoozed_until >= today) state = "snoozed";
+          // "Bring back on" a date means the alert is open again that morning.
+          if (st?.status === "snoozed" && st.snoozed_until && st.snoozed_until > today) state = "snoozed";
           if (st?.status === "resolved" && daysBetween(st.updated_at.slice(0, 10), today) <= 30) state = "resolved";
           return { ...al, state, note: st?.note ?? "", snoozedUntil: st?.snoozed_until ?? null };
         })

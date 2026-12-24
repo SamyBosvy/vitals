@@ -64,6 +64,15 @@ const frF = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2, useGroupi
 export const frNum = (n: number, minDigits = 0) =>
   minDigits ? new Intl.NumberFormat("fr-FR", { minimumFractionDigits: minDigits, maximumFractionDigits: Math.max(2, minDigits), useGrouping: false }).format(n) : frF.format(n);
 
+/** "1 day" / "5 days", "1 jour" / "5 jours". */
+export const daysText = (t: T, n: number) => t(`${n} ${n === 1 ? "day" : "days"}`, `${n} ${n > 1 ? "jours" : "jour"}`);
+/** "today", "1 day ago", "5 days ago". */
+export const agoText = (t: T, n: number) => (n <= 0 ? t("today", "aujourd'hui") : t(`${daysText(t, n)} ago`, `il y a ${daysText(t, n)}`));
+/** "in 5 days", "today", or "3 days late" for a renewal date. */
+export const renewalText = (t: T, n: number) => (n === 0 ? t("today", "aujourd'hui") : n > 0 ? daysText(t, n) : t(`${daysText(t, -n)} late`, `${daysText(t, -n)} de retard`));
+/** "renews in 5 days" or "renews today". */
+export const renewsIn = (t: T, n: number) => (n === 0 ? t("renews today", "renouvellement aujourd'hui") : t(`renews in ${daysText(t, n)}`, `renouvellement dans ${daysText(t, n)}`));
+
 export function makeFormat(lang: Lang) {
   const loc = lang === "fr" ? "fr-FR" : "en-IE";
   const eurF = new Intl.NumberFormat(loc, { style: "currency", currency: "EUR", maximumFractionDigits: 0 });

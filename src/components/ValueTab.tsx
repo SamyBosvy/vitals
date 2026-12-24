@@ -7,7 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { supabase } from "@/integrations/supabase/client";
 import type { AccountView, Goal, SignalPoint } from "@/lib/derive";
-import { alertText, driverLine, labels, makeFormat, makeT, ruleText, useFormat, useLang, useT, type Format, type T } from "@/lib/i18n";
+import { alertText, driverLine, labels, makeFormat, makeT, renewalText, ruleText, useFormat, useLang, useT, type Format, type T } from "@/lib/i18n";
 import { GOAL_METRICS, GOAL_SOURCES, GOAL_STATUSES, VALUE_TASK, computeValue, periodOf, type PeriodKind, type ValueReview } from "@/lib/value";
 import { useWorkspace } from "@/lib/workspace";
 import { HealthBadge } from "./bits";
@@ -254,7 +254,7 @@ export function ValueTab({ account: a, signalHistory, scoreBefore }: { account: 
             <h2 id="renewal-case-h" className="mb-2 text-base font-semibold">{t("Renewal case (internal)", "Dossier de renouvellement (interne)")}</h2>
             <div className="grid gap-4 md:grid-cols-2">
               <dl className="space-y-1.5 text-sm">
-                <div className="flex justify-between gap-2"><dt className="text-muted-foreground">{t("Renewal date", "Date de renouvellement")}</dt><dd className="tabular-nums">{f.date(a.renewal_date)}{a.renewalInDays !== null ? ` · ${t(`${a.renewalInDays} days`, `${a.renewalInDays} jours`)}` : ""}</dd></div>
+                <div className="flex justify-between gap-2"><dt className="text-muted-foreground">{t("Renewal date", "Date de renouvellement")}</dt><dd className="tabular-nums">{f.date(a.renewal_date)}{a.renewalInDays !== null ? ` · ${renewalText(t, a.renewalInDays)}` : ""}</dd></div>
                 <div className="flex justify-between gap-2"><dt className="text-muted-foreground">{t("Annual revenue", "Revenu annuel")}</dt><dd className="tabular-nums">{f.eur(a.annual_revenue)}</dd></div>
                 <div className="flex items-center justify-between gap-2"><dt className="text-muted-foreground">{t("Health", "Santé")}</dt><dd className="flex items-center gap-2"><HealthBadge score={a.health.score} band={a.health.band} />{scoreBefore !== null ? <span className="text-xs tabular-nums text-muted-foreground">{a.health.score - scoreBefore >= 0 ? "+" : "−"}{Math.abs(a.health.score - scoreBefore)} {t("in 14 days", "en 14 jours")}</span> : null}</dd></div>
                 <div className="flex justify-between gap-2"><dt className="text-muted-foreground">{t("Products they would lose", "Produits qu'il perdrait")}</dt><dd className="text-right">{a.products.filter((x) => x.active_30d).map((x) => labels.product(t, x.product)).join(", ") || "–"}</dd></div>

@@ -14,7 +14,7 @@ export const Route = createFileRoute("/$mode/calendar")({
   component: CalendarPage,
 });
 
-const DOT: Record<CalEvent["kind"], string> = { task: "bg-primary", renewal: "bg-band-amber", goal: "bg-band-green" };
+const DOT: Record<CalEvent["kind"], string> = { task: "bg-primary", renewal: "bg-band-amber", goal: "bg-chart-3" };
 
 function CalendarPage() {
   const t = useT();
@@ -50,6 +50,8 @@ function CalendarPage() {
   const grid = monthGrid(month);
   const title = new Date(`${month}-01T00:00:00Z`).toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
   const weekdays = lang === "fr" ? ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"] : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const go = (m: string) => { setMonth(m); setPicked(null); };
+  const dayName = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
   const exportIcs = () => {
     const end = new Date(Date.parse(p.today) + 180 * 86_400_000).toISOString().slice(0, 10);
     const list = events.filter((e) => e.date >= p.today && e.date <= end);
@@ -68,14 +70,14 @@ function CalendarPage() {
         <Button variant="outline" onClick={exportIcs} title={t("Next 6 months, for Google Calendar or Outlook", "6 prochains mois, pour Google Agenda ou Outlook")}><Download className="h-4 w-4" aria-hidden="true" />{t("Add to my calendar (.ics)", "Ajouter à mon agenda (.ics)")}</Button>
       </PageHeader>
 
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1">
-          <Button variant="outline" size="sm" onClick={() => setMonth(shiftMonth(month, -1))} aria-label={t("Previous month", "Mois précédent")}><ChevronLeft className="h-4 w-4" aria-hidden="true" /></Button>
-          <Button variant="outline" size="sm" onClick={() => setMonth(p.today.slice(0, 7))}>{t("Today", "Aujourd'hui")}</Button>
-          <Button variant="outline" size="sm" onClick={() => setMonth(shiftMonth(month, 1))} aria-label={t("Next month", "Mois suivant")}><ChevronRight className="h-4 w-4" aria-hidden="true" /></Button>
+          <Button variant="outline" size="sm" onClick={() => go(shiftMonth(month, -1))} aria-label={t("Previous month", "Mois précédent")}><ChevronLeft className="h-4 w-4" aria-hidden="true" /></Button>
+          <Button variant="outline" size="sm" onClick={() => { setMonth(p.today.slice(0, 7)); setPicked(p.today); }}>{t("Today", "Aujourd'hui")}</Button>
+          <Button variant="outline" size="sm" onClick={() => go(shiftMonth(month, 1))} aria-label={t("Next month", "Mois suivant")}><ChevronRight className="h-4 w-4" aria-hidden="true" /></Button>
           <h2 className="ml-2 text-lg font-semibold capitalize">{title}</h2>
         </div>
-        <ul className="hidden items-center gap-3 text-xs text-muted-foreground sm:flex">
+        <ul className="flex items-center gap-3 text-xs text-muted-foreground">
           <li className="flex items-center gap-1"><span className={`h-2 w-2 rounded-full ${DOT.task}`} />{t("Task", "Tâche")}</li>
           <li className="flex items-center gap-1"><span className={`h-2 w-2 rounded-full ${DOT.renewal}`} />{t("Renewal", "Renouvellement")}</li>
           <li className="flex items-center gap-1"><span className={`h-2 w-2 rounded-full ${DOT.goal}`} />{t("Goal", "Objectif")}</li>
@@ -92,7 +94,8 @@ function CalendarPage() {
               key={d}
               type="button"
               onClick={() => setPicked(d)}
-              aria-label={`${d}: ${list.length}`}
+              aria-label={`${dayName(d)}, ${t(`${list.length} ${list.length === 1 ? "event" : "events"}`, `${list.length} événement${list.length > 1 ? "s" : ""}`)}`}
+              aria-pressed={picked === d}
               className={`min-h-16 border-b border-r p-1 text-left align-top hover:bg-accent/40 sm:min-h-24 ${inMonth ? "" : "bg-muted/30 text-muted-foreground"} ${picked === d ? "ring-2 ring-inset ring-primary" : ""}`}
             >
               <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs tabular-nums ${d === p.today ? "bg-primary font-semibold text-primary-foreground" : ""}`}>{Number(d.slice(8))}</span>
@@ -110,7 +113,7 @@ function CalendarPage() {
 
       {picked ? (
         <section className="mt-4 rounded-lg border bg-card p-4" aria-live="polite">
-          <h2 className="flex items-center gap-2 text-sm font-semibold"><CalendarDays className="h-4 w-4" aria-hidden="true" />{new Date(picked + "T00:00:00Z").toLocaleDateString(lang === "fr" ? "fr-FR" : "en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}</h2>
+          <h2 className="flex items-center gap-2 text-sm font-semibold"><CalendarDays className="h-4 w-4" aria-hidden="true" /><span className="first-letter:uppercase">{dayName(picked)}</span></h2>
           {dayEvents.length === 0 ? <p className="mt-2 text-sm text-muted-foreground">{t("Nothing on this day.", "Rien ce jour-là.")}</p> : (
             <ul className="mt-2 space-y-1 text-sm">
               {dayEvents.map((e) => (

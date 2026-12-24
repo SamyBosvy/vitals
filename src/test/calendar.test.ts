@@ -15,7 +15,10 @@ describe("calendar", () => {
   it("writes all-day events with escaped text", () => {
     const ics = toIcs([{ id: "1", date: "2026-12-31", kind: "renewal", title: "Renewal", accountId: "a", account: "Café, Bar; Co", ownerId: null, late: false }], "20261216T000000Z");
     expect(ics).toContain("DTSTART;VALUE=DATE:20261231\r\nDTEND;VALUE=DATE:20270101");
-    expect(ics).toContain("SUMMARY:Renewal · Café\\, Bar\; Co");
+    expect(ics).toContain("SUMMARY:Renewal · Café\\, Bar\\; Co");
+    const long = toIcs([{ id: "1", date: "2026-12-31", kind: "task", title: "é".repeat(80), accountId: "a", account: "A", ownerId: null, late: false }], "20261216T000000Z");
+    for (const line of long.split("\r\n")) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
+    expect(long.replace(/\r\n /g, "")).toContain("é".repeat(80));
     expect(ics.startsWith("BEGIN:VCALENDAR\r\n")).toBe(true);
     expect(ics.endsWith("END:VCALENDAR\r\n")).toBe(true);
   });

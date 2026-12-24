@@ -102,7 +102,7 @@ export function Bell({ compact = false }: { compact?: boolean }) {
             {r.newAlerts.length > 8 ? <Link to="/$mode/today" params={{ mode }} onClick={close} className="block px-3 py-1.5 text-xs font-medium hover:underline">{t(`See all ${r.newAlerts.length} on Today →`, `Voir les ${r.newAlerts.length} dans Aujourd'hui →`)}</Link> : null}
           </Section>
           <Section title={t(`Overdue tasks (${r.overdue.length})`, `Tâches en retard (${r.overdue.length})`)} show={r.overdue.length > 0}>
-            {r.overdue.slice(0, 6).map((k) => <Item key={k.id} to={k.account_id} mode={mode} onClick={close} title={k.title} detail={`${k.name} · ${t("due", "échéance")} ${f.date(k.due_date)}`} tone="bad" />)}
+            {r.overdue.slice(0, 6).map((k) => <Item key={k.id} to={k.account_id} mode={mode} onClick={close} title={t(k.title, k.title_fr || k.title)} detail={`${k.name} · ${t("due", "échéance")} ${f.date(k.due_date)}`} tone="bad" />)}
           </Section>
           <Section title={t(`Renewals now within 90 days (${r.entering.length})`, `Renouvellements désormais à moins de 90 jours (${r.entering.length})`)} show={r.entering.length > 0}>
             {r.entering.map((x) => <Item key={x.accountId} to={x.accountId} mode={mode} onClick={close} title={x.name} detail={`${t(`${x.days} days`, `${x.days} jours`)} · ${f.eur(x.revenue)}`} />)}

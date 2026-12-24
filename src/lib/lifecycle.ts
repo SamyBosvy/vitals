@@ -23,7 +23,8 @@ export function timeToFirstPayment(accounts: { id: string; contract_start: strin
   const days = accounts
     .filter((a) => a.contract_start && a.contract_start >= since && first.has(a.id))
     .map((a) => {
-      const m = first.get(a.id) as string;
+      // Months are stored as their first day (YYYY-MM-01).
+      const m = (first.get(a.id) as string).slice(0, 7);
       const start = a.contract_start as string;
       // A month is counted from its first day, or from the contract start if that is later.
       const firstDay = `${m}-01` < start ? start : `${m}-01`;

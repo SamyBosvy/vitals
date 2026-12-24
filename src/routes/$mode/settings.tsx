@@ -15,7 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { deleteMyAccount } from "@/lib/access.functions";
 import { download, parseCsv, toCsv } from "@/lib/csv";
-import { IMPORT_COLUMNS, IMPORT_EXAMPLES, accountFromCsv, contactFromCsv, productFromCsv } from "@/lib/imports";
+import { IMPORT_COLUMNS, IMPORT_EXAMPLES, accountFromCsv, accountUpdateFromCsv, contactFromCsv, lastPerKey, productFromCsv } from "@/lib/imports";
 import type { Step, Template } from "@/lib/derive";
 import type { ExpansionRules, Weights } from "@/lib/health";
 import { labels, useLang, useT } from "@/lib/i18n";
@@ -33,7 +33,7 @@ export const Route = createFileRoute("/$mode/settings")({
 
 function Section({ title, note, children }: { title: string; note?: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-lg border bg-card p-4 sm:p-5">
+    <section className="min-w-0 rounded-lg border bg-card p-4 sm:p-5">
       <h2 className="text-base font-semibold">{title}</h2>
       {note ? <p className="mt-1 text-sm text-muted-foreground">{note}</p> : null}
       <div className="mt-4">{children}</div>
@@ -80,22 +80,21 @@ function SettingsPage() {
   };
 
   /* ----- templates ----- */
-  const [editing, setEditing] = useState<{ tpl: Template | null; name: string; description: string; steps: Step[] } | null>(null);
+  const [editing, setEditing] = useState<{ tpl: Template | null; name: string; description: string; steps: (Step & { was?: Step })[] } | null>(null);
   const openTemplate = (tpl: Template | null) => {
     if (!leadOnly()) return;
     setEditing({
       tpl,
       name: tpl ? templateName(t, tpl) : "",
       description: tpl ? t(tpl.description, tpl.description_fr || tpl.description) : "",
-      steps: tpl ? stepsOf(tpl).map((s) => ({ ...s, title: t(s.title, s.title_fr || s.title) })) : [{ title: "", offset: 0, anchor: "start" }],
+      steps: tpl ? stepsOf(tpl).map((s) => ({ ...s, title: t(s.title, s.title_fr || s.title), was: s })) : [{ title: "", offset: 0, anchor: "start" }],
     });
   };
   const saveTemplate = async () => {
     if (!editing || !leadOnly()) return;
-    const old = editing.tpl ? stepsOf(editing.tpl) : [];
-    // Edits apply to the language in use; the other language keeps its text for unchanged positions.
-    const steps = editing.steps.filter((s) => s.title.trim()).map((s, i): Step => {
-      const prev = old[i];
+    // Edits apply to the language in use; each task carries its original, so the other language follows it when tasks are added or removed.
+    const steps = editing.steps.filter((s) => s.title.trim()).map((s): Step => {
+      const prev = s.was;
       const title = s.title.trim().slice(0, 160);
       const base = { offset: Math.round(Number(s.offset) || 0), anchor: s.anchor };
       return lang === "fr" ? { ...base, title: prev?.title ?? title, title_fr: title } : { ...base, title, ...(prev?.title_fr ? { title_fr: prev.title_fr } : {}) };
@@ -133,15 +132,15 @@ function SettingsPage() {
     let skipped = 0;
     const n = (x: string | undefined) => (x !== undefined && x !== "" && Number.isFinite(Number(x.replace(",", "."))) ? Number(x.replace(",", ".")) : undefined);
     const date = (x: string | undefined) => (x && /^\d{4}-\d{2}(-\d{2})?$/.test(x) ? (x.length === 7 ? `${x}-01` : x) : undefined);
-    const tpvRows: { account_id: string; month: string; tpv: number }[] = [];
+    const tpvAll: { account_id: string; month: string; tpv: number }[] = [];
     const signalRows = new Map<string, Record<string, string | number | boolean>>();
     for (const r of rows) {
-      const acc = byName.get((r["account"] ?? "").toLowerCase());
+      const acc = byName.get((r["account"] ?? "").trim().toLowerCase());
       if (!acc || !ws.canEdit(acc)) { skipped++; continue; }
       if (kind === "tpv") {
         const month = date(r["month"]); const tpv = n(r["tpv"]);
         if (!month || tpv === undefined || tpv < 0) { skipped++; continue; }
-        tpvRows.push({ account_id: acc.id, month: month.slice(0, 7) + "-01", tpv });
+        tpvAll.push({ account_id: acc.id, month: month.slice(0, 7) + "-01", tpv });
         continue;
       }
       const row: Record<string, string | number | boolean> = { account_id: acc.id, as_of: p.today };
@@ -153,6 +152,7 @@ function SettingsPage() {
       if (Object.keys(row).length <= 2) { skipped++; continue; }
       signalRows.set(acc.id, row);
     }
+    const tpvRows = lastPerKey(tpvAll, (r) => `${r.account_id}|${r.month}`);
     const count = kind === "tpv" ? tpvRows.length : signalRows.size;
     if (count === 0) return void toast.error(t(`Nothing to import. Expected columns: ${IMPORTS[kind]?.columns ?? ""}. Account names must match exactly.`, `Rien à importer. Colonnes attendues : ${IMPORTS[kind]?.columns ?? ""}. Les noms de compte doivent correspondre exactement.`));
     const ok = kind === "tpv"
@@ -186,7 +186,10 @@ function SettingsPage() {
         const existing = byName.get(a.name.toLowerCase());
         if (existing) {
           if (!ws.canEdit(existing) || existing.stage === "Churned") { skipped++; continue; }
-          updates.push(supabase.from("accounts").update(ws.isLead && owner_email ? { ...fields, owner_id: owner } : fields).eq("id", existing.id));
+          // Empty columns keep the account's current values, and an unknown owner_email never unassigns it.
+          const change = { ...accountUpdateFromCsv(r), ...(ws.isLead && owner_email && owner ? { owner_id: owner } : {}) };
+          if (!Object.keys(change).length) { skipped++; continue; }
+          updates.push(supabase.from("accounts").update(change).eq("id", existing.id));
         } else inserts.push({ ...fields, owner_id: owner });
       }
       if (!inserts.length && !updates.length) return done(0);
@@ -196,14 +199,15 @@ function SettingsPage() {
       return;
     }
     if (k === "products") {
-      const out: Record<string, unknown>[] = [];
+      const list: { account_id: string; product: string }[] = [];
       for (const r of rows) {
         const x = productFromCsv(r);
         const acc = x ? byName.get(x.account.toLowerCase()) : undefined;
         if (!x || !acc || !ws.canEdit(acc)) { skipped++; continue; }
         const { account: _a, ...fields } = x;
-        out.push({ ...fields, account_id: acc.id });
+        list.push({ ...fields, account_id: acc.id });
       }
+      const out = lastPerKey(list, (r) => `${r.account_id}|${r.product}`);
       if (!out.length) return done(0);
       if (await ws.save(supabase.from("account_products").upsert(out as never, { onConflict: "account_id,product" }))) done(out.length);
       return;
@@ -350,7 +354,7 @@ function SettingsPage() {
               <Select value={kind} onChange={(e) => setKind(e.target.value)}>{Object.entries(IMPORTS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select>
             </Field>
             <p className="break-all rounded-md bg-muted px-3 py-2 font-mono text-xs">{IMPORTS[kind]?.columns}</p>
-            {kind === "accounts" ? <p className="text-xs text-muted-foreground">{t("Accounts with the same name are updated, others are created. owner_email assigns the CSM (CS Lead only). Churn is recorded on the Renewals page, not by import.", "Les comptes de même nom sont mis à jour, les autres créés. owner_email attribue le CSM (responsable CS uniquement). Une perte s'enregistre dans Renouvellements, pas par import.")}</p> : null}
+            {kind === "accounts" ? <p className="text-xs text-muted-foreground">{t("Accounts with the same name are updated (empty columns keep their current value), others are created. owner_email assigns the CSM (CS Lead only). Churn is recorded on the Renewals page, not by import.", "Les comptes de même nom sont mis à jour (une colonne vide garde la valeur actuelle), les autres créés. owner_email attribue le CSM (responsable CS uniquement). Une perte s'enregistre dans Renouvellements, pas par import.")}</p> : null}
             {kind === "contacts" ? <p className="text-xs text-muted-foreground">{t("A contact already on the account with the same name is skipped.", "Un contact déjà présent sur le compte avec le même nom est ignoré.")}</p> : null}
             <p className="text-xs text-muted-foreground">{t("Dates as YYYY-MM-DD, months as YYYY-MM, billing_status as Paid or Overdue.", "Dates au format AAAA-MM-JJ, mois au format AAAA-MM, billing_status : Paid ou Overdue.")}</p>
             <div className="flex flex-wrap gap-2">

@@ -67,7 +67,7 @@ export function TourCard() {
   };
 
   return (
-    <aside role="dialog" aria-label={t("Guided tour", "Visite guidée")} className="fixed inset-x-3 bottom-20 z-50 rounded-xl border bg-card p-4 shadow-lg md:inset-x-auto md:bottom-6 md:right-6 md:w-96">
+    <aside aria-label={t("Guided tour", "Visite guidée")} className="fixed inset-x-3 bottom-20 z-50 rounded-xl border bg-card p-4 shadow-lg md:inset-x-auto md:bottom-6 md:right-6 md:w-96">
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="text-xs font-medium tabular-nums text-muted-foreground">{t(`Guided tour · ${step + 1} of ${steps.length}`, `Visite guidée · ${step + 1} sur ${steps.length}`)}</div>

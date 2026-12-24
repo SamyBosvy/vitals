@@ -45,7 +45,7 @@ function WorkloadPage() {
   const spread = (ls: typeof before) => { const pts = ls.filter((l) => included.has(l.id)).map((l) => l.points); return pts.length ? Math.max(...pts) - Math.min(...pts) : 0; };
 
   const ownerNow = (id: string) => moves.get(id) ?? byId.get(id)?.owner_id ?? null;
-  const fromList = rows.filter((r) => ownerNow(r.id) === from).sort((x, y) => (byId.get(x.id)?.name ?? "").localeCompare(byId.get(y.id)?.name ?? ""));
+  const fromList = rows.filter((r) => (ownerNow(r.id) ?? "") === from).sort((x, y) => (byId.get(x.id)?.name ?? "").localeCompare(byId.get(y.id)?.name ?? ""));
 
   const suggest = () => { setMoves(suggestMoves(rows, csmIds)); setPicked(new Set()); };
   const addPicked = () => {
@@ -143,10 +143,11 @@ function WorkloadPage() {
       </section>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <section aria-labelledby="pick-h" className="rounded-lg border bg-card p-4">
+        <section aria-labelledby="pick-h" className="min-w-0 rounded-lg border bg-card p-4">
           <h2 id="pick-h" className="mb-3 font-semibold">{t("Move accounts by hand", "Transférer des comptes manuellement")}</h2>
           <div className="mb-3 grid gap-2 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
-            <Select aria-label={t("From", "De")} value={from} onChange={(e) => { setFrom(e.target.value); setPicked(new Set()); }}>
+            <Select aria-label={t("From", "De")} value={from} onChange={(e) => { const v = e.target.value; setFrom(v); setPicked(new Set()); if (v === to) setTo(p.members.find((m) => m.id !== v)?.id ?? ""); }}>
+              {rows.some((r) => !r.owner_id) ? <option value="">{t("Unassigned", "Non attribué")}</option> : null}
               {p.members.map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
             </Select>
             <ArrowRight className="mx-auto hidden h-4 w-4 sm:block" aria-hidden="true" />
@@ -172,10 +173,10 @@ function WorkloadPage() {
               );
             })}
           </ul>
-          <Button className="mt-3" onClick={addPicked} disabled={!picked.size || !to || to === from}>{t(`Add ${picked.size} to the plan`, `Ajouter ${picked.size} au plan`)}</Button>
+          <Button className="mt-3" onClick={addPicked} disabled={!picked.size || !to || to === from}>{picked.size ? t(`Add ${picked.size} to the plan`, `Ajouter ${picked.size} au plan`) : t("Add to the plan", "Ajouter au plan")}</Button>
         </section>
 
-        <section aria-labelledby="plan-h" className="rounded-lg border bg-card p-4">
+        <section aria-labelledby="plan-h" className="min-w-0 rounded-lg border bg-card p-4">
           <h2 id="plan-h" className="mb-3 font-semibold">{t("Plan", "Plan")} <span className="text-sm font-normal tabular-nums text-muted-foreground">({moves.size})</span></h2>
           {moves.size === 0 ? <p className="text-sm text-muted-foreground">{t("No moves yet. Suggest a balance or pick accounts by hand.", "Aucun transfert. Suggérez un équilibrage ou choisissez des comptes manuellement.")}</p> : (
             <>
@@ -194,7 +195,7 @@ function WorkloadPage() {
               <label className="mt-3 block text-sm font-medium" htmlFor="handover">{t("Handover note (added to every moved account)", "Note de passation (ajoutée à chaque compte transféré)")}</label>
               <Textarea id="handover" className="mt-1" rows={2} maxLength={1500} value={handover} onChange={(e) => setHandover(e.target.value)} placeholder={t("Context the new owner needs…", "Le contexte dont le nouveau responsable a besoin…")} />
               <label className="mt-3 flex items-center gap-2 text-sm"><Checkbox checked={moveTasks} onCheckedChange={(c) => setMoveTasks(c === true)} />{t("Also hand over their open tasks", "Transférer aussi leurs tâches ouvertes")}</label>
-              <Button className="mt-3" onClick={apply} disabled={busy || (!ws.isDemo && !ws.isLead)}>{t(`Apply ${moves.size} moves`, `Appliquer ${moves.size} transferts`)}</Button>
+              <Button className="mt-3" onClick={apply} disabled={busy || (!ws.isDemo && !ws.isLead)}>{t(`Apply ${moves.size} ${moves.size === 1 ? "move" : "moves"}`, `Appliquer ${moves.size} transfert${moves.size > 1 ? "s" : ""}`)}</Button>
             </>
           )}
         </section>

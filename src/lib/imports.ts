@@ -45,6 +45,35 @@ export function accountFromCsv(r: Row): AccountImport | null {
   };
 }
 
+/** For an account that already exists: only the columns the file really fills, so a partial file never resets the rest. */
+export function accountUpdateFromCsv(r: Row): Partial<Omit<AccountImport, "name" | "owner_email">> {
+  const out: Partial<Omit<AccountImport, "name" | "owner_email">> = {};
+  const sector = oneOf(SECTORS, v(r, "sector"));
+  if (sector) { out.sector = sector; out.mcc = SECTOR_MCC[sector] ?? null; }
+  const segment = oneOf(SEGMENTS, v(r, "segment"));
+  if (segment) out.segment = segment;
+  const country = oneOf(COUNTRIES, v(r, "country"));
+  if (country) out.country = country;
+  const language = oneOf(["EN", "FR"], v(r, "language"));
+  if (language) out.language = language;
+  const plan = oneOf(PLANS, v(r, "plan"));
+  if (plan) out.plan = plan;
+  const revenue = num(v(r, "annual_revenue"));
+  if (revenue !== undefined && revenue >= 0) out.annual_revenue = revenue;
+  const start = date(v(r, "contract_start"));
+  if (start) out.contract_start = start;
+  const renewal = date(v(r, "renewal_date"));
+  if (renewal) out.renewal_date = renewal;
+  const stage = oneOf(STAGES, v(r, "stage"));
+  if (stage && stage !== "Churned") out.stage = stage;
+  return out;
+}
+
+/** Keeps the last row per key: one upsert cannot touch the same database row twice. */
+export function lastPerKey<T>(rows: T[], key: (r: T) => string): T[] {
+  return [...new Map(rows.map((r) => [key(r), r])).values()];
+}
+
 export type ProductImport = { account: string; product: string; activated_on: string | null; monthly_tpv: number; active_30d: boolean };
 export function productFromCsv(r: Row): ProductImport | null {
   const product = oneOf(PRODUCTS, v(r, "product"));

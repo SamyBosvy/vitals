@@ -23,11 +23,11 @@ function Playbooks() {
     .map((r) => {
       const tasks = p.tasks.filter((k) => k.run_id === r.id);
       const done = tasks.filter((k) => k.done_at).length;
-      return { r, total: tasks.length, done, next: tasks.find((k) => !k.done_at), account: p.accounts.find((a) => a.id === r.account_id) };
+      return { r, total: tasks.length, done, next: tasks.filter((k) => !k.done_at).sort((x, y) => x.due_date.localeCompare(y.due_date))[0], account: p.accounts.find((a) => a.id === r.account_id) };
     })
   ;
   const runs = all.filter((x) => x.r.status !== "cancelled" && x.total > 0 && x.done < x.total).sort((x, y) => (x.next?.due_date ?? "").localeCompare(y.next?.due_date ?? ""));
-  const finished = all.filter((x) => !runs.includes(x)).sort((x, y) => y.r.started_on.localeCompare(x.r.started_on)).slice(0, 30);
+  const finished = all.filter((x) => !runs.includes(x) && (x.total > 0 || x.r.status === "cancelled")).sort((x, y) => y.r.started_on.localeCompare(x.r.started_on)).slice(0, 30);
 
   return (
     <>

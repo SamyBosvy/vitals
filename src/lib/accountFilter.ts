@@ -26,7 +26,8 @@ export function filterAccounts<R extends Row>(rows: R[], f: Filters, today: stri
   const qEnd = daysToQuarterEnd(today);
   return rows.filter((a) => {
     if (matchIds && !matchIds.has(a.id)) return false;
-    if (f.band !== "all" && a.health?.band !== f.band) return false;
+    // "risk" is the app-wide meaning of at risk: amber or red.
+    if (f.band === "risk" ? !a.health || a.health.band === "green" : f.band !== "all" && a.health?.band !== f.band) return false;
     if (f.owner !== "all" && a.owner_id !== f.owner) return false;
     if (f.stage !== "all" && (f.stage === "active" ? a.stage === "Churned" : a.stage !== f.stage)) return false;
     if (f.country !== "all" && a.country !== f.country) return false;
@@ -63,5 +64,14 @@ export function sortAccounts<R extends Row>(rows: R[], key: SortKey, dir: Dir): 
     return c * sign || x.name.localeCompare(y.name);
   });
 }
+
+/** Whether the list shows exactly this view, to highlight its button. */
+export function sameView(v: SavedView, now: Omit<SavedView, "name">): boolean {
+  const keys = Object.keys(NO_FILTERS) as (keyof Filters)[];
+  return v.sort === now.sort && v.dir === now.dir && keys.every((k) => (v.filters[k] ?? NO_FILTERS[k]) === now.filters[k]);
+}
+
+/** How many filters differ from the default list. */
+export const activeFilters = (f: Filters): number => (Object.keys(NO_FILTERS) as (keyof Filters)[]).filter((k) => f[k] !== NO_FILTERS[k]).length;
 
 export type SavedView = { name: string; filters: Filters; sort: SortKey; dir: Dir };

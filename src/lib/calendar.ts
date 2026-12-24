@@ -16,9 +16,20 @@ export function shiftMonth(month: string, n: number): string {
   return d.toISOString().slice(0, 7);
 }
 
-const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
-/** Folds lines longer than 75 octets as RFC 5545 asks (simple version: 73 characters). */
-const fold = (line: string) => (line.length <= 73 ? line : line.match(/.{1,73}/g)!.join("\r\n "));
+const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+/** Folds lines at 75 octets as RFC 5545 asks, counting accents and symbols by their real size and never splitting one. */
+function fold(line: string): string {
+  const enc = new TextEncoder();
+  let out = "";
+  let size = 0;
+  for (const ch of line) {
+    const n = enc.encode(ch).length;
+    if (size + n > 75) { out += "\r\n "; size = 1; }
+    out += ch;
+    size += n;
+  }
+  return out;
+}
 
 /** An iCalendar file of all-day events (one per event), importable into Google Calendar or Outlook. */
 export function toIcs(events: CalEvent[], stamp: string, calName = "Vitals"): string {
