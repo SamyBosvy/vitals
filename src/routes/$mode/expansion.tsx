@@ -100,7 +100,7 @@ function ExpansionPage() {
       ) : null}
       {rows.length === 0 ? <Empty>{t("No expansion candidates right now. Rules can be adjusted in Settings.", "Aucune opportunité de développement pour l'instant. Les règles se modifient dans Paramètres.")}</Empty> : (
         <>
-        <div className="hidden overflow-x-auto rounded-lg border bg-card md:block">
+        <div className="relative hidden overflow-x-auto rounded-lg border bg-card md:block">
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-muted/60 text-left text-xs font-medium text-muted-foreground">
               <tr>

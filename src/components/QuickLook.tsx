@@ -3,7 +3,7 @@ import { ExternalLink, Phone } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import type { AccountView } from "@/lib/derive";
-import { alertText, driverLine, useFormat, useT } from "@/lib/i18n";
+import { alertText, driverLine, labels, renewalText, useFormat, useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
 import { HealthBadge, Sparkline, Trend } from "./bits";
 
@@ -23,7 +23,7 @@ export function QuickLook({ account, onOpenChange }: { account: AccountView | nu
           <>
             <SheetHeader className="text-left">
               <SheetTitle className="flex items-center gap-2 pr-6">{a.name}</SheetTitle>
-              <SheetDescription>{[a.segment, a.country, a.owner?.full_name].filter(Boolean).join(" · ")}</SheetDescription>
+              <SheetDescription>{[labels.segment(t, a.segment), labels.country(t, a.country), a.owner?.full_name].filter(Boolean).join(" · ")}</SheetDescription>
             </SheetHeader>
             <div className="mt-4 space-y-5 text-sm">
               <div className="flex items-center justify-between">
@@ -32,7 +32,7 @@ export function QuickLook({ account, onOpenChange }: { account: AccountView | nu
               </div>
               <dl className="grid grid-cols-3 gap-2">
                 <div className="rounded-md border p-2"><dt className="text-[11px] text-muted-foreground">{t("Fees / year", "Frais / an")}</dt><dd className="font-semibold tabular-nums">{f.eur(a.annual_revenue)}</dd></div>
-                <div className="rounded-md border p-2"><dt className="text-[11px] text-muted-foreground">{t("Renewal", "Renouvellement")}</dt><dd className="font-semibold tabular-nums">{a.renewalInDays !== null ? t(`${a.renewalInDays} days`, `${a.renewalInDays} jours`) : "–"}</dd></div>
+                <div className="rounded-md border p-2"><dt className="text-[11px] text-muted-foreground">{t("Renewal", "Renouvellement")}</dt><dd className="font-semibold tabular-nums">{a.renewalInDays !== null ? renewalText(t, a.renewalInDays) : "–"}</dd></div>
                 <div className="rounded-md border p-2"><dt className="text-[11px] text-muted-foreground">{t("TPV / month", "TPV / mois")}</dt><dd className="font-semibold tabular-nums">{f.eur(a.latestTpv)}</dd></div>
               </dl>
               <div className="flex items-center gap-2">

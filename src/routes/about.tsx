@@ -3,7 +3,7 @@ import { Activity, BellRing, Linkedin, PlayCircle, FileText, Gauge, ListChecks, 
 import { HealthBadge, Logo } from "@/components/bits";
 import { startTour } from "@/components/Tour";
 import { Button } from "@/components/ui/button";
-import { useLang, useT } from "@/lib/i18n";
+import { useFormat, useLang, useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
@@ -55,9 +55,9 @@ function About() {
         </div>
       </header>
 
-      <section className="bg-foreground text-background">
+      <section className="bg-ink text-ink-foreground">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 lg:grid-cols-[1.1fr_1fr]">
-          <div>
+          <div className="min-w-0">
           <svg viewBox="0 0 600 120" className="mb-6 w-full max-w-md" aria-hidden="true">
             <path d="M0 60h150l22-34 30 78 34-98 26 70 16-16h322" fill="none" className="pulse-line stroke-pulse" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
@@ -156,16 +156,17 @@ function About() {
 /** A static, illustrative slice of the Today screen for the hero (fictional merchants, no data loaded). */
 function Preview() {
   const t = useT();
-  const rows: [string, number, "green" | "amber" | "red", string, string][] = [
-    ["Liffey Bakery", 57, "amber", t("Health score dropped · renewal in 57 days", "Score en baisse · renouvellement dans 57 jours"), "€62,550"],
-    ["Buitensport Dommel", 30, "red", t("TPV down 46% over 3 months", "TPV en baisse de 46 % sur 3 mois"), "€47,280"],
-    ["Montmartre Tea Company", 37, "red", t("Main contact left the merchant", "Le contact principal est parti"), "€53,960"],
+  const f = useFormat();
+  const rows: [string, number, "green" | "amber" | "red", string, number][] = [
+    ["Liffey Bakery", 57, "amber", t("Health score dropped · renewal in 57 days", "Score en baisse · renouvellement dans 57 jours"), 62550],
+    ["Buitensport Dommel", 30, "red", t("TPV down 46% over 3 months", "TPV en baisse de 46 % sur 3 mois"), 47280],
+    ["Montmartre Tea Company", 37, "red", t("Main contact left the merchant", "Le contact principal est parti"), 53960],
   ];
   return (
-    <div aria-hidden="true" className="rounded-xl border border-white/10 bg-background p-4 text-foreground shadow-2xl ring-1 ring-black/5">
+    <div aria-hidden="true" className="min-w-0 rounded-xl border border-white/10 bg-background p-4 text-foreground shadow-2xl ring-1 ring-black/5">
       <div className="mb-3 flex items-center justify-between">
         <span className="text-sm font-semibold">{t("Top 5 to act on today", "Les 5 priorités du jour")}</span>
-        <span className="text-xs text-muted-foreground">€239,000</span>
+        <span className="text-xs text-muted-foreground">{f.eur(239000)}</span>
       </div>
       <ol className="space-y-2">
         {rows.map(([name, score, band, why, rev], i) => (
@@ -177,13 +178,13 @@ function Preview() {
             </div>
             <div className="text-right">
               <HealthBadge score={score} band={band} />
-              <div className="mt-1 text-xs tabular-nums">{rev}</div>
+              <div className="mt-1 text-xs tabular-nums">{f.eur(rev)}</div>
             </div>
           </li>
         ))}
       </ol>
       <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-        {[[t("Open alerts", "Alertes"), "100"], [t("Red", "Rouges"), "12"], [t("GRR", "GRR"), "89.2%"]].map(([l, v]) => (
+        {[[t("Open alerts", "Alertes"), "100"], [t("Red", "Rouges"), "12"], [t("GRR", "GRR"), f.percent(89.2)]].map(([l, v]) => (
           <div key={l} className="rounded-md border p-2">
             <div className="text-[11px] text-muted-foreground">{l}</div>
             <div className="text-base font-semibold tabular-nums">{v}</div>

@@ -16,7 +16,8 @@ export function TargetsSection() {
   const { p } = ws;
   const [v, setV] = useState({ grr: String(p.targets.grr), nrr: String(p.targets.nrr), redShare: String(p.targets.redShare) });
   const nums: Targets = { grr: Number(v.grr), nrr: Number(v.nrr), redShare: Number(v.redShare) };
-  const valid = Object.values(nums).every((n) => Number.isFinite(n) && n >= 0 && n <= 200);
+  const filled = Object.values(v).every((x) => x.trim() !== ""); // an emptied field is not a target of 0
+  const valid = filled && Object.values(nums).every((n) => Number.isFinite(n) && n >= 0 && n <= 200);
   const save = async () => {
     if (ws.isDemo) return void ws.guard();
     if (!ws.isLead) return void toast.info(t("Only the CS Lead can change this.", "Seul le responsable CS peut modifier ceci."));

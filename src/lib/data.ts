@@ -70,10 +70,11 @@ export async function getShift(ws: string): Promise<Shift> {
   if (error) throw new Error(error.message);
   const anchor = data?.demo_anchor;
   if (!anchor) return { days: 0, months: 0 };
-  const now = new Date();
+  const today = todayIso();
+  const now = new Date(today + "T00:00:00Z");
   const a = new Date(anchor + "T00:00:00Z");
   return {
-    days: Math.max(0, Math.round((Date.parse(todayIso()) - a.getTime()) / 86_400_000)),
+    days: Math.max(0, Math.round((now.getTime() - a.getTime()) / 86_400_000)),
     months: Math.max(0, (now.getUTCFullYear() - a.getUTCFullYear()) * 12 + now.getUTCMonth() - a.getUTCMonth()),
   };
 }
@@ -189,11 +190,12 @@ export async function loadAudit(mode: Mode) {
 export const auditQuery = (mode: Mode) => queryOptions({ queryKey: ["audit", mode], queryFn: () => loadAudit(mode), staleTime: 30_000 });
 
 export async function loadAccountDetail(accountId: string, shiftDays: number) {
+  // Histories are read newest first, so the limit drops the oldest rows, then put back in date order.
   const [contacts, activities, history, signalHistory, complaints] = await Promise.all([
     supabase.from("contacts").select("*").eq("account_id", accountId).order("name"),
     supabase.from("activities").select("*").eq("account_id", accountId).order("occurred_on", { ascending: false }),
-    supabase.from("score_history").select("day, score").eq("account_id", accountId).order("day").limit(400),
-    supabase.from("signal_history").select("*").eq("account_id", accountId).order("as_of").limit(400),
+    supabase.from("score_history").select("day, score").eq("account_id", accountId).order("day", { ascending: false }).limit(400),
+    supabase.from("signal_history").select("*").eq("account_id", accountId).order("as_of", { ascending: false }).limit(400),
     supabase.from("complaints").select("*").eq("account_id", accountId).order("opened_on", { ascending: false }),
   ]);
   const err = contacts.error ?? activities.error ?? history.error ?? signalHistory.error ?? complaints.error;
@@ -201,8 +203,8 @@ export async function loadAccountDetail(accountId: string, shiftDays: number) {
   return {
     contacts: contacts.data ?? [],
     activities: shiftRows(activities.data ?? [], ["occurred_on"], shiftDays),
-    history: shiftRows(history.data ?? [], ["day"], shiftDays),
-    signalHistory: shiftRows(signalHistory.data ?? [], ["as_of"], shiftDays),
+    history: shiftRows((history.data ?? []).reverse(), ["day"], shiftDays),
+    signalHistory: shiftRows((signalHistory.data ?? []).reverse(), ["as_of"], shiftDays),
     complaints: shiftRows(complaints.data ?? [], ["opened_on", "resolved_on"], shiftDays),
   };
 }

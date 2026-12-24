@@ -61,7 +61,7 @@ function WinbackPage() {
               <Link to="/$mode/accounts/$id" params={{ mode, id: a.id }} className="truncate font-semibold underline-offset-4 hover:underline">{a.name}</Link>
               {r.running ? <span className="rounded-full border border-pulse/40 bg-accent px-2 py-0.5 text-xs font-medium">{t("Win-back running", "Reconquête en cours")}</span> : null}
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">{why}{r.months !== null ? ` · ${t(`${r.months} months ago`, `il y a ${r.months} mois`)}` : ""} · {labels.country(t, a.country)} · {labels.sector(t, a.sector)} · {a.owner?.full_name ?? "–"}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{why}{r.months !== null ? ` · ${t(`${r.months} ${r.months === 1 ? "month" : "months"} ago`, `il y a ${r.months} mois`)}` : ""} · {labels.country(t, a.country)} · {labels.sector(t, a.sector)} · {a.owner?.full_name ?? "–"}</p>
             {r.status !== "not_winnable" ? <p className="mt-2 text-sm">{angle(angleOf(r.reason))}</p> : null}
           </div>
           <div className="text-right">

@@ -6,7 +6,7 @@ import { Empty, HealthBadge } from "@/components/bits";
 import { Button } from "@/components/ui/button";
 import { accountDetailQuery } from "@/lib/data";
 import { daysBetween } from "@/lib/health";
-import { alertText, labels, useFormat, useLang, useT } from "@/lib/i18n";
+import { alertText, labels, renewsIn, useFormat, useLang, useT } from "@/lib/i18n";
 import { localize } from "@/lib/localize";
 import { talkingPoints } from "@/lib/prep";
 import { pointText } from "@/components/pointText";
@@ -66,7 +66,7 @@ function CallPrep() {
         </div>
         <p className="mt-1 text-sm tabular-nums text-muted-foreground">
           {labels.sector(t, a.sector)} · {labels.country(t, a.country)} · {a.language} · {f.eur(a.latestTpv)} {t("/ month", "/ mois")}
-          {a.renewalInDays !== null && a.renewalInDays >= 0 ? ` · ${t(`renews in ${a.renewalInDays} days`, `renouvellement dans ${a.renewalInDays} jours`)}` : ""}
+          {a.renewalInDays !== null && a.renewalInDays >= 0 ? ` · ${renewsIn(t, a.renewalInDays)}` : ""}
         </p>
       </header>
 

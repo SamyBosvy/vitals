@@ -33,7 +33,7 @@ type CsvRows = () => Record<string, string | number | null>[];
 function Card({ title, children, note, className, csv }: { title: string; children: React.ReactNode; note?: string; className?: string; csv?: { name: string; rows: CsvRows } }) {
   const t = useT();
   return (
-    <section className={`rounded-lg border bg-card p-4 ${className ?? ""}`}>
+    <section className={`min-w-0 rounded-lg border bg-card p-4 ${className ?? ""}`}>
       <div className="flex items-start justify-between gap-2">
         <h2 className="text-sm font-semibold">{title}</h2>
         {csv ? (
@@ -336,7 +336,7 @@ function Dashboards() {
                   <td className="py-1.5 pr-3">{label}</td>
                   <td className="py-1.5 pr-3 text-right tabular-nums">{actual === null ? "–" : `${f.percent(actual)}`}</td>
                   <td className="py-1.5 pr-3 text-right tabular-nums text-muted-foreground">{kind === "redShare" ? "≤" : "≥"} {f.percent(p.targets[kind])}</td>
-                  <td className={`py-1.5 text-right font-medium ${ok === null ? "text-muted-foreground" : ok ? "text-band-green-fg" : "text-band-red-fg"}`}>{ok === null ? "–" : ok ? t("On target", "Atteint") : t("Below", "En dessous")}</td>
+                  <td className={`py-1.5 text-right font-medium ${ok === null ? "text-muted-foreground" : ok ? "text-band-green-fg" : "text-band-red-fg"}`}>{ok === null ? "–" : ok ? t("On target", "Atteint") : t("Off target", "Non atteint")}</td>
                 </tr>
               );
             };

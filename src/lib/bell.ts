@@ -4,7 +4,7 @@ export const RENEWAL_WINDOW = 90;
 export const ENTERING_DAYS = 7;
 
 export type BellAccount = { id: string; name: string; owner_id: string | null; annual_revenue: number; renewalInDays: number | null; stage: string; alerts: { type: string; state: string }[] };
-export type BellTask = { id: string; account_id: string; title: string; due_date: string; owner_id: string | null; done_at: string | null };
+export type BellTask = { id: string; account_id: string; title: string; title_fr?: string | null; due_date: string; owner_id: string | null; done_at: string | null };
 export type BellResult = {
   newAlerts: { accountId: string; name: string; type: string; revenue: number }[];
   overdue: (BellTask & { name: string })[];

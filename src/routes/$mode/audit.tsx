@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { changesOf, filterAudit, type AuditEntity, type Change } from "@/lib/audit";
 import { download, toCsv } from "@/lib/csv";
 import { auditQuery } from "@/lib/data";
-import { labels, useFormat, useT } from "@/lib/i18n";
+import { labels, useFormat, useLang, useT } from "@/lib/i18n";
+import { plain } from "@/lib/textSearch";
 import { useWorkspace } from "@/lib/workspace";
 import { ListPlaceholder } from "@/components/Placeholders";
 
@@ -21,6 +22,7 @@ export const Route = createFileRoute("/$mode/audit")({
 function AuditPage() {
   const t = useT();
   const f = useFormat();
+  const { lang } = useLang();
   const ws = useWorkspace();
   const { mode, p } = ws;
   const allowed = ws.isDemo || ws.isLead;
@@ -33,8 +35,8 @@ function AuditPage() {
 
   const accName = useMemo(() => new Map(p.accounts.map((a) => [a.id, a.name])), [p.accounts]);
   const memberName = (id: unknown) => (typeof id === "string" ? p.members.find((m) => m.id === id)?.full_name ?? t("Former teammate", "Ancien membre") : t("Unassigned", "Non attribué"));
-  const needle = text.trim().toLowerCase();
-  const accountIds = useMemo(() => (needle ? new Set(p.accounts.filter((a) => a.name.toLowerCase().includes(needle)).map((a) => a.id)) : null), [needle, p.accounts]);
+  const needle = plain(text);
+  const accountIds = useMemo(() => (needle ? new Set(p.accounts.filter((a) => plain(a.name).includes(needle)).map((a) => a.id)) : null), [needle, p.accounts]);
   const rows = useMemo(() => filterAudit(q.data ?? [], { entity, who, days: days === "all" ? null : Number(days), accountIds }, Date.now()), [q.data, entity, who, days, accountIds]);
 
   const fieldName = (k: string) => ({
@@ -65,7 +67,7 @@ function AuditPage() {
   const entityName = (e: string) => ({ account: t("Account", "Compte"), signals: t("Signals", "Signaux"), renewal_outcome: t("Renewal outcome", "Résultat du renouvellement") })[e] ?? e;
   const actionName = (a: string) => ({ insert: t("created", "créé"), update: t("changed", "modifié"), delete: t("deleted", "supprimé") })[a] ?? a;
   const who_ = (id: string | null) => (id ? memberName(id) : t("System or import", "Système ou import"));
-  const time = (iso: string) => new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const time = (iso: string) => new Date(iso).toLocaleString(lang === "fr" ? "fr-FR" : "en-IE", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
   const exportCsv = () =>
     download("vitals-audit-log.csv", toCsv(rows.flatMap((r) => changesOf(r).map((c) => ({

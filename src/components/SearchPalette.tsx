@@ -5,6 +5,7 @@ import { Building2, FileText, Search, User } from "lucide-react";
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { supabase } from "@/integrations/supabase/client";
 import { useT } from "@/lib/i18n";
+import { plain } from "@/lib/textSearch";
 import { useWorkspace } from "@/lib/workspace";
 
 const PAGES = [
@@ -13,10 +14,12 @@ const PAGES = [
   { to: "/$mode/expansion", en: "Expansion", fr: "Opportunités" },
   { to: "/$mode/winback", en: "Win-back", fr: "Reconquête" },
   { to: "/$mode/renewals", en: "Renewals", fr: "Renouvellements" },
+  { to: "/$mode/calendar", en: "Calendar", fr: "Calendrier" },
   { to: "/$mode/playbooks", en: "Playbooks", fr: "Plans d'action" },
   { to: "/$mode/dashboards", en: "Dashboards", fr: "Tableaux de bord" },
-  { to: "/$mode/workload", en: "Workload balancing", fr: "Équilibrage de la charge" },
-  { to: "/$mode/audit", en: "Audit log", fr: "Journal d'audit" },
+  { to: "/$mode/workload", en: "Workload balancing", fr: "Équilibrage de la charge", team: true },
+  { to: "/$mode/model", en: "Health model check", fr: "Vérification du modèle", team: true },
+  { to: "/$mode/audit", en: "Audit log", fr: "Journal d'audit", team: true },
   { to: "/$mode/settings", en: "Settings", fr: "Paramètres" },
 ] as const;
 
@@ -24,7 +27,8 @@ const PAGES = [
 export function SearchPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const t = useT();
   const navigate = useNavigate();
-  const { mode, p, wsId } = useWorkspace();
+  const { mode, p, wsId, isDemo, isLead } = useWorkspace();
+  const pages = PAGES.filter((x) => !("team" in x) || isDemo || isLead);
   const [q, setQ] = useState("");
   useEffect(() => { if (!open) setQ(""); }, [open]);
   const contacts = useQuery({
@@ -39,8 +43,8 @@ export function SearchPalette({ open, onOpenChange }: { open: boolean; onOpenCha
   });
   const names = useMemo(() => new Map(p.accounts.map((a) => [a.id, a.name])), [p.accounts]);
   const go = (fn: () => void) => { onOpenChange(false); fn(); };
-  const needle = q.trim().toLowerCase();
-  const people = needle.length < 2 ? [] : (contacts.data ?? []).filter((c) => `${c.name} ${c.email} ${c.role}`.toLowerCase().includes(needle)).slice(0, 8);
+  const needle = plain(q);
+  const people = needle.length < 2 ? [] : (contacts.data ?? []).filter((c) => plain(`${c.name} ${c.email} ${c.role}`).includes(needle)).slice(0, 8);
 
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
@@ -49,7 +53,7 @@ export function SearchPalette({ open, onOpenChange }: { open: boolean; onOpenCha
         <CommandEmpty>{t("No match.", "Aucun résultat.")}</CommandEmpty>
         <CommandGroup heading={t("Merchants", "Commerçants")}>
           {p.accounts.map((a) => (
-            <CommandItem key={a.id} value={`m ${a.name} ${a.country} ${a.sector}`} onSelect={() => go(() => void navigate({ to: "/$mode/accounts/$id", params: { mode, id: a.id } }))}>
+            <CommandItem key={a.id} value={`m ${a.name} ${plain(a.name)} ${a.country} ${a.sector}`} onSelect={() => go(() => void navigate({ to: "/$mode/accounts/$id", params: { mode, id: a.id } }))}>
               <Building2 className="mr-2 h-4 w-4" aria-hidden="true" />
               <span className="flex-1 truncate">{a.name}</span>
               <span className="text-xs tabular-nums text-muted-foreground">{a.health ? a.health.score : t("Churned", "Perdu")}</span>
@@ -68,8 +72,8 @@ export function SearchPalette({ open, onOpenChange }: { open: boolean; onOpenCha
           </CommandGroup>
         ) : null}
         <CommandGroup heading={t("Pages", "Pages")}>
-          {PAGES.map((pg) => (
-            <CommandItem key={pg.to} value={`p ${pg.en} ${pg.fr}`} onSelect={() => go(() => void navigate({ to: pg.to, params: { mode } }))}>
+          {pages.map((pg) => (
+            <CommandItem key={pg.to} value={`p ${pg.en} ${pg.fr} ${plain(pg.fr)}`} onSelect={() => go(() => void navigate({ to: pg.to, params: { mode } }))}>
               <FileText className="mr-2 h-4 w-4" aria-hidden="true" />{t(pg.en, pg.fr)}
             </CommandItem>
           ))}

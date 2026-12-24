@@ -13,7 +13,8 @@ export function Shortcuts() {
   const [help, setHelp] = useState(false);
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if (!isShortcutEvent(e)) return;
+      // An open dialog owns the keyboard: leaving the page under it would lose what is being typed or chosen.
+      if (!isShortcutEvent(e) || document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
       const now = Date.now();
       if (isGoPending(now)) {
         endGo();

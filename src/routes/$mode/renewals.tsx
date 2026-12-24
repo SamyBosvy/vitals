@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { download, toCsv } from "@/lib/csv";
 import type { AccountView } from "@/lib/derive";
 import type { Band } from "@/lib/health";
-import { labels, useFormat, useT } from "@/lib/i18n";
+import { agoText, labels, useFormat, useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
 import { RENEW_CHANCE, forecast, type ForecastLine } from "@/lib/forecast";
 import { daysBetween } from "@/lib/health";
@@ -68,8 +68,14 @@ function Renewals() {
       }));
   }, [p.active, owner]);
   const total = useMemo(() => forecast(columns.flatMap((c) => c.list).map(lineOf)), [columns]);
+  const prepId = p.templates.find((x) => x.key === "renewal")?.id ?? "";
+  const quarterName = (k: string) => (k === "overdue" ? t("Past due, no outcome", "Échus, sans résultat") : t(k, k.replace(/^(\d{4}) Q(\d)$/, "T$2 $1")));
+  const outcomes = useMemo(() => {
+    const ownerOf = new Map(p.accounts.map((a) => [a.id, a.owner_id]));
+    return p.outcomes.filter((o) => owner === "all" || ownerOf.get(o.account_id) === owner).sort((x, y) => y.recorded_on.localeCompare(x.recorded_on));
+  }, [p.outcomes, p.accounts, owner]);
   const prep = (a: AccountView) => {
-    const running = p.runs.some((r) => r.account_id === a.id && r.name.startsWith("Renewal prep") && p.tasks.some((k) => k.run_id === r.id && !k.done_at));
+    const running = p.runs.some((r) => r.account_id === a.id && r.status !== "cancelled" && (r.template_id === prepId || r.name.startsWith("Renewal prep")) && p.tasks.some((k) => k.run_id === r.id && !k.done_at));
     const contact = a.signals?.last_contact ? daysBetween(a.signals.last_contact, p.today) : null;
     return { running, review: reviewPrepared(a.value_review_on, a.renewal_date), contact };
   };
@@ -77,7 +83,7 @@ function Renewals() {
   const exportCsv = () =>
     download("vitals-renewals.csv", toCsv([
       ...columns.flatMap((c) => c.list.map((a) => ({ name: a.name, renewal_date: a.renewal_date, quarter: c.key, status: "Due", health_score: a.health?.score ?? "", health_band: a.health?.band ?? "", annual_revenue_eur: a.annual_revenue, new_annual_revenue_eur: "", churn_reason: "", owner: a.owner?.full_name ?? "" }))),
-      ...p.outcomes.map((o) => { const a = p.accounts.find((x) => x.id === o.account_id); return { name: a?.name ?? "", renewal_date: o.renewal_date, quarter: o.renewal_date ? quarterOf(o.renewal_date) : "", status: o.outcome, health_score: "", health_band: "", annual_revenue_eur: Number(o.previous_revenue), new_annual_revenue_eur: Number(o.new_revenue), churn_reason: o.churn_reason ?? "", owner: a?.owner?.full_name ?? "" }; }),
+      ...outcomes.map((o) => { const a = p.accounts.find((x) => x.id === o.account_id); return { name: a?.name ?? "", renewal_date: o.renewal_date, quarter: o.renewal_date ? quarterOf(o.renewal_date) : "", status: o.outcome, health_score: "", health_band: "", annual_revenue_eur: Number(o.previous_revenue), new_annual_revenue_eur: Number(o.new_revenue), churn_reason: o.churn_reason ?? "", owner: a?.owner?.full_name ?? "" }; }),
     ]));
 
   return (
@@ -103,10 +109,10 @@ function Renewals() {
       {columns.length === 0 ? <Empty>{t("No renewals coming up. Renewal dates are set on each account.", "Aucun renouvellement à venir. Les dates se définissent sur chaque compte.")}</Empty> : (
         <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-4 md:mx-0 md:px-0 lg:grid lg:auto-cols-[minmax(12rem,1fr)] lg:grid-flow-col lg:overflow-x-auto">
           {columns.map((c) => (
-            <section key={c.key} className="w-72 shrink-0 lg:w-auto lg:min-w-0" aria-label={c.key}>
+            <section key={c.key} className="w-72 shrink-0 lg:w-auto lg:min-w-0" aria-label={quarterName(c.key)}>
               <header className="sticky top-0 z-10 mb-2 rounded-md bg-muted px-3 py-2">
                 <div className="flex items-baseline justify-between">
-                  <h2 className="text-sm font-semibold">{c.key === "overdue" ? t("Past due, no outcome", "Échus, sans résultat") : c.key}</h2>
+                  <h2 className="text-sm font-semibold">{quarterName(c.key)}</h2>
                   <span className="text-xs tabular-nums text-muted-foreground">{c.list.length} · {f.eur(c.list.reduce((s, a) => s + a.annual_revenue, 0))}</span>
                 </div>
                 <dl className="mt-1 grid grid-cols-3 gap-1 text-[11px] tabular-nums text-muted-foreground">
@@ -129,7 +135,7 @@ function Renewals() {
                         <ul className="mt-2 flex flex-wrap gap-1 text-[11px]">
                           <li className={`rounded-full border px-2 py-0.5 ${st.running ? "border-pulse/40 bg-accent" : "text-muted-foreground"}`}>{st.running ? t("Renewal prep running", "Préparation en cours") : t("No renewal prep", "Pas de préparation")}</li>
                           <li className={`rounded-full border px-2 py-0.5 ${st.review ? "border-pulse/40 bg-accent" : "text-muted-foreground"}`}>{st.review ? t("Value review ready", "Revue de valeur prête") : t("No value review", "Pas de revue de valeur")}</li>
-                          <li className={`rounded-full border px-2 py-0.5 tabular-nums ${late ? "border-band-amber/40 bg-band-amber-bg text-band-amber-fg" : "text-muted-foreground"}`}>{st.contact === null ? t("No contact logged", "Aucun contact") : t(`Contact ${st.contact} days ago`, `Contact il y a ${st.contact} jours`)}</li>
+                          <li className={`rounded-full border px-2 py-0.5 tabular-nums ${late ? "border-band-amber/40 bg-band-amber-bg text-band-amber-fg" : "text-muted-foreground"}`}>{st.contact === null ? t("No contact logged", "Aucun contact") : `Contact ${agoText(t, st.contact)}`}</li>
                         </ul>
                       );
                     })()}
@@ -147,16 +153,16 @@ function Renewals() {
       )}
 
       <h2 className="mb-2 mt-6 text-lg font-semibold">{t("Recorded outcomes", "Résultats enregistrés")}</h2>
-      {p.outcomes.length === 0 ? <Empty>{t("No renewal outcome recorded yet.", "Aucun résultat de renouvellement enregistré.")}</Empty> : (
+      {outcomes.length === 0 ? <Empty>{t("No renewal outcome recorded yet.", "Aucun résultat de renouvellement enregistré.")}</Empty> : (
         <div className="overflow-x-auto rounded-lg border">
           <table className="w-full text-sm">
             <thead className="bg-muted text-left text-xs font-medium text-muted-foreground">
               <tr><th className="px-3 py-2">{t("Merchant", "Commerçant")}</th><th className="px-3 py-2">{t("Recorded", "Enregistré le")}</th><th className="px-3 py-2">{t("Outcome", "Résultat")}</th><th className="px-3 py-2 text-right">{t("Before", "Avant")}</th><th className="px-3 py-2 text-right">{t("After", "Après")}</th><th className="px-3 py-2">{t("Churn reason", "Motif de la perte")}</th></tr>
             </thead>
             <tbody>
-              {[...p.outcomes].sort((x, y) => y.recorded_on.localeCompare(x.recorded_on)).slice(0, 60).map((o) => (
+              {outcomes.slice(0, 60).map((o) => (
                 <tr key={o.id} className="border-t">
-                  <td className="px-3 py-2">{p.accounts.find((a) => a.id === o.account_id)?.name ?? "–"}</td>
+                  <td className="px-3 py-2"><Link to="/$mode/accounts/$id" params={{ mode, id: o.account_id }} className="font-medium underline-offset-4 hover:underline">{p.accounts.find((a) => a.id === o.account_id)?.name ?? "–"}</Link></td>
                   <td className="px-3 py-2 tabular-nums">{f.date(o.recorded_on)}</td>
                   <td className="px-3 py-2">{labels.outcome(t, o.outcome)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{f.eur(Number(o.previous_revenue))}</td>

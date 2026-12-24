@@ -9,13 +9,14 @@ import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert } from "@/integrations/supabase/types";
 import { CHURN_REASONS, COUNTRIES, OUTCOMES, PLANS, SECTORS, SECTOR_MCC, SEGMENTS, SITUATIONS, STAGES, type Situation } from "@/lib/constants";
 import { addDays } from "@/lib/data";
+import { addYears, nextRenewal } from "@/lib/dates";
 import { dueDates } from "@/lib/automation";
 import { parentChoices } from "@/lib/groups";
 import type { AccountView, Step, Task, Template } from "@/lib/derive";
 import { draftOutreach } from "@/lib/draft.functions";
 import { computeValue, periodOf } from "@/lib/value";
 import type { AlertType } from "@/lib/health";
-import { alertTitle, labels, useFormat, useLang, useT } from "@/lib/i18n";
+import { alertTitle, labels, makeFormat, useFormat, useLang, useT } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
 import { Field, Select } from "./fields";
 import { Modal } from "./Modal";
@@ -294,7 +295,7 @@ async function saveAlertStates(ws: ReturnType<typeof useWorkspace>, rows: Tables
   return true;
 }
 
-export function ResolveDialog({ targets, ...d }: DialogProps & { targets: AlertTarget[] }) {
+export function ResolveDialog({ targets, onDone, ...d }: DialogProps & { targets: AlertTarget[]; onDone?: () => void }) {
   const t = useT();
   const ws = useWorkspace();
   const [note, setNote] = useState("");
@@ -306,7 +307,7 @@ export function ResolveDialog({ targets, ...d }: DialogProps & { targets: AlertT
     if (!ok.length) return;
     const now = new Date().toISOString();
     const rows = ok.flatMap((x) => x.types.map((type) => ({ account_id: x.account.id, type, status: "resolved", snoozed_until: null, note: note.trim().slice(0, 1000), updated_by: ws.userId, updated_at: now })));
-    if (await saveAlertStates(ws, rows, rows.length > 1 ? t(`${rows.length} alerts resolved.`, `${rows.length} alertes résolues.`) : t("Alert resolved.", "Alerte résolue."), t)) d.onOpenChange(false);
+    if (await saveAlertStates(ws, rows, rows.length > 1 ? t(`${rows.length} alerts resolved.`, `${rows.length} alertes résolues.`) : t("Alert resolved.", "Alerte résolue."), t)) { onDone?.(); d.onOpenChange(false); }
   };
   const one = targets.length === 1 ? targets[0] : null;
   return (
@@ -333,10 +334,11 @@ export async function snoozeAlerts(ws: ReturnType<typeof useWorkspace>, targets:
   if (!ok.length) return false;
   const now = new Date().toISOString();
   const rows = ok.flatMap((x) => x.types.map((type) => ({ account_id: x.account.id, type, status: "snoozed", snoozed_until: until, updated_by: ws.userId, updated_at: now })));
-  return saveAlertStates(ws, rows, t(`Snoozed until ${until}.`, `En pause jusqu'au ${until}.`), t);
+  return saveAlertStates(ws, rows, t(`Snoozed until ${makeFormat("en").date(until)}.`, `En pause jusqu'au ${makeFormat("fr").date(until)}.`), t);
 }
 
-export function SnoozeUntilDialog({ targets, ...d }: DialogProps & { targets: AlertTarget[] }) {
+/** `onDone` runs only after a successful save, so Cancel keeps the selection. */
+export function SnoozeUntilDialog({ targets, onDone, ...d }: DialogProps & { targets: AlertTarget[]; onDone?: () => void }) {
   const t = useT();
   const ws = useWorkspace();
   const [date, setDate] = useState("");
@@ -344,7 +346,7 @@ export function SnoozeUntilDialog({ targets, ...d }: DialogProps & { targets: Al
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(date) && date > ws.p.today;
   return (
     <Modal {...d} title={t("Snooze until a date", "Mettre en pause jusqu'à une date")} description={targets.map((x) => x.account.name).slice(0, 4).join(", ") + (targets.length > 4 ? "…" : "")}
-      footer={<><Button variant="outline" onClick={() => d.onOpenChange(false)}>{t("Cancel", "Annuler")}</Button><Button disabled={!valid} onClick={async () => { if (await snoozeAlerts(ws, targets, date, t)) d.onOpenChange(false); }}>{t("Snooze", "Mettre en pause")}</Button></>}>
+      footer={<><Button variant="outline" onClick={() => d.onOpenChange(false)}>{t("Cancel", "Annuler")}</Button><Button disabled={!valid} onClick={async () => { if (await snoozeAlerts(ws, targets, date, t)) { onDone?.(); d.onOpenChange(false); } }}>{t("Snooze", "Mettre en pause")}</Button></>}>
       <Field label={t("Bring back on", "Réafficher le")}><Input type="date" value={date} min={addDays(ws.p.today, 1)} onChange={(e) => setDate(e.target.value)} /></Field>
     </Modal>
   );
@@ -378,7 +380,7 @@ export function OutcomeDialog({ account, ...d }: DialogProps & { account: Accoun
   const submit = async () => {
     if (!ws.guard(account) || !valid) return;
     setBusy(true);
-    const next = account.renewal_date ? addDays(account.renewal_date, 365) : addDays(ws.p.today, 365);
+    const next = nextRenewal(account.renewal_date, ws.p.today);
     const ok = await ws.save(
       [
         supabase.from("renewal_outcomes").insert({ account_id: account.id, renewal_date: account.renewal_date, outcome, previous_revenue: account.annual_revenue, new_revenue: newRevenue, churn_reason: churn ? reason : null, recorded_on: ws.p.today, recorded_by: ws.userId }),
@@ -439,7 +441,7 @@ export function OutcomeDialog({ account, ...d }: DialogProps & { account: Accoun
 export function AccountDialog({ account, ...d }: DialogProps & { account: AccountView | null }) {
   const t = useT();
   const ws = useWorkspace();
-  const blank = { name: "", sector: "retail", segment: "SMB", country: "FR", language: "EN", plan: "Starter", annual_revenue: "0", contract_start: ws.p.today, renewal_date: addDays(ws.p.today, 365), owner_id: ws.userId ?? "", stage: "Onboarding", parent_id: "" };
+  const blank = { name: "", sector: "retail", segment: "SMB", country: "FR", language: "EN", plan: "Starter", annual_revenue: "0", contract_start: ws.p.today, renewal_date: addYears(ws.p.today, 1), owner_id: ws.userId ?? "", stage: "Onboarding", parent_id: "" };
   const [v, setV] = useState(blank);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -600,6 +602,7 @@ export function TaskDialog({ account, task, ...d }: DialogProps & { account: Acc
           <Field label={t("Due date", "Échéance")}><Input type="date" value={v.due} onChange={(e) => setV((x) => ({ ...x, due: e.target.value }))} /></Field>
           <Field label={t("Owner", "Responsable")} hint={ws.isLead ? "" : t("Only the CS Lead can reassign tasks.", "Seul le responsable CS peut réattribuer une tâche.")}>
             <Select value={v.owner} disabled={!ws.isLead} onChange={(e) => setV((x) => ({ ...x, owner: e.target.value }))}>
+              <option value="">{t("No owner", "Sans responsable")}</option>
               {p.members.map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}
             </Select>
           </Field>

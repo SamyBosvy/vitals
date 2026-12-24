@@ -13,25 +13,26 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { LangProvider } from "@/lib/i18n";
+import { LangProvider, useT } from "@/lib/i18n";
 import { registerAppWorker } from "@/lib/pwa";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
+  const t = useT();
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">{t("Page not found", "Page introuvable")}</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+          {t("The page you're looking for doesn't exist or has been moved.", "La page que vous cherchez n'existe pas ou a été déplacée.")}
         </p>
         <div className="mt-6">
           <Link
             to="/"
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Go home
+            {t("Go home", "Retour à l'accueil")}
           </Link>
         </div>
       </div>
@@ -39,7 +40,15 @@ function NotFoundComponent() {
   );
 }
 
+/** The error page replaces the whole app, language provider included, so it reads the saved language itself. */
+function savedT(): (en: string, fr: string) => string {
+  let fr = false;
+  try { fr = window.localStorage.getItem("vitals-lang") === "fr"; } catch { /* server or storage unavailable: English */ }
+  return (en, f) => (fr ? f : en);
+}
+
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
+  const t = savedT();
   console.error(error);
   const router = useRouter();
   useEffect(() => {
@@ -50,10 +59,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
+          {t("This page didn't load", "Cette page ne s'est pas chargée")}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+          {t("Something went wrong on our end. You can try refreshing or head back home.", "Une erreur est survenue de notre côté. Réessayez ou revenez à l'accueil.")}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
@@ -63,13 +72,13 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
             }}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Try again
+            {t("Try again", "Réessayer")}
           </button>
           <a
             href="/"
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
-            Go home
+            {t("Go home", "Retour à l'accueil")}
           </a>
         </div>
       </div>

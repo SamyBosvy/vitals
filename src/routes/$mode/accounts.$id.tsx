@@ -22,9 +22,10 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { ACTIVITY_TYPES, PRODUCTS } from "@/lib/constants";
 import { accountDetailQuery } from "@/lib/data";
+import { accountsMemory } from "@/lib/accountsMemory";
 import type { AccountView, SignalPoint } from "@/lib/derive";
 import { componentLoss, daysBetween, pathToGreen } from "@/lib/health";
-import { alertText, driverLine, labels, useFormat, useLang, useT } from "@/lib/i18n";
+import { agoText, alertText, driverLine, labels, renewalText, useFormat, useLang, useT } from "@/lib/i18n";
 import { localize } from "@/lib/localize";
 import { refreshScores } from "@/lib/scores.functions";
 import { surveyLink } from "@/lib/survey.functions";
@@ -67,6 +68,11 @@ function AccountPage() {
   const [editTask, setEditTask] = useState<Tables<"tasks"> | null>(null);
   const [taskOpen, setTaskOpen] = useState(false);
   const [cancelling, setCancelling] = useState<string | null>(null);
+  const getSurvey = useServerFn(surveyLink);
+  const [survey, setSurvey] = useState<string | null>(null);
+  // Coming back to the list restores it as it was left (see accountsMemory).
+  useEffect(() => { accountsMemory.fromAccount = true; return () => { accountsMemory.fromAccount = false; }; }, []);
+  const listSearch = accountsMemory.last?.mode === mode ? accountsMemory.last.search : {};
   // Name the browser tab after the merchant, e.g. "Bistro Vondel — Vitals".
   const merchantName = a?.name;
   useEffect(() => {
@@ -85,8 +91,6 @@ function AccountPage() {
   const history = [...(detail.data?.history ?? []).filter((h) => h.day < p.today), ...(a.health ? [{ day: p.today, score: a.health.score }] : [])];
   const runs = p.runs.filter((r) => r.account_id === a.id);
   const tasks = p.tasks.filter((k) => k.account_id === a.id);
-  const getSurvey = useServerFn(surveyLink);
-  const [survey, setSurvey] = useState<string | null>(null);
   const copySurvey = async () => {
     if (!ws.guard(a)) return;
     try {
@@ -112,7 +116,7 @@ function AccountPage() {
 
   return (
     <>
-      <Link to="/$mode/accounts" params={{ mode }} className="tap mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+      <Link to="/$mode/accounts" params={{ mode }} search={listSearch} className="tap mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />{t("Accounts", "Comptes")}
       </Link>
 
@@ -140,6 +144,10 @@ function AccountPage() {
           <Button variant="outline" onClick={onePager}><Printer className="h-4 w-4" aria-hidden="true" />{t("One-pager", "Fiche")}</Button>
           <Button variant="outline" onClick={copySurvey} title={t("Copy a one-question CSAT/NPS survey link for this merchant", "Copier un lien d'enquête CSAT/NPS pour ce commerçant")}><MessageSquareHeart className="h-4 w-4" aria-hidden="true" />{t("Survey link", "Lien d'enquête")}</Button>
         </div>
+        <div className="flex gap-2 md:hidden print:!hidden">
+          <Button size="sm" variant="outline" className="flex-1" onClick={onePager}><Printer className="h-4 w-4" aria-hidden="true" />{t("One-pager", "Fiche")}</Button>
+          <Button size="sm" variant="outline" className="flex-1" onClick={copySurvey}><MessageSquareHeart className="h-4 w-4" aria-hidden="true" />{t("Survey link", "Lien d'enquête")}</Button>
+        </div>
       </div>
 
       {stageHint ? (
@@ -159,7 +167,7 @@ function AccountPage() {
         />
         <Stat
           label={t("Renewal", "Renouvellement")}
-          value={a.stage === "Churned" ? "–" : a.renewalInDays === null ? "–" : a.renewalInDays >= 0 ? t(`${a.renewalInDays} days`, `${a.renewalInDays} jours`) : t(`${-a.renewalInDays} days late`, `${-a.renewalInDays} jours de retard`)}
+          value={a.stage === "Churned" ? "–" : a.renewalInDays === null ? "–" : renewalText(t, a.renewalInDays)}
           hint={a.stage === "Churned" ? `${t("Churned", "Perdu")} ${f.date(a.churned_on)} · ${labels.reason(t, a.churn_reason ?? "Other")}` : f.date(a.renewal_date)}
         />
         <Stat label={<span title={t("What this merchant pays us in fees per year. TPV is the payment volume that flows through their account.", "Ce que ce commerçant nous verse en frais par an. Le TPV est le volume de paiements qui transite par son compte.")}>{t("Annual fees (revenue)", "Frais annuels (revenu)")}</span>} value={f.eur(a.annual_revenue)} hint={`${t("Paid to us · contract since", "Perçus · contrat depuis le")} ${f.date(a.contract_start)}`} />
@@ -711,7 +719,7 @@ function SignalTiles({ account: a, history }: { account: AccountView; history: S
   const values = { ...s, logins_per_week: Number(s.logins_per_week), csat: s.csat === null ? null : Number(s.csat), chargeback_rate: Number(s.chargeback_rate) };
   const prev = [...history].filter((h) => h.as_of < s.as_of).sort((x, y) => y.as_of.localeCompare(x.as_of))[0];
   const toneWord: Record<Tone, string> = { good: t("Healthy", "Sain"), watch: t("Watch", "À surveiller"), bad: t("Problem", "Problème"), neutral: t("Not scored", "Hors score") };
-  const days = (d: string | null) => (d ? t(`${daysBetween(d, p.today)} days ago`, `il y a ${daysBetween(d, p.today)} jours`) : "");
+  const days = (d: string | null) => (d ? agoText(t, daysBetween(d, p.today)) : "");
   const tiles: { key: SignalKey; label: string; value: string; hint: string; num?: number | null; prevNum?: number | null }[] = [
     { key: "csat", label: "CSAT", value: values.csat !== null ? `${f.num(values.csat)} / 5` : "–", hint: t("Watch below 3.5, problem below 3", "À surveiller sous 3,5, problème sous 3"), num: values.csat, prevNum: prev?.csat === undefined || prev?.csat === null ? null : Number(prev.csat) },
     { key: "billing_status", label: t("Billing status", "Facturation"), value: labels.billing(t, s.billing_status), hint: t("Problem when an invoice is overdue", "Problème si une facture est en retard") },

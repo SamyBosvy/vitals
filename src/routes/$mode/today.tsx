@@ -13,11 +13,12 @@ import type { Situation } from "@/lib/constants";
 import { addDays } from "@/lib/data";
 import type { AccountView, AlertView } from "@/lib/derive";
 import { ALERT_PLAYBOOK, type AlertType } from "@/lib/health";
-import { alertText, alertTitle, useFormat, useT } from "@/lib/i18n";
+import { alertText, alertTitle, renewsIn, useFormat, useT } from "@/lib/i18n";
 import { groupAlerts } from "@/lib/priority";
 import { isGoPending, isShortcutEvent, stepIndex } from "@/lib/shortcuts";
 import { VALUE_TASK } from "@/lib/value";
 import { SUMMARY_WINDOW_DAYS, todaySummary } from "@/lib/todaySummary";
+import type { AccountsSearch } from "@/lib/accountsMemory";
 import { useWorkspace } from "@/lib/workspace";
 
 export const Route = createFileRoute("/$mode/today")({
@@ -52,6 +53,12 @@ function Today() {
     return c;
   }, [accounts]);
   const [kind, setKind] = useState<"all" | AlertType>("all");
+  // The tabs count what the chosen alert type leaves; the tile above keeps the total.
+  const tabCounts = useMemo(() => {
+    const c = { open: 0, snoozed: 0, resolved: 0 };
+    for (const a of accounts) for (const al of a.alerts) if (kind === "all" || al.type === kind) c[al.state]++;
+    return c;
+  }, [accounts, kind]);
   const groups = useMemo(
     () => groupAlerts(accounts.map((a) => ({ account: a, alerts: kind === "all" ? a.alerts : a.alerts.filter((x) => x.type === kind) })), view),
     [accounts, view, kind],
@@ -67,7 +74,7 @@ function Today() {
   const [cursor, setCursor] = useState(-1);
   const [look, setLook] = useState<AccountView | null>(null);
   const navigate = useNavigate();
-  useEffect(() => setCursor(-1), [view, csm]);
+  useEffect(() => setCursor(-1), [view, csm, kind]);
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       if (!isShortcutEvent(e) || isGoPending(Date.now()) || document.querySelector('[role="dialog"]')) return;
@@ -94,6 +101,7 @@ function Today() {
   }, [groups, shown, cursor, view, mode, navigate, ws, p.today, t]);
   const summary = useMemo(() => todaySummary(accounts.map((a) => ({ annual_revenue: Number(a.annual_revenue), band: a.health?.band ?? null, renewalInDays: a.renewalInDays, openAlerts: a.alerts.filter((x) => x.state === "open").length })), overdue), [accounts, overdue]);
 
+  const book = csm !== "all" ? { owner: csm } : {};
   const toggleTask = async (taskId: string, accountId: string, done: boolean) => {
     const acc = byId.get(accountId);
     if (!ws.guard(acc)) return;
@@ -106,7 +114,7 @@ function Today() {
         title={t("Today", "Aujourd'hui")}
         subtitle={t("Alerts and tasks that need attention.", "Les alertes et les tâches qui demandent votre attention.")}
       >
-        <Select aria-label={t("CSM", "CSM")} value={csm} onChange={(e) => { setCsm(e.target.value); setShown(25); }} className="w-52">
+        <Select aria-label={t("CSM", "CSM")} value={csm} onChange={(e) => { setCsm(e.target.value); setShown(25); setPicked(new Set()); }} className="w-52">
           <option value="all">{t("All CSMs", "Tous les CSM")}</option>
           {p.members.map((m) => <option key={m.id} value={m.id}>{m.id === ws.userId ? t("My accounts", "Mes comptes") : m.full_name}</option>)}
         </Select>
@@ -152,12 +160,12 @@ function Today() {
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label={t("Open alerts", "Alertes ouvertes")} value={counts.open} hint={t(`on ${groupAlerts(accounts.map((a) => ({ account: a, alerts: a.alerts })), "open").length} accounts`, `sur ${groupAlerts(accounts.map((a) => ({ account: a, alerts: a.alerts })), "open").length} comptes`)} />
         <Stat label={t("Tasks due", "Tâches à faire")} value={tasks.filter((k) => k.due_date <= p.today).length} hint={overdue ? t(`${overdue} overdue`, `${overdue} en retard`) : t("None overdue", "Aucune en retard")} />
-        <Stat label={t("Red accounts", "Comptes rouges")} value={accounts.filter((a) => a.health?.band === "red").length} />
-        <Stat label={t("Renewals in 90 days", "Renouvellements sous 90 jours")} value={accounts.filter((a) => a.renewalInDays !== null && a.renewalInDays >= 0 && a.renewalInDays <= 90).length} />
+        <StatLink search={{ band: "red", ...book }} label={t("Red accounts", "Comptes rouges")} value={accounts.filter((a) => a.health?.band === "red").length} />
+        <StatLink search={{ renew: "90", ...book }} label={t("Renewals in 90 days", "Renouvellements sous 90 jours")} value={accounts.filter((a) => a.renewalInDays !== null && a.renewalInDays >= 0 && a.renewalInDays <= 90).length} />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
-        <section aria-labelledby="alerts-h">
+        <section aria-labelledby="alerts-h" className="min-w-0">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 id="alerts-h" className="text-lg font-semibold">{t("Alert inbox", "Boîte d'alertes")}</h2>
             <div className="flex flex-wrap items-center gap-2">
@@ -168,14 +176,14 @@ function Today() {
             <div className="flex gap-1 rounded-md border p-1" role="tablist">
               {(["open", "snoozed", "resolved"] as const).map((s) => (
                 <button key={s} role="tab" aria-selected={view === s} onClick={() => { setView(s); setShown(25); setPicked(new Set()); }} className={`rounded px-3 py-1 text-sm font-medium ${view === s ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"}`}>
-                  {s === "open" ? t("Open", "Ouvertes") : s === "snoozed" ? t("Snoozed", "En pause") : t("Resolved", "Résolues")} <span className="tabular-nums">({counts[s]})</span>
+                  {s === "open" ? t("Open", "Ouvertes") : s === "snoozed" ? t("Snoozed", "En pause") : t("Resolved", "Résolues")} <span className="tabular-nums">({tabCounts[s]})</span>
                 </button>
               ))}
             </div>
             </div>
           </div>
           {view !== "resolved" && groups.length ? (
-            <div className="sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-lg border bg-background/95 p-2 text-sm backdrop-blur">
+            <div className="sticky top-[var(--banner-h,0px)] z-10 mb-3 flex flex-wrap items-center gap-2 rounded-lg border bg-background/95 p-2 text-sm backdrop-blur">
               <label className="flex min-h-10 items-center gap-2 px-1">
                 <Checkbox className="h-5 w-5" checked={picked.size > 0 && picked.size === Math.min(shown, groups.length)} onCheckedChange={(c) => setPicked(c === true ? new Set(groups.slice(0, shown).map((g) => g.account.id)) : new Set())} aria-label={t("Select all shown", "Tout sélectionner")} />
                 {picked.size ? t(`${picked.size} selected`, `${picked.size} sélectionné${picked.size > 1 ? "s" : ""}`) : t("Select", "Sélectionner")}
@@ -211,12 +219,12 @@ function Today() {
                         <div className="flex flex-wrap items-baseline gap-x-2">
                           {view === "open" ? <span className="text-xs font-semibold tabular-nums text-muted-foreground">#{i + 1}</span> : null}
                           <Link to="/$mode/accounts/$id" params={{ mode, id: account.id }} className="truncate font-semibold underline-offset-4 hover:underline">{account.name}</Link>
-                          <span className="text-xs tabular-nums text-muted-foreground">{f.eur(account.annual_revenue)} {t("a year", "par an")}{account.renewalInDays !== null && account.renewalInDays >= 0 && account.renewalInDays <= 120 ? ` · ${t(`renews in ${account.renewalInDays} days`, `renouvellement dans ${account.renewalInDays} jours`)}` : ""}</span>
+                          <span className="text-xs tabular-nums text-muted-foreground">{f.eur(account.annual_revenue)} {t("a year", "par an")}{account.renewalInDays !== null && account.renewalInDays >= 0 && account.renewalInDays <= 120 ? ` · ${renewsIn(t, account.renewalInDays)}` : ""}</span>
                         </div>
-                        <ul className="mt-2 space-y-1 text-sm">
+                        <ul className="mt-2 space-y-2 text-sm sm:space-y-1">
                           {alerts.map((al) => (
-                            <li key={al.type} className="flex gap-2">
-                              <span className="w-40 shrink-0 text-xs font-medium uppercase tracking-wide text-muted-foreground">{alertTitle(t, al.type)}</span>
+                            <li key={al.type} className="flex flex-col sm:flex-row sm:gap-2">
+                              <span className="shrink-0 text-xs font-medium uppercase sm:w-40 tracking-wide text-muted-foreground">{alertTitle(t, al.type)}</span>
                               <span className="min-w-0">{alertText(t, al, band)}{al.state === "snoozed" && al.snoozedUntil ? <span className="text-muted-foreground"> · {t("snoozed until", "en pause jusqu'au")} {f.date(al.snoozedUntil)}</span> : null}{al.state === "resolved" && al.note ? <span className="text-muted-foreground"> · {al.note}</span> : null}</span>
                             </li>
                           ))}
@@ -227,7 +235,7 @@ function Today() {
                     {view !== "resolved" ? (
                       <div className="mt-3 flex flex-wrap gap-2">
                         {tpl && !running ? (
-                          <Button size="sm" onClick={() => setPlaybook({ account, key })}>
+                          <Button size="sm" className="h-auto min-h-8 max-w-full whitespace-normal py-1 text-left" onClick={() => setPlaybook({ account, key })}>
                             <ListChecks className="h-4 w-4" aria-hidden="true" />
                             {t("Start", "Lancer")}: {templateName(t, tpl)}
                           </Button>
@@ -258,7 +266,7 @@ function Today() {
           ) : null}
         </section>
 
-        <section aria-labelledby="tasks-h">
+        <section aria-labelledby="tasks-h" className="min-w-0">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h2 id="tasks-h" className="text-lg font-semibold">{t("Tasks", "Tâches")}</h2>
             <Button size="sm" variant="outline" onClick={() => { if (ws.guard()) setAddTask(true); }}><Plus className="h-4 w-4" aria-hidden="true" />{t("Add task", "Ajouter une tâche")}</Button>
@@ -272,7 +280,7 @@ function Today() {
                 const late = k.due_date < p.today;
                 return (
                   <li key={k.id} className="flex items-start gap-3 rounded-lg border bg-card p-3">
-                    <Checkbox className="mt-0.5 h-5 w-5" aria-label={t("Mark done", "Marquer comme terminée")} checked={false} onCheckedChange={() => void toggleTask(k.id, k.account_id, true)} />
+                    <Checkbox className="mt-0.5 h-5 w-5" aria-label={t(`Mark done: ${k.title}`, `Marquer comme terminée : ${k.title_fr || k.title}`)} checked={false} onCheckedChange={() => void toggleTask(k.id, k.account_id, true)} />
                     <div className="min-w-0 flex-1 text-sm">
                       {k.title === VALUE_TASK && acc ? (
                         <Link to="/$mode/accounts/$id" params={{ mode, id: acc.id }} search={{ tab: "value" }} className="font-medium underline underline-offset-4">{t(k.title, k.title_fr || k.title)}</Link>
@@ -296,9 +304,20 @@ function Today() {
       <DraftDialog open={!!draft} onOpenChange={(o) => !o && setDraft(null)} account={draft?.account ?? null} {...(draft ? { situation: draft.situation, reason: draft.reason } : {})} />
       <QuickLook account={look} onOpenChange={(o) => { if (!o) setLook(null); }} />
       <TaskDialog open={addTask} onOpenChange={setAddTask} account={null} task={null} />
-      <ResolveDialog open={resolve.length > 0} onOpenChange={(o) => { if (!o) { setResolve([]); setPicked(new Set()); } }} targets={resolve} />
-      <SnoozeUntilDialog open={snoozeUntil.length > 0} onOpenChange={(o) => { if (!o) { setSnoozeUntil([]); setPicked(new Set()); } }} targets={snoozeUntil} />
+      <ResolveDialog open={resolve.length > 0} onOpenChange={(o) => { if (!o) setResolve([]); }} onDone={() => setPicked(new Set())} targets={resolve} />
+      <SnoozeUntilDialog open={snoozeUntil.length > 0} onOpenChange={(o) => { if (!o) setSnoozeUntil([]); }} onDone={() => setPicked(new Set())} targets={snoozeUntil} />
     </>
+  );
+}
+
+/** A number that opens the matching Accounts list. */
+function StatLink({ search, label, value }: { search: AccountsSearch; label: string; value: number }) {
+  const t = useT();
+  const { mode } = useWorkspace();
+  return (
+    <Link to="/$mode/accounts" params={{ mode }} search={search} className="rounded-lg transition-shadow hover:shadow-md">
+      <Stat label={label} value={value} hint={t("See the list →", "Voir la liste →")} />
+    </Link>
   );
 }
 

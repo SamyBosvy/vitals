@@ -5,6 +5,7 @@ export const GO: Record<string, { to: string; en: string; fr: string }> = {
   a: { to: "/$mode/accounts", en: "Accounts", fr: "Comptes" },
   r: { to: "/$mode/renewals", en: "Renewals", fr: "Renouvellements" },
   e: { to: "/$mode/expansion", en: "Expansion", fr: "Opportunités" },
+  c: { to: "/$mode/calendar", en: "Calendar", fr: "Calendrier" },
   w: { to: "/$mode/winback", en: "Win-back", fr: "Reconquête" },
   p: { to: "/$mode/playbooks", en: "Playbooks", fr: "Plans d'action" },
   d: { to: "/$mode/dashboards", en: "Dashboards", fr: "Tableaux de bord" },

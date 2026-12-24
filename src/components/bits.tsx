@@ -4,13 +4,19 @@ import type { Band } from "@/lib/health";
 import { labels, useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
+export function LogoMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={cn("shrink-0", className)} aria-hidden="true">
+      <rect width="64" height="64" rx="14" className="fill-primary" />
+      <path d="M9 32h12l5-9 5.5 22L37 13l5 22 3-3h10" fill="none" className="stroke-primary-foreground" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function Logo({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-2 font-semibold tracking-tight", className)}>
-      <svg viewBox="0 0 64 64" className="h-7 w-7 shrink-0" aria-hidden="true">
-        <rect width="64" height="64" rx="14" className="fill-primary" />
-        <path d="M9 32h12l5-9 5.5 22L37 13l5 22 3-3h10" fill="none" className="stroke-primary-foreground" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+      <LogoMark className="h-7 w-7" />
       Vitals
     </span>
   );
