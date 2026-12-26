@@ -79,6 +79,9 @@ function Survey() {
           <Button type="submit" size="lg" className="w-full" disabled={csat === null || nps === null || state === "busy"}>{t("Send", "Envoyer")}</Button>
         </form>
       )}
+      <footer className="mt-6 text-center text-xs text-muted-foreground">
+        {t("© 2026 Samy Bosvy. All rights reserved.", "© 2026 Samy Bosvy. Tous droits réservés.")}
+      </footer>
     </main>
   );
 }

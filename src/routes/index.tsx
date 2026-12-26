@@ -215,6 +215,9 @@ function SignInPage() {
               <Link to="/about" className="font-medium underline underline-offset-4">{t("What is Vitals?", "Qu'est-ce que Vitals ?")}</Link>
             </p>
           </div>
+          <footer className="mt-5 text-center text-xs text-muted-foreground lg:hidden">
+            {t("© 2026 Samy Bosvy. All rights reserved.", "© 2026 Samy Bosvy. Tous droits réservés.")}
+          </footer>
         </div>
       </section>
     </div>

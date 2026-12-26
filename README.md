@@ -75,3 +75,5 @@ I wrote the product spec from my experience running complaints and merchant supp
 — Samy Bosvy
 
 © 2026 Samy Bosvy. All rights reserved. See [LICENSE](LICENSE).
+
+Copying, modifying, or distributing the code requires prior permission from Samy Bosvy, subject to existing licences and third-party rights.

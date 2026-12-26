@@ -95,6 +95,9 @@ function ResetPassword() {
             </form>
           )}
         </div>
+        <footer className="mt-5 text-center text-xs text-muted-foreground">
+          {t("© 2026 Samy Bosvy. All rights reserved.", "© 2026 Samy Bosvy. Tous droits réservés.")}
+        </footer>
       </div>
     </div>
   );
