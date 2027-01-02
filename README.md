@@ -2,9 +2,13 @@
 
 **Customer success for a payments company's merchant portfolio.** Vitals shows CSMs which merchants need them today, why, and what to do next: health scores with plain-word reasons, ranked alerts, playbooks, value reviews, expansion candidates and renewals. English and French throughout.
 
-> **Live:** [vitals.samybosvy.com](https://vitals.samybosvy.com) · **[Open the demo](https://vitals.samybosvy.com/demo/today)** (no account needed) · **[Watch the 4-minute video](https://www.loom.com/share/19a3df8e54e74a529558b1e9c4f861f2)** · Built by Samy Bosvy ([LinkedIn](https://www.linkedin.com/in/samy-bosvy)) · [What is Vitals?](https://vitals.samybosvy.com/about)
+> **[Open the live demo](https://vitals.samybosvy.com/demo/today)** (no account needed) · [What is Vitals?](https://vitals.samybosvy.com/about) · **[Watch the 4-minute video](https://www.loom.com/share/19a3df8e54e74a529558b1e9c4f861f2)** · Built by Samy Bosvy ([LinkedIn](https://www.linkedin.com/in/samy-bosvy))
 >
 > Invite-only app with a public read-only demo ("Northwind Payments", 150 fictional merchants in France, Belgium, Ireland, the Netherlands and Spain).
+
+## The problem
+
+A customer success manager with 50 merchants can't watch all of them. The ones about to leave rarely say so: payments dip, a contact leaves, a complaint drags on. Vitals puts those signs in one place and says who to call first.
 
 ## Screens
 
@@ -35,6 +39,15 @@ Screens from the public demo (fictional data), 16 Dec 2026.
 
 ## What it does
 
+- **Today:** the five customers to act on first, ranked by revenue, severity and renewal date
+- **Health score:** 0 to 100, with every lost point explained
+- **Playbooks:** what to do for onboarding, at-risk accounts, renewals and contact changes
+- **Value review:** what the merchant gained, ready for the renewal conversation
+- **Model check:** did the score warn about the customers who left?
+
+<details>
+<summary><b>Full feature list</b></summary>
+
 | Area | What a CSM gets |
 | --- | --- |
 | **Today** | One-line summary (at-risk renewals and revenue at stake), alerts grouped by merchant and ranked by revenue, severity and renewal date, a "Top 5 to act on today", bulk snooze and resolve, tasks due. A bell shows new alerts, overdue tasks and renewals entering 90 days. |
@@ -56,6 +69,24 @@ Screens from the public demo (fictional data), 16 Dec 2026.
 | **Merchant survey** | A signed one-question CSAT/NPS link per merchant; answers update the account's signals. |
 | **AI drafts and brief** | A weekly brief on every account ("what changed, what to do next", each line tagged with its source), written by rules and rewritable with AI. Outreach emails in the merchant's language, from the account's own data only, labelled "AI draft, review before sending". Vitals never sends email. |
 
+</details>
+
+## How it works
+
+```mermaid
+flowchart TD
+    A[Payments, product use, support,<br/>contact and billing signals] --> B[Health score 0 to 100<br/>every lost point explained]
+    B --> C[Alerts ranked by revenue,<br/>severity and renewal date]
+    C --> D[Top 5 to act on today]
+    D --> E{CSM decides}
+    E --> F[Playbook, value review<br/>or renewal prep]
+    AI[AI draft email or brief] -.->|suggests text, never sends| E
+    F --> G[Outcome recorded]
+    G --> H[Model check: did the score<br/>see it coming?]
+```
+
+In words: signals become a score with reasons, the score becomes a short ranked list, a person decides what to do, and the outcome is used to check whether the score was any good.
+
 ## Built to be trusted
 
 - **Row-level security on every table.** Anonymous visitors can read only the demo workspace; nobody can write to it.
@@ -68,9 +99,18 @@ Screens from the public demo (fictional data), 16 Dec 2026.
 
 TanStack Start (React, TypeScript), Tailwind CSS, Lovable Cloud (Postgres, auth, edge functions), Resend for invite emails, Lovable AI gateway for drafts and briefs. Scoring, alerts, expansion rules, retention and the value review are pure functions with unit tests (`src/lib/health.ts`, `src/lib/value.ts`, `src/test/`).
 
+## Testing
+
+147 automated tests (Vitest) cover scoring, alerts, forecasts, complaint deadlines, access rules and French formatting. Run them with `bun run test`.
+
 ## How I built this
 
 I wrote the product spec from my experience running complaints and merchant support in payments, built the first version with Lovable, then reviewed every screen as a CS lead would and shipped the upgrades through GitHub with tests. Decisions that are not obvious from the code are recorded in [`AGENTS.md`](AGENTS.md).
+
+## Limits
+
+- The 150 merchants are fictional, so the model check shows the method works, not that the score would predict churn in a real portfolio.
+- The score weights are a starting point the CS Lead can change. They were not fitted to real customer data.
 
 — Samy Bosvy
 
